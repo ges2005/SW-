@@ -9,6 +9,7 @@ npm test         # oyun mantığı testleri
 npm run e2e      # telefon boyutunda uçtan uca tarayıcı testi (Playwright gerekir)
 npm run pwa      # PWA, çevrimdışı ve yerleşim testi
 npm run balance  # yapay zeka zorluk dengesi ölçümü
+npm run armies   # dört ordunun kazanma oranları
 ```
 
 ## Belgeler

@@ -26,14 +26,14 @@ if (who !== 'sunucu') {
       else if (c === 'cekil') ok = commandRetreat(g, own(a));
       else if (c === 'dur') { commandStop(g, own(a)); ok = true; }
       else if (c === 'uret' && CFG.types[a]) { const w = prodBlock(g, t, a); ok = !w || w === 'dolu'; if (ok) g.teams[t].prod = a; }
-      else if (c === 'guc') ok = castSkill(g, t, a, +b, +d);
+      else if (c === 'guc') { ok = castSkill(g, t, a, +b, +d); if (!ok) err.push(`(${a}: kalan ${(g.teams[t].skills[a] ?? NaN).toFixed(1)} sn, konum ${+b} ${+d})`); }
       if (!ok) err.push(o);
     }
     if (err.length) log[t].push('UYGULANAMADI: ' + err.join(' | '));
   }
   function state(t) {
     const tm = g.teams[t], pr = spawnProgress(g, t), L = [`TUR ${turn}/${MAX}  süre ${g.t.toFixed(0)} sn  SEN: ${name(t)}${tm.alive ? '' : ' (ELENDİN)'}  nokta ${ownedCount(g, t)}  asker yeri ${unitCount(g, t)}/${capacity(g, t)}  üretim ${tm.prod} ${f(pr.left)} sn`];
-    L.push('Yetenek: ' + Object.entries(tm.skills).map(([k, v]) => `${k} ${v > 0 ? f(v) + ' sn' : 'HAZIR'}`).join(', '));
+    L.push('Yetenek: ' + Object.entries(tm.skills).map(([k, v]) => `${k} ${v > 0 ? Math.ceil(v) + ' sn' : 'HAZIR'}`).join(', '));
     L.push('Askerlerin: ' + g.units.filter(u => u.team === t).map(u => `u${u.id} ${u.type} sv${u.lvl} can${Math.round(100 * u.hp / u.maxHp)}% (${f(u.x)},${f(u.y)})${u.tx !== null ? '→(' + f(u.tx) + ',' + f(u.ty) + ')' : ''}`).join(' | '));
     L.push('Görünen düşman: ' + (g.units.filter(u => u.team !== t && isVisible(vis[t], u.x, u.y)).map(u => `e${u.id} ${name(u.team)} ${u.type} sv${u.lvl} can${Math.round(100 * u.hp / u.maxHp)}% (${f(u.x)},${f(u.y)})`).join(' | ') || 'yok'));
     L.push('Noktalar: ' + g.points.map(p => { const o = isVisible(vis[t], p.x, p.y) ? p.owner : vis[t].known[p.id]; return `p${p.id}${p.base ? '[ANA]' : p.kind === 'eko' ? '' : '[' + p.kind + ']'}(${f(p.x)},${f(p.y)})=${o === undefined ? '?' : o < 0 ? 'boş' : o === t ? 'SENİN' : name(o)}`; }).join(' '));
@@ -48,7 +48,7 @@ if (who !== 'sunucu') {
     for (let i = 0; i < TURN * 20; i++) {
       step(g, 0.05); vis.forEach((v, t) => { if (i % 4 === 0) updateVision(v, g, t); }); if (g.winner === -2) g.winner = -1;
       for (const e of g.events) {
-        if (e.type === 'death') { log[e.team].push(`${e.unit} öldü`); }
+        if (e.type === 'death') { log[e.team].push(`senin ${e.unit} öldü`); }
         else if (e.type === 'level') log[e.team].push(`u${e.id} ${e.lvl}. seviye`);
         else if (e.type === 'capture') for (const t of [0, 1, 2, 3]) if (t === e.team || isVisible(vis[t], e.x, e.y)) log[t].push(`${name(e.team)} (${f(e.x)},${f(e.y)}) noktasını aldı`);
         if (e.type === 'skill') for (const t of [0, 1, 2, 3]) if (t === e.team || isVisible(vis[t], e.x, e.y)) log[t].push(`${name(e.team)} ${e.skill} kullandı`);

@@ -233,6 +233,10 @@ console.log('geri çekilme ve üretim ilerlemesi testleri tamam');
   const giant = d.units.find(u => u.type === 'dev'); assert.ok(giant, 'dev üretildi'); assert.equal(unitCount(d, 0), 2, 'dev 2 asker sayılır');
   assert.equal(d.teams[0].prod, 'piyon'); assert.equal(prodBlock(d, 0, 'dev'), 'var', 'aynı anda tek dev');
   const T = CFG.types; for (const k of ['piyon', 'okcu', 'zirh']) assert.ok(T.dev.hp > T[k].hp && T.dev.dmg > T[k].dmg && T.dev.speed < T[k].speed && T.dev.cost > T[k].cost, 'dev en güçlü, en dayanıklı, en yavaş, en zor çıkan');
+  // devden vazgeçip dönünce ilerleme korunur
+  const w = arena(); w.points.filter(p => !p.base).slice(0, 3).forEach(p => { p.owner = 0; }); const wt = w.teams[0];
+  wt.spawnT = 0; wt.prod = 'dev'; run(w, 20); wt.prod = 'zirh'; run(w, 2); assert.ok(wt.spawnT < 3 && !w.units.length, 'dev ilerlemesi başka türe aktarılmaz');
+  wt.prod = 'dev'; run(w, 1); assert.ok(wt.spawnT > 20, 'dev kaldığı yerden sürer');
   // sıçrama hasarı
   const sp = arena(), dv = spawnUnit(sp, 0, 'dev', 12, 12), v1 = spawnUnit(sp, 1, 'zirh', 13, 12), v2 = spawnUnit(sp, 1, 'zirh', 13, 12.7); void dv;
   step(sp, 0.05); assert.ok(v1.hp < v1.maxHp && v2.hp < v2.maxHp && v2.hp > v1.hp, 'dev vuruşu çevreye de sıçrar');
@@ -246,6 +250,10 @@ console.log('geri çekilme ve üretim ilerlemesi testleri tamam');
   // dinlenme: kendi noktasında iyileşir, uzakta iyileşmez
   const r = arena(), b = r.points.find(p => p.base && p.team === 0), near = spawnUnit(r, 0, 'piyon', b.x + 1, b.y), away = spawnUnit(r, 0, 'piyon', 12, 8); near.hp = away.hp = 50; run(r, 10);
   assert.ok(near.hp > 80 && away.hp === 50, 'yalnızca kendi noktasında dinlenen iyileşir');
+  // kalabalık birimi harita dışına itemez, harita dışı hedefe takılmaz
+  const o1 = arena(); for (let i = 0; i < 12; i++) spawnUnit(o1, 0, i ? 'piyon' : 'dev', 12 + i * 0.01, 0.1 + i * 0.01);
+  commandMove(o1, o1.units.map(u => u.id), 12, 0); run(o1, 5);
+  assert.ok(o1.units.every(u => u.y >= 0 && u.x >= 0 && u.tx === null), 'birimler harita içinde kalır ve hedefe varır');
   // hedef seçme: daha yakındaki düşman yerine seçilene vurur
   const f = arena(), a = spawnUnit(f, 0, 'piyon', 12, 12), close = spawnUnit(f, 1, 'zirh', 12.9, 12), aim = spawnUnit(f, 1, 'zirh', 14, 13); commandStop(f, [close.id, aim.id]);
   assert.equal(commandAttack(f, [a.id], aim.id), true); run(f, 3);

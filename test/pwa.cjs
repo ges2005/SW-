@@ -42,6 +42,12 @@ const inter = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y 
   ok(await p.isVisible('#menu') && (await p.locator('.level').count()) === 6, 'internet yokken menü açılıyor');
   await p.tap('.level:nth-child(1)'); await p.waitForTimeout(1500);
   ok((await p.evaluate(() => window.__game().game.t)) > 0.5, 'internet yokken oyun çalışıyor');
+  ok(await p.evaluate(async () => { const l = await (await fetch('ses/liste.json')).json(); return l.length > 40 && (await Promise.all(l.map(f => fetch(f).then(r => r.ok, () => false)))).every(Boolean); }), 'internet yokken asker sesleri de var');
+  // ordu seçimi (hızlı oyun)
+  await p.reload(); await p.waitForTimeout(400); await p.tap('[data-tab="quick"]'); await p.tap('[data-army="3"]'); await p.waitForTimeout(150);
+  await p.evaluate(() => [...document.querySelectorAll('#tab-quick button')].find(b => /Başla|Oyna/i.test(b.textContent)).click()); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => { const { game } = window.__game(); return game.teams[0].army === 3 && new Set(game.teams.map(t => t.army)).size === 4 && document.getElementById('guc').dataset.skill === 'ofke'; }), 'hızlı oyunda seçilen ordu (Viking) ve gücü oyuncuya geliyor');
+  await p.reload(); await p.waitForTimeout(400);
   await ctx.setOffline(false);
 
   // yerleşim: dikey ve yatay, hiçbir kontrol çakışmasın ve ekran dışına taşmasın

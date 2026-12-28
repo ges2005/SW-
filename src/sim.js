@@ -8,7 +8,7 @@ export function createGame(opts = {}) {
   const { seed = 0, seats = [0, 1, 2, 3], armies = [0, 1, 2, 3], startUnits = CFG.economy.start } = opts;
   const g = {
     t: 0, nextId: 1, units: [], points: buildPoints(seed, seats), seed, seats,
-    teams: armies.map((army, i) => ({ id: i, army, alive: seats.includes(i), spawnT: 0, prod: 'piyon', lastProd: 'piyon', skills: Object.fromEntries(['sifa', 'yagmur', CFG.armies[army].guc].map(k => [k, CFG.skillStartCd])) })),
+    teams: armies.map((army, i) => ({ id: i, army, alive: seats.includes(i), spawnT: 0, prod: 'piyon', lastProd: 'piyon', onDev: false, devT: 0, skills: Object.fromEntries(['sifa', 'yagmur', CFG.armies[army].guc].map(k => [k, CFG.skillStartCd])) })),
     winner: -1, events: [], // çizim/ses katmanının tükettiği olaylar
   };
   for (const t of seats) for (let k = 0; k < startUnits; k++) spawn(g, t, k, 'piyon');
@@ -154,6 +154,10 @@ export function step(g, dt) {
   // üretim
   for (const tm of g.teams) {
     if (!tm.alive) continue;
+    if ((tm.prod === 'dev') !== tm.onDev) { // devden vazgeçince ilerlemesi silinmez, dönünce kaldığı yerden sürer
+      tm.onDev = tm.prod === 'dev';
+      if (tm.onDev) tm.spawnT = Math.max(tm.spawnT, tm.devT); else { tm.devT = tm.spawnT; tm.spawnT = Math.min(tm.spawnT, 0); }
+    }
     const block = prodBlock(g, tm.id, tm.prod);
     if (block) { // yer yoksa sayaç bekler; dev şartı sağlanmıyorsa önceki türe dönülür
       if (block !== 'dolu') tm.prod = tm.lastProd; else tm.spawnT = Math.min(tm.spawnT, spawnInterval(g, tm.id) * 0.5);
@@ -163,7 +167,7 @@ export function step(g, dt) {
     tm.spawnT += dt;
     if (tm.spawnT >= spawnInterval(g, tm.id) * CFG.types[tm.prod].cost) {
       tm.spawnT = 0; spawn(g, tm.id, g.nextId);
-      if (tm.prod === 'dev') tm.prod = tm.lastProd;
+      if (tm.prod === 'dev') { tm.prod = tm.lastProd; tm.onDev = false; tm.devT = 0; }
     }
   }
 
@@ -210,6 +214,7 @@ export function step(g, dt) {
     const near = a.type === 'dev' || b.type === 'dev' ? 0.8 : 0.5;
     if (d > 0 && d < near) { const p = (near - d) / 2 / d; a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p; }
   }
+  for (const u of g.units) { u.x = Math.max(0, Math.min(N, u.x)); u.y = Math.max(0, Math.min(N, u.y)); if (u.tx !== null) { u.tx = Math.max(0, Math.min(N, u.tx)); u.ty = Math.max(0, Math.min(N, u.ty)); } } // harita dışına itilmesin
   // kuleler: sahibi olan takımın birimi dışındaki en yakın düşmana ateş eder
   for (const p of g.points) {
     if (!(p.kind === 'kule' || (p.kind === 'ana' && CFG.baseTower)) || p.owner < 0) continue;

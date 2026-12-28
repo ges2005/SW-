@@ -206,6 +206,19 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await touch('touchStart', [{ x: 150, y: 300 }, { x: 230, y: 300 }]); await wait(80); await touch('touchEnd', []); await wait(600);
   ok(await p.evaluate(() => window.__game().ui.aimSkill === null), 'iki parmakla dokunma yetenek hedeflemeyi iptal ediyor');
 
+  // --- Hedef seçme: seçiliyken düşmana dokun ---
+  await freeze(); await wait(150);
+  const foePos = await p.evaluate(async () => {
+    const { game, ui, cam } = window.__game(), iso = await import('./src/iso.js'), sim = await import('./src/sim.js');
+    const me = game.units.find(u => u.team === 0), t = game.teams.find(q => q.id !== 0 && q.alive).id;
+    game.units = game.units.filter(u => u.team === 0); game.points.forEach(q => { q.cd = 1e9; });
+    const b = game.points.find(q => q.base && q.team === 0), e = sim.spawnUnit(game, t, 'zirh', b.x + (b.x > 12 ? -3 : 3), b.y + (b.y > 12 ? -3 : 3)); e.hold = true; e.cd = 1e9; window.__foe = e;
+    ui.selected.clear(); ui.selected.add(me.id); window.__me = me; const s = iso.toScreen(cam, e.x, e.y); return { x: s.x, y: s.y - 18 * cam.zoom };
+  });
+  await wait(120); await p.touchscreen.tap(foePos.x, foePos.y); await wait(120);
+  ok(await p.evaluate(() => window.__me.focus === window.__foe.id && window.__game().ui.selected.size === 0), 'seçiliyken düşmana dokununca asker o hedefe odaklanıyor');
+  await p.evaluate(() => { const { game } = window.__game(); game.units = game.units.filter(u => u !== window.__foe); });
+
   // --- Üretim kartında ilerleme ---
   await freeze(); await wait(150);
   const cards = () => p.evaluate(() => [...document.querySelectorAll('[data-prod]')].map(b => ({ k: b.dataset.prod, on: b.classList.contains('on'), t: b.querySelector('small').textContent, pg: parseFloat(b.style.getPropertyValue('--pg') || '0') })));
