@@ -1,0 +1,22 @@
+# Çevrimiçi oyunu gerçek ortak aktarma sunucularıyla dener (4 sanal telefon). Ağ kodu değişince ve elle çalışır.
+name: Çevrimiçi oyun denemesi (gerçek sunucular)
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [src/relay.js, src/room.js, src/online.js, src/netstate.js, test/online.cjs, .github/workflows/online.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: GERCEK=1 node test/online.cjs

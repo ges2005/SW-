@@ -35,6 +35,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   const host = await phone(true); await host.tap('[data-tab="net"]'); await host.fill('#net-name', 'Ali'); await host.tap('#net-host');
   await host.waitForSelector('#net-room:not([hidden])'); const code = (await host.textContent('#net-code-big')).trim();
   ok(/^[A-Z2-9]{6}$/.test(code), `oda kuruldu, kod: ${code}`);
+  if (process.env.GERCEK) { await host.waitForTimeout(6000); console.log('  · açık gerçek sunucular (0 emqx, 1 hivemq, 2 eclipse):', await host.evaluate(() => window.__game().online.room.relays())); }
   const q = '?oda=' + code, guests = [await phone(true, q), await phone(true, q), await phone(false, q)], names = ['Ayşe', 'Can', 'Ece'];
   for (const [i, g] of guests.entries()) { ok(await g.isVisible('#tab-net') && (await g.inputValue('#net-code')) === code, `${names[i]}: davet linki kodu doldurup sekmeyi açıyor`); await g.fill('#net-name', names[i]); await g.tap('#net-go'); await g.waitForSelector('#net-room:not([hidden])', { timeout: 15000 }); }
   for (const p of [host, ...guests]) await until(p, () => document.querySelectorAll('#net-players li:not(.bos)').length === 4, 'odada 4 oyuncu görünüyor');

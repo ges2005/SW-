@@ -76,7 +76,7 @@ export async function openRoom(code, { host = false, id = host ? 'kurucu' : rid(
     id, code, send, offer,
     direct: pid => !!peers.get(pid) && !!isOpen(peers.get(pid)),
     heard: pid => (peers.get(pid) ? performance.now() - peers.get(pid).heard : Infinity),
-    online: () => relay.up().length > 0,
+    online: () => relay.up().length > 0, relays: () => relay.up(),
     drop(pid) { const p = peers.get(pid); if (p && p.pc) p.pc.close(); peers.delete(pid); },
     async close() { clearInterval(retry); await new Promise(r => setTimeout(r, 150)); closed = true; for (const p of peers.values()) if (p.pc) p.pc.close(); relay.close(); },
   };
