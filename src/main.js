@@ -3,7 +3,7 @@ import { createGame, step, spawnProgress, prodBlock, ownedCount, unitCount, capa
 import { createAI, stepAI, DIFFICULTY } from './ai.js';
 import { render, toScreen, toWorld, clampCam, setArmies } from './iso.js';
 import { drawSoldier } from './soldiers.js';
-import { say, loadVoices, playVoiceEvent } from './voice.js';
+import { say, loadVoices, playVoiceEvent, DEV_RATE } from './voice.js';
 import { bindInput } from './input.js';
 import { createFx } from './fx.js';
 import { orderStop, orderSkill, orderProd, setOrderSink } from './orders.js';
@@ -13,7 +13,7 @@ import { hostRoom, joinRoom } from './online.js';
 import { cleanCode } from './room.js';
 import { LEVELS, ENEMY_SEATS, loadProgress, saveProgress, isUnlocked } from './levels.js';
 import { createTutorial } from './tutorial.js';
-import { unlockAudio, playEvent, setMuted, isMuted, clickSound } from './audio.js';
+import { unlockAudio, playEvent, setMuted, isMuted, clickSound, alarmSound } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const canvas = document.getElementById('c');
@@ -113,10 +113,31 @@ const showSkills = () => skillBtns.forEach(b => {
   b.querySelector('small').textContent = left > 0 ? Math.ceil(left) : S.kisa;
 });
 
-// Seçim varken beliren küçük çubuk: ✋ Dur ve ✕ (seçimi bırak)
+// Seçim varken: ✋ Dur ve ↩ Çekil çubuğu; yeteneklerin üstünde kimlerin seçili olduğunu gösteren yuvarlak (dokununca seçim bırakılır)
 const selBar = document.getElementById('sel'), selClear = document.getElementById('selclear');
 document.getElementById('stop').onclick = () => { orderStop(game, [...ui.selected]); clickSound(); };
 selClear.onclick = () => { ui.selected.clear(); clickSound(); };
+let selKey = '';
+function showSelected() {
+  selClear.hidden = ui.selected.size === 0; if (selClear.hidden) { selKey = ''; return; }
+  const n = {}; for (const u of game.units) if (ui.selected.has(u.id)) n[u.type] = (n[u.type] || 0) + 1;
+  const list = Object.keys(CFG.types).filter(k => n[k]), key = game.teams[0].army + JSON.stringify(n); if (key === selKey) return; selKey = key;
+  const c = selClear.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 152, 152); c.font = '800 30px system-ui, sans-serif'; c.lineWidth = 6; c.strokeStyle = '#000'; c.fillStyle = '#fff'; c.textAlign = 'center';
+  // tek tür: ortada büyük; iki tür: yan yana; daha çoğu: ikişerli iki sıra
+  const at = list.length === 1 ? [[70, 118, 1.35]] : list.length === 2 ? [[44, 108, 0.95], [102, 108, 0.95]] : [[50, 72, 0.72], [100, 72, 0.72], [50, 134, 0.72], [100, 134, 0.72]];
+  list.forEach((type, i) => { const [x, y, z] = at[i]; drawSoldier(c, { x: x - 6, y, z: type === 'dev' ? z * 0.62 : z, army: game.teams[0].army, type, lvl: 1, id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0 }); c.lineWidth = 6; c.strokeStyle = '#000'; c.fillStyle = '#fff'; const tx = x + (list.length === 1 ? 26 : 14), ty = y + 4; c.strokeText(n[type], tx, ty); c.fillText(n[type], tx, ty); });
+}
+
+// Ana üs uyarısı: görünen bir düşman üsse yaklaşınca ya da üssü ele geçirmeye başlayınca. Dokununca kamera üsse gider.
+const alarm = { on: false, seen: -1e9, said: -1e9 };
+function checkAlarm(now) {
+  const b = started && !ended && game.teams[0].alive && game.points.find(p => p.base && p.team === 0);
+  if (b && ((b.capTeam > 0 && b.prog > 0) || game.units.some(u => u.team !== 0 && isVisible(ui.vision, u.x, u.y) && Math.hypot(u.x - b.x, u.y - b.y) < 4.5))) alarm.seen = now;
+  const on = !!b && now - alarm.seen < 2500;
+  if (on && !alarm.on && now - alarm.said > 12000) { alarm.said = now; alarmSound(); setTimeout(() => say(game.teams[0].army, 'us', true), 650); if (navigator.vibrate) navigator.vibrate([120, 80, 120]); }
+  alarm.on = ui.alarm = on; $('alarm').hidden = !on;
+}
+$('alarm').onclick = () => { focusBase(); ui.camMoved = true; };
 $('retreat').onclick = () => { if (ui.doRetreat()) clickSound(); };
 
 // Masaüstü kısayolları (isteğe bağlı): 1-3 grup seç, Ctrl+1-3 kaydet, S dur, Esc seçimi bırak
@@ -181,7 +202,7 @@ CFG.armies.forEach((a, i) => {
   armiesEl.append(b);
 });
 const showQuick = () => {
-  mark('[data-army]', 'army', army); const S = CFG.skills[CFG.armies[army].guc]; $('armynote').textContent = `${S.ikon} ${S.ad}: ${S.ipucu} · 👹 ${CFG.armies[army].dev}`;
+  mark('[data-army]', 'army', army); const S = CFG.skills[CFG.armies[army].guc]; $('armynote').textContent = `${S.ikon} ${S.ad}: ${S.ipucu} · Devi: ${CFG.armies[army].dev}`;
   mark('[data-diff]', 'diff', diff); mark('[data-en]', 'en', enemyCount); mark('[data-map]', 'map', mapMode); };
 document.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => { diff = b.dataset.diff; try { localStorage.setItem('sw-diff', diff); } catch { /* sessiz */ } showQuick(); });
 document.querySelectorAll('[data-en]').forEach(b => b.onclick = () => { enemyCount = +b.dataset.en; showQuick(); });
@@ -203,6 +224,8 @@ function enter(g) {
   game = g; const armies = g.teams.map(t => t.army), mine = armies[0];
   setArmies(armies); loadVoices(g.seats.map(t => armies[t]));
   { const S = CFG.skills[CFG.armies[mine].guc], b = $('guc'); b.dataset.skill = CFG.armies[mine].guc; b.title = `${S.ad}: ${S.ipucu} (E)`; b.querySelector('b').textContent = S.ikon; }
+  { const c = $('devpic').getContext('2d'); c.clearRect(0, 0, 96, 72); drawSoldier(c, { x: 42, y: 122, z: 1.02, army: mine, type: 'dev', lvl: 1, id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0 }); }
+  alarm.on = false; alarm.seen = -1e9; alarm.said = -1e9; $('alarm').hidden = true;
   ui.vision = createVision(); ui.selected.clear(); ui.groups = [[], [], []]; ui.camMoved = false; ui.usedRun = false; ui.usedSkill = false; ui.usedRetreat = false; ui.aimSkill = null; ui.aim = null; ui.pings.length = 0;
   ais = []; tut = null; watching = false;
   fit(); defaultZoom(); focusBase();
@@ -227,11 +250,12 @@ buildLevels(); showQuick(); showTab('camp');
 // Kıdemli asker ölmek üzereyken
 const VET = ['⭐ Reisi kaybediyoruuuz!', '⭐ Usta gidiyor, yetişiiin!', '⭐ Bıyıklar elden gidiyooor!'];
 // Seçilen asker ve verilen emir seslendirilir
-let lastSel = 0;
+let lastSel = 0, selDev = false; // selDev: seçimde dev var, kalın sesle konuşur
 function voiceSelection() {
   const n = ui.selected.size, a = game.teams[0].army;
-  if (ui.order) { say(a, ui.order); ui.order = null; }
-  else if (n > lastSel) say(a, 'sec');
+  if (ui.order) { say(a, ui.order, false, 0.9, selDev ? DEV_RATE : 1); ui.order = null; }
+  if (n) selDev = game.units.some(u => u.type === 'dev' && ui.selected.has(u.id));
+  if (n > lastSel) say(a, 'sec', false, 0.9, selDev ? DEV_RATE : 1);
   lastSel = n;
 }
 
@@ -254,7 +278,7 @@ function frame(now) {
   if (online && started) drawNames();
   const t = 0; showProd(); showSkills();
   const tt = document.getElementById('toast'); tt.hidden = !(ui.toast && performance.now() - ui.toast.t < 1400); if (!tt.hidden) tt.textContent = ui.toast.text;
-  selBar.hidden = ui.selected.size === 0; selClear.textContent = `✕ ${ui.selected.size}`;
+  selBar.hidden = ui.selected.size === 0; showSelected(); checkAlarm(now);
   for (const pg of ui.pings.splice(0)) fx.add({ type: 'ping', ...pg });
   hud.textContent = `Nokta ${ownedCount(game, t)} · Asker ${unitCount(game, t)}/${capacity(game, t)} · Üretim ${(spawnInterval(game, t) * CFG.types[game.teams[0].prod].cost).toFixed(1)}sn · Güç x${buff(game, t).toFixed(2)}`;
   const sd = $('seed'); sd.hidden = !(started && current && current.seed); if (!sd.hidden) sd.textContent = 'Harita #' + current.seed;

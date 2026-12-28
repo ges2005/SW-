@@ -97,6 +97,15 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
   - **Boşa çift dokunma (tek parmak, art arda iki kez) = emri geri al + seçimi bırak** (yanlış seçildiyse). İlk dokunuş emri verir ve önceki durumu saklar, ikincisi (600 ms, 90 px içinde) eski durumu geri yükler ve "Emir geri alındı" mesajı gösterir. (İlk sürümde pencere 320 ms idi; gerçek iPhone denemesinde çift dokunma çoğu zaman daha yavaş çıktığı için genişletildi.)
   - ✋ Dur artık seçimle çalıştığı için, durdurmak istenen birimler önce seçilir (üsse dokun = hepsi).
 
+## Kullanıcı geri bildirimi: komut, zemin ve ele geçirme (yapıldı; yukarıdaki eski kararların yerine geçer)
+- **Git emri (`commandGo`):** dövüşen asker savaşı hemen bırakıp gider; yakındaki düşmandan uzağa gönderilen de öyle. Boştaki asker yolda düşman görürse savaşır.
+- **↩ Çekil:** ana üsse, 1,25 hızla (`retreatSpeed`), kimseye vurmadan. Yapay zeka eskisi gibi en yakın noktasına çekilir.
+- **Seçim yuvarlağı (`#selclear`):** yeteneklerin üstünde seçili askerleri ve sayılarını gösterir, dokununca seçim bırakılır. Boşa çift dokunmayla geri alma kaldırıldı; iki parmakla dokunma duruyor.
+- **Ana üs uyarısı (`#alarm`):** düşman üsse yaklaşınca yazı, ses, mini haritada halka; dokununca kamera üsse gider.
+- **Ele geçirme:** boş nokta 6 sn, rakibin noktası 12 sn, ana üs 18 sn, yarıçap 1,4. İçeride iki taraf varken durur, boş kalınca söner; ilerleme noktanın çevresinde halka olarak görünür.
+- **Zemin (`src/ground.js`):** Yeniçeri çayır, Haçlı güz kırı, Çöl kum, Viking karlı; bir kez çizilip kopyalanır, oynanışa etkisi yok.
+- **Devler** insansı çizildi (Kum Devi, Buz Devi), sesleri kalınlaştırıldı. Kalkanlar büyüdü ve silahın önüne alındı.
+
 ## 4 kişilik çevrimiçi oyun (yapıldı)
 - **Kullanım:** menüde 👥 Arkadaşlarla → Oda kur → davet linki (`?oda=KOD`) ya da 6 harfli kod. 2-4 oyuncu, herkes tek; boş yerler yapay zeka ya da boş.
 - **Kurucu otoriter:** oyun kuranın telefonunda çalışır (`src/online.js`). Misafir emir yollar (`src/orders.js`, sahiplik ve değerler kurucuda denetlenir), yalnızca kendi gördüğünü alır (`src/netstate.js`, sis kurucuda uygulanır). Misafir kendini hep 0 numara görür, bu yüzden arayüz kodu ortaktır.
@@ -138,8 +147,8 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 
 ## Büyük oynanış güncellemesi (eski maddelerin üstüne yazar)
 - **Köşe ≠ ordu:** `CFG.armies` ordunun renk, güç, dev ve adını tutar; `createGame({ armies })` köşelere dağıtır. Hızlı oyunda oyuncu ordusunu seçer (kalan ordular rakiplere), bölümlerde Yeniçeri'dir. Yeniçeri artık **kırmızı**: ak börk, dolama, burma bıyık.
-- **Değerli asker:** 1 askerle başlanır; yer 4 + nokta başına 1, **en çok 12**; üretim 15 sn'den nokta başına 1 sn kısalır (en az 8). Can 2,5 kat.
-- **Dev** (Dev Pehlivan, Demir Golyat, İfrit, Buz Trolü): 2 yer, takımda bir tane, en az 3 nokta, üretimi 5 kat uzun, vuruşu çevreye sıçrar, en yavaş.
+- **Değerli asker:** 2 askerle başlanır; yer 4 + nokta başına 1, **en çok 12**; üretim 15 sn'den nokta başına 1 sn kısalır (en az 8). Can 2,5 kat.
+- **Dev** (Dev Pehlivan, Demir Golyat, Kum Devi, Buz Devi): 2 yer, takımda bir tane, en az 3 nokta, üretimi 5 kat uzun, vuruşu çevreye sıçrar, en yavaş.
 - **Tecrübe:** verilen hasar + öldürme; 2. seviye ×1,2, 3. seviye ×1,4 can ve hasar. Üstünde yıldız, omuzluk ve pelerin. 3. seviye askerin canı %30 altına inince esprili uyarı ("Reisi kaybediyoruuuz!").
 - **Dinlenme:** kendi noktasında 4 sn çatışmasız duran yaralı saniyede %3 iyileşir. **Hedef seçme:** birlik seçiliyken düşmana dokun, hepsi ona odaklanır.
 - **Ordu güçleri** (Hız kaldırıldı): Mehter (+%30 hasar, 8 sn), Kutsal Kalkan (yarı hasar, 5 sn), Kum Fırtınası (düşman yavaşlar, menzili kısalır, 6 sn), Öfke (verilen hasarın yarısı can olur, 7 sn).

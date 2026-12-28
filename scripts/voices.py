@@ -18,8 +18,10 @@ SLOW = {'kidemli': 1.55, 'olum': 1.1}  # uyarı uzata uzata
 lines = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import('./src/voices.js').then(m => console.log(JSON.stringify(m.VOICES)))"], cwd=ROOT))
 out = ROOT / 'ses'
 out.mkdir(exist_ok=True)
+wanted = {f'{a}-{k}-{i}.mp3' for a, v in enumerate(lines) for k, t in v.items() for i in range(len(t))}
 for f in out.glob('*.mp3'):
-    f.unlink()
+    if f.name not in wanted:
+        f.unlink()
 
 
 def army(a):
@@ -27,6 +29,9 @@ def army(a):
     voice, ids = PiperVoice.load(next(MODELS.rglob(name + '.onnx'))), []
     for key, texts in lines[a].items():
         for i, text in enumerate(texts):
+            ids.append(f'ses/{a}-{key}-{i}.mp3')
+            if (ROOT / ids[-1]).exists():
+                continue  # var olan kayıt korunur; sözü değişen dosyayı önce sil
             p = pitch * PITCH.get(key, 1)
             with tempfile.NamedTemporaryFile(suffix='.wav') as t:
                 with wave.open(t.name, 'wb') as w:
@@ -35,7 +40,6 @@ def army(a):
                 # perdeyi kaydır, süreyi geri al, baştaki/sondaki sessizliği at, ses düzeyini eşitle
                 af = f'asetrate=22050*{p},aresample=22050,atempo={1 / p ** 0.6:.3f},{trim},areverse,{trim},areverse,highpass=f=90,acompressor=threshold=-20dB:ratio=4:makeup=4,loudnorm=I=-15:TP=-1.5,apad=pad_dur=0.05'
                 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t.name, '-af', af, '-ar', '22050', '-ac', '1', '-b:a', '40k', '-map_metadata', '-1', str(out / f'{a}-{key}-{i}.mp3')], check=True)
-            ids.append(f'ses/{a}-{key}-{i}.mp3')
     return ids
 
 

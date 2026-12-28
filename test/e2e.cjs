@@ -29,7 +29,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   // birimleri sabitle ve üssün önüne diz (testler hareketten etkilenmesin)
   const freeze = () => p.evaluate(() => { const { game, cam, ui } = window.__game(); game.teams.forEach(t => { t.spawnT = -1e9; }); cam.zoom = 0.7; ui.selected.clear(); window.__min3(); game.units.forEach(u => { u.tx = u.ty = null; u.hold = true; u.mode = 'attack'; }); const b = game.points.find(x => x.base && x.team === 0); game.units.filter(u => u.team === 0).forEach((u, k) => { u.x = b.x + (k - 1) * 1.6; u.y = b.y + 1.5; }); });
 
-  // testler 3 askerle yürür (oyun 1 askerle başlar): eksikse kopyayla tamamla
+  // testler 3 askerle yürür (oyun 2 askerle başlar): eksikse kopyayla tamamla
   await p.addInitScript(() => { window.__min3 = () => { const { game } = window.__game(); const mine = game.units.filter(u => u.team === 0), b = game.points.find(q => q.base && q.team === 0); for (let k = mine.length; k < 3; k++) game.units.push({ id: game.nextId++, team: 0, type: 'piyon', x: b.x, y: b.y, hp: 250, maxHp: 250, base: 250, lvl: 1, xp: 0, calm: 0, focus: 0, mehter: 0, kalkan: 0, kum: 0, ofke: 0, warned: false, retreat: false, tx: null, ty: null, mode: 'attack', hold: true, cd: 0, atk: 0, moving: false, fx: 0, fy: 0 }); }; });
   await p.goto(url); await wait(400);
   ok(await p.isVisible('#menu'), 'menü açılışta görünüyor');
@@ -260,28 +260,29 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   const rt2 = await p.evaluate(() => { const { game, ui } = window.__game(); const u = game.units.filter(x => x.team === 0)[0]; return { sel: ui.selected.size, retreat: u.retreat, mode: u.mode }; });
   ok(rt2.sel === 0 && rt2.retreat && rt2.mode === 'move', 'seçiliyken üsse dokunmak da geri çekilmeyi başlatıyor');
 
-  // yanlış seçilen birim: boşa çift dokun -> emir geri alınır, seçim bırakılır
+  // seçili askerler yuvarlağı: yeteneklerin üstünde görünür, dokununca seçim bırakılır
   await freeze(); await wait(100);
   const w = await unitXY(0);
+  ok(!(await p.isVisible('#selclear')), 'seçim yokken yuvarlak görünmüyor');
   await p.touchscreen.tap(w.x, w.y); await wait(450);
-  ok((await st()).sel === 1, 'birim seçildi (yanlış seçim senaryosu)');
-  await p.touchscreen.tap(empty.x, empty.y); await wait(90); await p.touchscreen.tap(empty.x, empty.y); await wait(500);
-  const dbl = await p.evaluate(() => { const { game, ui } = window.__game(); return { sel: ui.selected.size, moving: game.units.filter(u => u.team === 0 && u.tx !== null).length }; });
-  ok(dbl.sel === 0 && dbl.moving === 0, 'boşa çift dokunmak seçimi bırakıyor ve birimi hiçbir yere göndermiyor');
-  // gerçek insan ritmi: iki dokunuş arası 250-500 ms, ikinci dokunuş birkaç piksel kayık
-  for (const gap of [250, 400, 500]) {
-    await freeze(); await wait(100);
-    const w2 = await unitXY(0);
-    await p.touchscreen.tap(w2.x, w2.y); await wait(450);
-    await p.touchscreen.tap(empty.x, empty.y); await wait(gap); await p.touchscreen.tap(empty.x + 14, empty.y + 9); await wait(300);
-    const r2 = await p.evaluate(() => { const { game, ui } = window.__game(); return { sel: ui.selected.size, moving: game.units.filter(u => u.team === 0 && u.tx !== null).length, toast: !document.getElementById('toast').hidden }; });
-    ok(r2.sel === 0 && r2.moving === 0 && r2.toast, `çift dokunma ${gap} ms aralıkla da emri geri alıyor ve "geri alındı" mesajı çıkıyor`);
-  }
-  // bilinçli iki ayrı emir (aralarında yeniden seçim var) geri alınmamalı
+  { const bb = await p.locator('#selclear').boundingBox(), sb = await p.locator('#skills [data-skill]').first().boundingBox();
+    ok((await st()).sel === 1 && bb && bb.y + bb.height <= sb.y + 1, 'seçilenleri gösteren yuvarlak yeteneklerin üstünde');
+    ok(await p.evaluate(() => { const c = document.querySelector('#selclear canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n > 500; }), 'yuvarlakta seçilen asker çiziliyor'); }
+  await p.tap('#selclear'); await wait(150);
+  ok((await st()).sel === 0 && !(await p.isVisible('#selclear')), 'yuvarlağa dokununca seçim bırakılıyor');
+  // çift dokunma artık emri iptal etmez
+  { const w2 = await unitXY(0); await p.touchscreen.tap(w2.x, w2.y); await wait(450); }
+  await p.touchscreen.tap(empty.x, empty.y); await wait(120); await p.touchscreen.tap(empty.x + 8, empty.y + 5); await wait(250);
+  ok(await p.evaluate(() => window.__game().game.units.some(u => u.team === 0 && u.tx !== null)), 'boşa çift dokunmak emri iptal etmiyor');
+
+  // ana üs uyarısı
   await freeze(); await wait(100);
-  const w3 = await unitXY(0);
-  await p.touchscreen.tap(w3.x, w3.y); await wait(450); await p.touchscreen.tap(empty.x, empty.y); await wait(900);
-  ok(await p.evaluate(() => window.__game().game.units.some(u => u.team === 0 && u.tx !== null)), 'yavaş ikinci dokunuş (900 ms) emri geri almıyor');
+  ok(!(await p.isVisible('#alarm')), 'düşman yokken üs uyarısı yok');
+  await p.evaluate(() => { const { game } = window.__game(); const b = game.points.find(q => q.base && q.team === 0), m = game.units.find(u => u.team === 0); game.units.push({ ...m, id: 99001, team: 1, x: b.x - 2.5, y: b.y, tx: null, ty: null, hold: true, cd: 9 }); }); await wait(300);
+  ok(await p.isVisible('#alarm'), 'düşman üsse yaklaşınca uyarı çıkıyor');
+  await p.evaluate(() => { window.__game().cam.x = 0; }); await p.tap('#alarm'); await wait(150);
+  ok(await p.evaluate(() => { const { game, cam } = window.__game(); const b = game.points.find(q => q.base && q.team === 0); return Math.abs(cam.x - (b.x - b.y) * 32) < 40; }), 'uyarıya dokununca kamera üsse gidiyor');
+  await p.evaluate(() => { const { game } = window.__game(); game.units = game.units.filter(u => u.id !== 99001); });
 
   // nokta renkleri: tarafsız silik gri, ele geçirilince takımın rengi (çizilen piksellerden ölçülür)
   await freeze(); await wait(100);

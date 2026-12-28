@@ -33,4 +33,5 @@ export function playEvent(e, myTeam) {
   else if (e.type === 'level' && e.team === myTeam) [660, 880, 1320].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'triangle', 0.06), i * 80));
   else if (e.type === 'spawn' && e.team === myTeam) tone(400, 0.06, 'sine', 0.025);
 }
+export const alarmSound = () => [0, 260, 520].forEach(t => { setTimeout(() => tone(740, 0.13, 'square', 0.05), t); setTimeout(() => tone(520, 0.13, 'square', 0.05), t + 130); });
 export const clickSound = () => tone(600, 0.05, 'sine', 0.04);

@@ -51,7 +51,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await host.waitForTimeout(800);
   const maps = await Promise.all(all.map(p => p.evaluate(() => { const { game: g, online } = window.__game(); return { seed: g.seed, base: g.points.find(q => q.base && q.team === 0).id, own: g.units.filter(u => u.team === 0).length, foes: g.units.filter(u => u.team !== 0).length, army: g.teams[0].army, name: online.names[0] }; })));
   ok(new Set(maps.map(m => m.seed)).size === 1 && new Set(maps.map(m => m.base)).size === 4, 'aynı harita, dört ayrı köşe');
-  ok(maps.slice(1).every(m => m.own === 1 && m.foes === 0), 'misafire sisteki düşmanlar gönderilmiyor');
+  ok(maps.slice(1).every(m => m.own === 2 && m.foes === 0), 'misafire sisteki düşmanlar gönderilmiyor');
   ok(maps.map(m => m.name).join() === ['Ali', ...names].join(), 'herkes kendi adıyla');
 
   // dokunarak emir: hem doğrudan hem aktarmalı misafirde kurucuya ulaşır
@@ -78,7 +78,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await until(guests[1], () => window.__game().online && window.__game().online.playing && window.__game().game.units.some(u => u.team === 0), 'geri dönen oyuncu aynı köşeden sürdürüyor');
 
   // eleme ve bitiş
-  await host.evaluate(() => { const g = window.__game().game; window.__kill = s => { const b = g.points.find(p => p.base && p.team === s); g.units = g.units.filter(u => u.team !== s && Math.hypot(u.x - b.x, u.y - b.y) > 3); g.teams[s].spawnT = -1e9; g.points.forEach(p => { p.cd = 1e9; }); const u = g.units.find(v => v.team !== s && v.team !== 0) || g.units[0]; u.x = b.x; u.y = b.y; u.hp = 1e6; u.tx = u.ty = null; u.hold = true; }; window.__kill(0); });
+  await host.evaluate(() => { const g = window.__game().game; window.__kill = s => { const b = g.points.find(p => p.base && p.team === s); g.units = g.units.filter(u => u.team !== s && Math.hypot(u.x - b.x, u.y - b.y) > 3); g.teams[s].spawnT = -1e9; g.points.forEach(p => { p.cd = 1e9; }); const u = g.units.find(v => v.team !== s && v.team !== 0) || g.units[0]; u.x = b.x; u.y = b.y; u.hp = 1e6; u.tx = u.ty = null; u.hold = true; b.capTeam = u.team; b.prog = 0.95; }; window.__kill(0); });
   await until(host, () => !window.__game().game.teams[0].alive && window.__game().game.winner === -1 && document.getElementById('msg').hidden, 'kurucu elenince oyun ötekiler için sürüyor');
   // kalan iki rakibi sırayla düşür: kazananın tek askeri rakip üsse konur
   for (let k = 0; k < 2; k++) {

@@ -4,7 +4,7 @@ const VERSION = 'dev';
 const CACHE = 'sw-strateji-' + VERSION;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
-  'src/main.js', 'src/online.js', 'src/room.js', 'src/relay.js', 'src/netstate.js', 'src/orders.js', 'src/config.js', 'src/sim.js', 'src/ai.js', 'src/iso.js', 'src/input.js', 'src/fx.js', 'src/soldiers.js',
+  'src/main.js', 'src/online.js', 'src/room.js', 'src/relay.js', 'src/netstate.js', 'src/orders.js', 'src/config.js', 'src/sim.js', 'src/ai.js', 'src/iso.js', 'src/ground.js', 'src/input.js', 'src/fx.js', 'src/soldiers.js',
   'src/audio.js', 'src/voice.js', 'src/voices.js', 'src/vision.js', 'src/mapgen.js', 'src/levels.js', 'src/tutorial.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/icon.svg',
 ];

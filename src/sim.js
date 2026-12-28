@@ -74,7 +74,7 @@ function spawn(g, t, k = 0, type = g.teams[t].prod) {
 
 // Komut kipleri:
 //   'attack' (varsayılan): yolda gördüğü düşmana saldırır, bitince yoluna devam eder
-//   'move': düşmanı yok sayıp koşar (geri çekilme); varınca normale döner
+//   'move': düşmanı yok sayıp gider; varınca mevzi tutar (menzildekine vurur, kovalayıp geri dönmez)
 export function commandMove(g, ids, x, y, mode = 'attack') {
   const set = new Set(ids);
   const us = g.units.filter(u => set.has(u.id));
@@ -84,6 +84,22 @@ export function commandMove(g, ids, x, y, mode = 'attack') {
     u.tx = Math.min(N - .5, Math.max(.5, x + Math.cos(a) * r));
     u.ty = Math.min(N - .5, Math.max(.5, y + Math.sin(a) * r));
   });
+}
+
+// Oyuncunun "oraya git" emri. Dövüşen asker savaşı hemen bırakıp gider; yakında düşman varken ondan uzağa gönderilen de öyle.
+// Ötekiler yolda düşman görürse savaşır.
+export function commandGo(g, ids, x, y) {
+  const set = new Set(ids), direct = new Set();
+  for (const u of g.units) {
+    if (!set.has(u.id)) continue;
+    let foe = null, fd = CFG.sight + 0.5;
+    for (const v of g.units) if (v.team !== u.team) { const d = Math.hypot(v.x - u.x, v.y - u.y); if (d < fd) { fd = d; foe = v; } }
+    if (!foe) continue;
+    const L = Math.hypot(x - u.x, y - u.y) || 1, toward = ((x - u.x) * (foe.x - u.x) + (y - u.y) * (foe.y - u.y)) / (L * (fd || 1));
+    if (fd <= CFG.types[u.type].range + 0.6 || toward < 0.3) direct.add(u.id);
+  }
+  commandMove(g, ids, x, y, 'attack');
+  for (const u of g.units) if (direct.has(u.id)) u.mode = 'move';
 }
 
 // Hedef seç: birimler o düşman ölene (ya da çok uzaklaşana) kadar yalnızca ona saldırır
@@ -112,13 +128,13 @@ export function castSkill(g, team, id, x, y) {
   return true;
 }
 
-// Geri çekil: her birim savaşı bırakıp en yakın kendi noktasına (yoksa ana üsse) savaşmadan koşar,
+// Geri çekil: her birim savaşı bırakıp en yakın kendi noktasına (home: yalnızca ana üsse) savaşmadan, 1,25 hızla koşar,
 // varınca mevzi tutar (kovalamaz). Yeni bir emir verilene kadar orada bekler.
-export function commandRetreat(g, ids) {
+export function commandRetreat(g, ids, home = false) {
   const set = new Set(ids), mine = g.units.filter(u => set.has(u.id));
   if (!mine.length) return false;
   const team = mine[0].team;
-  const homes = g.points.filter(p => p.owner === team);
+  const homes = g.points.filter(p => p.owner === team && (!home || (p.base && p.team === team)));
   if (!homes.length) return false;
   const groups = new Map(); // aynı eve gidenler birlikte dağıtılsın
   for (const u of mine) {
@@ -203,8 +219,8 @@ export function step(g, dt) {
     else if (u.tx !== null) { gx = u.tx; gy = u.ty; }
     if (gx !== null) {
       const dx = gx - u.x, dy = gy - u.y, d = Math.hypot(dx, dy);
-      if (d < 0.1) { if (!chase) { u.tx = u.ty = null; u.mode = 'attack'; if (u.retreat) { u.hold = true; u.retreat = false; } } }
-      else { const s = Math.min(d, U.speed * (slowed ? S.kum.speedMult : 1) * dt); u.x += dx / d * s; u.y += dy / d * s; u.moving = true; u.fx = dx / d; u.fy = dy / d; }
+      if (d < 0.1) { if (!chase) { u.tx = u.ty = null; if (u.mode === 'move') u.hold = true; u.mode = 'attack'; u.retreat = false; } }
+      else { const s = Math.min(d, U.speed * (slowed ? S.kum.speedMult : 1) * (u.retreat ? CFG.retreatSpeed : 1) * dt); u.x += dx / d * s; u.y += dy / d * s; u.moving = true; u.fx = dx / d; u.fy = dy / d; }
     }
   }
   // ayrışma (üst üste binmesinler)
@@ -233,15 +249,15 @@ export function step(g, dt) {
     if (u.warned && u.hp > 0.6 * u.maxHp) u.warned = false;
   }
 
-  // nokta ele geçirme: tek takım bekliyorsa ilerler, çekişme varsa durur
+  // nokta ele geçirme: tek takım bekliyorsa ilerler, çekişme varsa durur; sahibi ya da kimse yoksa geri söner
   for (const p of g.points) {
     const present = new Set();
     for (const u of g.units) if (Math.hypot(u.x - p.x, u.y - p.y) <= CFG.capture.radius) present.add(u.team);
-    if (present.size !== 1) continue;
-    const t = [...present][0];
-    if (t === p.owner) { p.prog = 0; p.capTeam = -1; continue; }
+    if (present.size > 1) continue;
+    const t = present.size ? [...present][0] : -1;
+    if (t < 0 || t === p.owner) { p.prog = Math.max(0, p.prog - dt / (t < 0 ? CFG.capture.decay : CFG.capture.rescue)); if (!p.prog) p.capTeam = -1; continue; }
     if (p.capTeam !== t) { p.capTeam = t; p.prog = 0; }
-    p.prog += dt / CFG.capture.seconds;
+    p.prog += dt / (p.base ? CFG.capture.base : p.owner >= 0 ? CFG.capture.owned : CFG.capture.neutral);
     if (p.prog >= 1) {
       const prev = p.owner;
       p.owner = t; p.prog = 0; p.capTeam = -1;

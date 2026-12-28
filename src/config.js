@@ -6,8 +6,8 @@ export const CFG = {
   armies: [
     { ad: 'Yeniçeri', ikon: '🥁', color: '#c8102e', guc: 'mehter', dev: 'Dev Pehlivan' },
     { ad: 'Haçlı', ikon: '✝️', color: '#555b61', guc: 'kalkan', dev: 'Demir Golyat' },
-    { ad: 'Çöl', ikon: '🌪️', color: '#d9a400', guc: 'kum', dev: 'İfrit' },
-    { ad: 'Viking', ikon: '🪓', color: '#2a9d3a', guc: 'ofke', dev: 'Buz Trolü' },
+    { ad: 'Çöl', ikon: '🌪️', color: '#d9a400', guc: 'kum', dev: 'Kum Devi' },
+    { ad: 'Viking', ikon: '🪓', color: '#2a9d3a', guc: 'ofke', dev: 'Buz Devi' },
   ],
   // Birim türleri: piyon > okçu > zırhlı > piyon (taş-kağıt-makas). cost: üretim süresi çarpanı, slots: kapasitede kapladığı yer
   types: {
@@ -33,16 +33,18 @@ export const CFG = {
   },
   skillStartCd: 30,
   sight: 4,
+  retreatSpeed: 1.25, // geri çekilen asker bu kadar hızlı koşar
   // Görüş alanı (kare). Sis yalnızca oyuncu takımı için uygulanır.
   fog: { enabled: true, point: 5, base: 7 },
-  capture: { radius: 0.9, seconds: 2.5 },
+  // Ele geçirme (sn): boş nokta, rakibin noktası, ana üs. İçeride rakip varken durur; başında kimse kalmazsa `decay` sn'de geri söner.
+  capture: { radius: 1.4, neutral: 6, owned: 12, base: 18, decay: 12, rescue: 4 },
   // Nokta türleri
   //  ekonomi: üretim hızı/kapasite/güç buff'ı (hepsi bunu sağlar)
   //  demirci: ek buff sağlar (2 nokta gibi sayılır)
   //  kule: yakındaki düşmana ateş eder
   tower: { range: 4.5, dmg: 14, cooldown: 1.2 },
   economy: {
-    start: 1, // başlangıç askeri
+    start: 2, // başlangıç askeri
     spawnBase: 15, spawnPerPoint: 1, spawnMin: 8, // saniye
     capBase: 4, capPerPoint: 1, capMax: 12, // asker yeri; hiçbir takım 12'yi geçemez (dev 2 yer tutar)
     buffPerPoint: 0.05, // sahip olunan her ek nokta için hp/hasar çarpanı
