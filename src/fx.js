@@ -1,15 +1,15 @@
 import { toScreen, teamColor, ringRx, ringRy } from './iso.js';
 import { CFG } from './config.js';
-
+import { drawSoldier, drawMissile } from './soldiers.js';
 
 // Görsel efektler: sim olaylarından üretilir, mantığa geri etki etmez.
 export function createFx() {
   const list = [];
   return {
     add(e) {
-      if (e.type === 'hit' && e.from) list.push({ k: 'shot', x: e.x, y: e.y, fx: e.from.x, fy: e.from.y, t: 0, life: 0.15, c: teamColor(e.team) });
+      if (e.type === 'hit' && e.from) list.push({ k: 'shot', x: e.x, y: e.y, fx: e.from.x, fy: e.from.y, axe: e.team === 3 && e.from.unit, t: 0, life: 0.22, c: teamColor(e.team) });
       if (e.type === 'hit') for (let k = 0; k < 5; k++) list.push({ k: 'spark', x: e.x, y: e.y, a: Math.random() * 6.28, v: 1 + Math.random() * 2, t: 0, life: 0.35, c: teamColor(e.team) });
-      if (e.type === 'death') list.push({ k: 'ghost', x: e.x, y: e.y, t: 0, life: 0.6, c: teamColor(e.team) });
+      if (e.type === 'death') list.push({ k: 'ghost', x: e.x, y: e.y, team: e.team, unit: e.unit, dir: e.dir, t: 0, life: 0.9 });
       if (e.type === 'capture') list.push({ k: 'ring', x: e.x, y: e.y, t: 0, life: 0.9, c: teamColor(e.team) });
       if (e.type === 'skill') list.push({ k: 'skill', id: e.skill, x: e.x, y: e.y, r: e.r, t: 0, life: 1.1, c: CFG.skills[e.skill].renk });
       if (e.type === 'ping') list.push({ k: 'ping', x: e.x, y: e.y, t: 0, life: 0.6, c: e.mode === 'move' ? '#6cf' : '#fd5' });
@@ -23,14 +23,15 @@ export function createFx() {
         ctx.globalAlpha = 1 - r;
         if (f.k === 'shot') {
           const a = toScreen(cam, f.fx, f.fy), q = toScreen(cam, f.x, f.y);
-          ctx.strokeStyle = f.c; ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.moveTo(a.x, a.y - 26 * z); ctx.lineTo(a.x + (q.x - a.x) * Math.min(1, r * 2), a.y - 26 * z + (q.y - a.y) * Math.min(1, r * 2)); ctx.stroke();
+          const dx = q.x - a.x, dy = q.y - a.y; ctx.globalAlpha = 1;
+          drawMissile(ctx, a.x + dx * r, a.y + dy * r - 27 * z - Math.sin(r * Math.PI) * 8 * z, Math.atan2(dy, dx), z, f.axe, r * 14);
         } else if (f.k === 'spark') {
           const d = f.v * r * 0.6;
           const q = toScreen(cam, f.x + Math.cos(f.a) * d, f.y + Math.sin(f.a) * d);
           ctx.fillStyle = '#fff'; ctx.fillRect(q.x - 2, q.y - 22 * z - r * 8, 4, 4);
-        } else if (f.k === 'ghost') { // ölen birim yukarı doğru silinir
-          ctx.fillStyle = f.c; ctx.beginPath(); ctx.roundRect(s.x - 7 * z, s.y - 32 * z - r * 24 * z, 14 * z, 30 * z * (1 - r * 0.5), 5 * z); ctx.fill();
+        } else if (f.k === 'ghost') { // ölen asker geriye devrilip silinir
+          ctx.globalAlpha = Math.min(1, (1 - r) * 2);
+          drawSoldier(ctx, { x: s.x, y: s.y, z, team: f.team, type: f.unit, id: 0, dir: f.dir, back: false, moving: false, cd: 0, t: 0, fall: r });
         } else if (f.k === 'skill') { // alan etkili yetenek: yayılan dolgulu elips + türe özel parçacıklar
           const grow = Math.min(1, r * 3.5);
           ctx.globalAlpha = (1 - r) * 0.28; ctx.fillStyle = f.c;

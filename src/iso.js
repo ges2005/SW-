@@ -1,5 +1,6 @@
 import { CFG } from './config.js';
 import { isVisible, isSeen } from './vision.js';
+import { drawSoldier } from './soldiers.js';
 
 const N = CFG.mapSize;
 export const TW = 64, TH = 32;
@@ -81,6 +82,8 @@ const mixHex = (a, b, t) => {
 };
 export const teamColor = t => (t < 0 ? '#d9dcde' : CFG.teams[t].color);
 
+const facing = new WeakMap(); // birim -> son baktığı yön (yalnızca çizim)
+
 export function render(ctx, cam, g, ui) {
   const z = cam.zoom, V = ui.vision;
   const ownerOf = p => (isVisible(V, p.x, p.y) ? p.owner : (V.known[p.id] ?? -1));
@@ -150,23 +153,19 @@ export function render(ctx, cam, g, ui) {
   const us = g.units.filter(u => u.team === 0 || isVisible(V, u.x, u.y)).sort((a, b) => a.x + a.y - (b.x + b.y));
   for (const u of us) {
     const s0 = toScreen(cam, u.x, u.y), col = teamColor(u.team);
-    // yürüme sekmesi ve vuruş atılması
-    const bob = u.moving ? Math.abs(Math.sin(ui.time * 12 + u.id)) * 3 * z : 0;
-    const lunge = u.atk > 0 ? Math.sin(u.atk / 0.25 * Math.PI) * 7 * z : 0;
+    const lunge = u.atk > 0 ? Math.sin(u.atk / 0.25 * Math.PI) * 7 * z : 0; // vuruş atılması
     const ldx = (u.fx - u.fy), ldy = (u.fx + u.fy) / 2, ll = Math.hypot(ldx, ldy) || 1;
-    const s = { x: s0.x + ldx / ll * lunge, y: s0.y + ldy / ll * lunge - bob };
+    const s = { x: s0.x + ldx / ll * lunge, y: s0.y + ldy / ll * lunge };
+    // yön: neredeyse dikey yürürken sağa sola titremesin diye önceki yön korunur (başta harita ortasına bakar)
+    const dir = Math.abs(ldx) > 0.2 ? Math.sign(ldx) : facing.get(u) || (u.x > u.y ? -1 : 1); facing.set(u, dir);
     ctx.fillStyle = 'rgba(0,0,0,.25)';
     ctx.beginPath(); ctx.ellipse(s0.x, s0.y, 13 * z, 6 * z, 0, 0, 7); ctx.fill();
+    ctx.lineWidth = 2.2 * z; ctx.strokeStyle = col; ctx.beginPath(); ctx.ellipse(s0.x, s0.y, 13 * z, 6 * z, 0, 0, 7); ctx.stroke(); // takım rengi halkası
     if (ui.selected.has(u.id)) { ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.ellipse(s0.x, s0.y, 17 * z, 8 * z, 0, 0, 7); ctx.stroke(); }
-    ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
-    const w = u.type === 'zirh' ? 20 : u.type === 'okcu' ? 11 : 14, h = u.type === 'zirh' ? 28 : 30;
-    ctx.beginPath(); ctx.roundRect(s.x - w / 2 * z, s.y - (h + 2) * z, w * z, h * z, 5 * z); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#e8c4a0'; ctx.beginPath(); ctx.arc(s.x, s.y - (h + 8) * z, 7 * z, 0, 7); ctx.fill(); ctx.stroke();
-    if (u.type === 'zirh') { ctx.fillStyle = '#c9ced3'; ctx.beginPath(); ctx.arc(s.x, s.y - (h + 10) * z, 8 * z, Math.PI, 0); ctx.fill(); ctx.stroke(); } // miğfer
-    if (u.type === 'okcu') { ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x + 9 * z, s.y - 22 * z, 9 * z, -1.2, 1.2); ctx.stroke(); } // yay
+    drawSoldier(ctx, { x: s.x, y: s.y, z, team: u.team, type: u.type, id: u.id, dir, back: ldy < -0.3, moving: u.moving, cd: u.cd, t: ui.time });
     const f = Math.max(0, u.hp / u.maxHp);
-    ctx.fillStyle = '#0006'; ctx.fillRect(s.x - 12 * z, s.y - 58 * z, 24 * z, 4 * z);
-    ctx.fillStyle = f > 0.4 ? '#5bd400' : '#e11'; ctx.fillRect(s.x - 12 * z, s.y - 58 * z, 24 * z * f, 4 * z);
+    ctx.fillStyle = '#0006'; ctx.fillRect(s.x - 12 * z, s.y - 71 * z, 24 * z, 4 * z);
+    ctx.fillStyle = f > 0.4 ? '#5bd400' : '#e11'; ctx.fillRect(s.x - 12 * z, s.y - 71 * z, 24 * z * f, 4 * z);
   }
 
   if (ui.fx) ui.fx.draw(ctx, cam);
