@@ -1,9 +1,11 @@
 import { toTile, clampCam, minimapRect } from './iso.js';
-import { commandMove, commandRetreat } from './sim.js';
+import { commandMove, commandAttack, commandRetreat } from './sim.js';
+import { isVisible } from './vision.js';
 
 // Dokunmatik öncelikli kontrol (fare ile de aynı):
 //   birime dokun               -> seçili değilken seç (seçiliye tekrar dokun = bırak); çift dokun: ekrandaki aynı türden hepsi
 //   seçiliyken BAŞKA birime dokun -> seçimi o birimin yanına gönderir (onu seçime katmaz); çoklu seçim için çerçeve çiz
+//   seçiliyken DÜŞMANA dokun   -> seçilenler yalnızca o hedefe odaklanır
 //   üssüne dokun               -> (seçim yokken) hepsini seç
 //   seçiliyken ÜSSE dokun      -> geri çekil (savaşı bırakıp koşar, varınca mevzi tutar); ayrıca ↩ Çekil düğmesi
 //   boş yere dokun             -> seçili birimleri gönder (saldır); emirden sonra seçim kendiliğinden bırakılır
@@ -37,12 +39,12 @@ export function bindInput(canvas, cam, getGame, ui) {
   const tileAt = p => { const t = toTile(cam, p.x, p.y); return { x: Math.max(0, Math.min(24, t.i)), y: Math.max(0, Math.min(24, t.j)) }; };
 
   // Parmağa uygun geniş dokunma alanı; gövdenin ortasına olan uzaklık ölçülür.
-  function hitUnit(p) {
-    let best = null, bd = Math.max(28, 40 * cam.zoom);
+  function hitUnit(p, foe = false) {
+    let best = null, bd = 1;
     for (const u of getGame().units) {
-      if (u.team !== 0) continue;
-      const s = ui.project(u.x, u.y);
-      const d = Math.hypot(s.x - p.x, (s.y - 18 * cam.zoom) - p.y);
+      if (foe ? u.team === 0 || !isVisible(ui.vision, u.x, u.y) : u.team !== 0) continue;
+      const s = ui.project(u.x, u.y), big = u.type === 'dev';
+      const d = Math.hypot(s.x - p.x, (s.y - (big ? 45 : 18) * cam.zoom) - p.y) / Math.max(foe ? 22 : 28, (big ? 60 : foe ? 30 : 40) * cam.zoom);
       if (d < bd) { bd = d; best = u; }
     }
     return best;
@@ -55,13 +57,13 @@ export function bindInput(canvas, cam, getGame, ui) {
   }
 
   // Emir verir ve seçimi bırakır (başka birine dokununca önceki emir bozulmasın). Geri almak için önceki durumu saklar.
-  const snap = ids => getGame().units.filter(u => ids.includes(u.id)).map(u => ({ u, tx: u.tx, ty: u.ty, mode: u.mode, hold: u.hold, retreat: u.retreat }));
+  const snap = ids => getGame().units.filter(u => ids.includes(u.id)).map(u => ({ u, tx: u.tx, ty: u.ty, mode: u.mode, hold: u.hold, retreat: u.retreat, focus: u.focus }));
   const sendTile = (ids, tx, ty, mode, p) => {
     const g = getGame();
     const before = snap(ids);
     commandMove(g, ids, tx, ty, mode);
     ui.pings.push({ x: tx, y: ty, mode });
-    ui.selected.clear();
+    ui.selected.clear(); ui.order = mode === 'move' ? 'cekil' : 'git';
     lastOrder = { t: performance.now(), p, before };
   };
   const send = (ids, p, mode) => { const t = tileAt(p); sendTile(ids, t.x, t.y, mode, p); };
@@ -70,12 +72,12 @@ export function bindInput(canvas, cam, getGame, ui) {
     const ids = [...ui.selected]; if (!ids.length) return false;
     const before = snap(ids);
     if (!commandRetreat(getGame(), ids)) return false;
-    ui.selected.clear(); ui.usedRetreat = true; ui.toast = { text: '↩ Geri çekiliyorlar', t: performance.now() };
+    ui.selected.clear(); ui.usedRetreat = true; ui.order = 'cekil'; ui.toast = { text: '↩ Geri çekiliyorlar', t: performance.now() };
     lastOrder = { t: performance.now(), p: { x: -999, y: -999 }, before };
     return true;
   };
   const undoOrder = () => { // son emri geri al
-    for (const b of lastOrder.before) { b.u.tx = b.tx; b.u.ty = b.ty; b.u.mode = b.mode; b.u.hold = b.hold; b.u.retreat = b.retreat; }
+    for (const b of lastOrder.before) { b.u.tx = b.tx; b.u.ty = b.ty; b.u.mode = b.mode; b.u.hold = b.hold; b.u.retreat = b.retreat; b.u.focus = b.focus; }
     lastOrder = null; ui.selected.clear();
     ui.toast = { text: '↩ Emir geri alındı, seçim bırakıldı', t: performance.now() };
   };
@@ -112,6 +114,11 @@ export function bindInput(canvas, cam, getGame, ui) {
     // boşa çift dokunma: az önceki emri geri alır, seçim bırakılmış kalır
     // (emirden sonra seçim bırakıldığı için yakın zamanda boşa ikinci dokunuş yalnızca geri alma anlamına gelir; geniş pencere güvenli)
     if (lastOrder && now - lastOrder.t < 600 && Math.hypot(p.x - lastOrder.p.x, p.y - lastOrder.p.y) < 90) { undoOrder(); return; }
+    const foe = ui.selected.size && hitUnit(p, true);
+    if (foe) { // düşmana dokun = hepsi ona odaklansın
+      const ids = [...ui.selected], before = snap(ids);
+      commandAttack(getGame(), ids, foe.id); ui.selected.clear(); ui.order = 'saldir'; ui.toast = { text: '🎯 Hedef seçildi', t: now }; lastOrder = { t: now, p, before }; return;
+    }
     if (ui.selected.size && hitBase(p)) { ui.doRetreat(); return; } // seçiliyken üsse dokun = geri çekil
     if (ui.selected.size) { send([...ui.selected], p, 'attack'); return; }
     if (hitBase(p)) getGame().units.forEach(u => { if (u.team === 0) ui.selected.add(u.id); }); // üsse dokun = hepsini seç

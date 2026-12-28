@@ -1,7 +1,9 @@
 import { CFG } from './config.js';
-import { createGame, step, commandStop, castSkill, spawnProgress, ownedCount, unitCount, capacity, spawnInterval, buff } from './sim.js';
+import { createGame, step, commandStop, castSkill, spawnProgress, prodBlock, ownedCount, unitCount, capacity, spawnInterval, buff } from './sim.js';
 import { createAI, stepAI, DIFFICULTY } from './ai.js';
-import { render, toScreen, toWorld, clampCam } from './iso.js';
+import { render, toScreen, toWorld, clampCam, setArmies } from './iso.js';
+import { drawSoldier } from './soldiers.js';
+import { say, loadVoices, playVoiceEvent } from './voice.js';
 import { bindInput } from './input.js';
 import { createFx } from './fx.js';
 import { createVision, updateVision, isVisible } from './vision.js';
@@ -16,8 +18,8 @@ const hud = document.getElementById('hud');
 const msg = document.getElementById('msg');
 let game = createGame();
 let ais = [], started = false, ended = false, current = null, tut = null;
-let diff = 'normal', enemyCount = 3, mapMode = 'rand', progress = loadProgress();
-try { const d = localStorage.getItem('sw-diff'); if (d in DIFFICULTY) diff = d; } catch { /* kayıt yoksa varsayılan */ }
+let diff = 'normal', enemyCount = 3, mapMode = 'rand', army = 0, progress = loadProgress();
+try { const d = localStorage.getItem('sw-diff'); if (d in DIFFICULTY) diff = d; const a = +localStorage.getItem('sw-ordu'); if (CFG.armies[a]) army = a; } catch { /* kayıt yoksa varsayılan */ }
 const cam = { x: 0, y: 0, zoom: 1, w: 0, h: 0 };
 const fx = createFx();
 const vision = createVision();
@@ -63,8 +65,9 @@ const toast = text => { ui.toast = { text, t: performance.now() }; };
 // İki kullanım: (1) dokun, sonra haritada basılı tutup ayarla, bırak; (2) düğmeyi basılı tutup doğrudan haritaya sürükle ve bırak
 // (düğmenin yakınında bırakırsan iptal olur)
 skillBtns.forEach(b => {
-  const id = b.dataset.skill; let drag = null, lastDrag = 0;
+  let id = b.dataset.skill, drag = null, lastDrag = 0;
   b.addEventListener('pointerdown', e => {
+    id = b.dataset.skill; // üçüncü düğme orduya göre değişir
     if (game.teams[0].skills[id] > 0) return; // hazır değilse sürükleme yok (tıklama kalan süreyi gösterir)
     drag = { x: e.clientX, y: e.clientY, active: false };
     try { b.setPointerCapture(e.pointerId); } catch { /* yakalama yoksa tıklama yolu çalışır */ }
@@ -87,10 +90,11 @@ skillBtns.forEach(b => {
   b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
   b.onclick = () => {
     if (performance.now() - lastDrag < 500) return; // sürükleyip bırakmanın ardından gelen tıklamayı yok say
+    id = b.dataset.skill;
     const left = game.teams[0].skills[id];
     if (left > 0) { toast(`${CFG.skills[id].ad}: ${Math.ceil(left)} sn sonra hazır`); return; }
     ui.aimSkill = ui.aimSkill === id ? null : id; ui.aim = null;
-    if (ui.aimSkill) toast(`${CFG.skills[id].ad}: alana parmağını bas, ayarla, bırak`);
+    if (ui.aimSkill) toast(`${CFG.skills[id].ad}: ${CFG.skills[id].ipucu ? CFG.skills[id].ipucu : 'alana bas, ayarla, bırak'}`);
     clickSound();
   };
 });
@@ -120,15 +124,20 @@ window.addEventListener('keydown', e => {
 const prodBtns = [...document.querySelectorAll('[data-prod]')];
 // Seçili üretim kartında sıradaki birime kalan süre dolan bir çember olarak ve saniyeyle görünür (kapasite dolunca "Dolu")
 const showProd = () => {
-  const pr = spawnProgress(game, 0);
+  const pr = spawnProgress(game, 0), WHY = { dolu: 'Dolu', nokta: '3 nokta', var: 'Sahada' };
   prodBtns.forEach(b => {
-    const on = game.teams[0].prod === b.dataset.prod;
+    const on = game.teams[0].prod === b.dataset.prod, block = prodBlock(game, 0, b.dataset.prod);
+    b.classList.toggle('block', !on && !!block && block !== 'dolu');
     b.classList.toggle('on', on); b.classList.toggle('full', on && pr.full);
     b.style.setProperty('--pg', on && !pr.full ? (1 - pr.left / pr.total).toFixed(3) : '0');
-    b.querySelector('small').textContent = !on ? CFG.types[b.dataset.prod].label : pr.full ? 'Dolu' : `${Math.ceil(pr.left)} sn`;
+    b.querySelector('small').textContent = !on ? (block && block !== 'dolu' ? WHY[block] : CFG.types[b.dataset.prod].label) : pr.full ? WHY[pr.block] : `${Math.ceil(pr.left)} sn`;
   });
 };
-prodBtns.forEach(b => b.onclick = () => { game.teams[0].prod = b.dataset.prod; showProd(); clickSound(); });
+prodBtns.forEach(b => b.onclick = () => {
+  const why = prodBlock(game, 0, b.dataset.prod);
+  if (why === 'nokta') { toast(`${CFG.armies[game.teams[0].army].dev} için en az ${CFG.types.dev.minPoints} nokta gerekli`); return; }
+  if (why === 'var') { toast(`${CFG.armies[game.teams[0].army].dev} zaten sahada`); return; }
+  game.teams[0].prod = b.dataset.prod; showProd(); clickSound(); });
 
 
 // ---- Menü, bölümler, hızlı oyun ----
@@ -152,18 +161,32 @@ function buildLevels() {
   });
 }
 const mark = (sel, attr, val) => document.querySelectorAll(sel).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(val)));
-const showQuick = () => { mark('[data-diff]', 'diff', diff); mark('[data-en]', 'en', enemyCount); mark('[data-map]', 'map', mapMode); };
+// Ordu seçimi: her düğmede o ordunun piyonu
+const armiesEl = $('armies');
+CFG.armies.forEach((a, i) => {
+  const b = document.createElement('button'), c = document.createElement('canvas');
+  b.className = 'chip'; b.dataset.army = i; c.width = 192; c.height = 216;
+  drawSoldier(c.getContext('2d'), { x: 88, y: 204, z: 2.5, army: i, type: 'piyon', lvl: 1, id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0 });
+  b.append(c, a.ad); b.onclick = () => { army = i; try { localStorage.setItem('sw-ordu', i); } catch { /* sessiz */ } unlockAudio(); loadVoices([i]); showQuick(); say(i, 'sec', true); };
+  armiesEl.append(b);
+});
+const showQuick = () => {
+  mark('[data-army]', 'army', army); const S = CFG.skills[CFG.armies[army].guc]; $('armynote').textContent = `${S.ikon} ${S.ad}: ${S.ipucu} · 👹 ${CFG.armies[army].dev}`;
+  mark('[data-diff]', 'diff', diff); mark('[data-en]', 'en', enemyCount); mark('[data-map]', 'map', mapMode); };
 document.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => { diff = b.dataset.diff; try { localStorage.setItem('sw-diff', diff); } catch { /* sessiz */ } showQuick(); });
 document.querySelectorAll('[data-en]').forEach(b => b.onclick = () => { enemyCount = +b.dataset.en; showQuick(); });
 document.querySelectorAll('[data-map]').forEach(b => b.onclick = () => { mapMode = b.dataset.map; showQuick(); });
 $('play').onclick = () => {
   unlockAudio();
-  startGame({ seed: mapMode === 'classic' ? 0 : 1 + Math.floor(Math.random() * 999999), enemies: ENEMY_SEATS[enemyCount], diff, aiDelay: 0 });
+  startGame({ seed: mapMode === 'classic' ? 0 : 1 + Math.floor(Math.random() * 999999), enemies: ENEMY_SEATS[enemyCount], diff, army, aiDelay: 0 });
 };
 
 function startGame(cfg) {
   current = cfg;
-  game = createGame({ seed: cfg.seed, seats: [0, ...cfg.enemies], startUnits: 3 });
+  const mine = cfg.army || 0, armies = [0, 1, 2, 3]; armies[mine] = 0; armies[0] = mine; // seçilen ordu oyuncunun köşesine geçer
+  setArmies(armies); loadVoices([0, ...cfg.enemies].map(t => armies[t]));
+  game = createGame({ seed: cfg.seed, seats: [0, ...cfg.enemies], armies });
+  { const S = CFG.skills[CFG.armies[mine].guc], b = $('guc'); b.dataset.skill = CFG.armies[mine].guc; b.title = `${S.ad}: ${S.ipucu} (E)`; b.querySelector('b').textContent = S.ikon; }
   ui.vision = createVision(); ui.selected.clear(); ui.groups = [[], [], []]; ui.camMoved = false; ui.usedRun = false; ui.usedSkill = false; ui.usedRetreat = false; ui.aimSkill = null; ui.aim = null; ui.pings.length = 0;
   ais = cfg.enemies.map(t => createAI(t, cfg.diff, cfg.aiDelay || 0));
   fit(); defaultZoom(); focusBase();
@@ -171,7 +194,7 @@ function startGame(cfg) {
   started = true; ended = false; paused = false; pauseEl.hidden = true; menu.hidden = true; msg.hidden = true;
 }
 function showEnd(won) {
-  msg.hidden = false; ended = true;
+  msg.hidden = false; ended = true; say(game.teams[0].army, won ? 'zafer' : 'olum', true);
   msg.firstChild.textContent = won ? 'Kazandın!' : 'Kaybettin';
   msg.classList.toggle('win', won); msg.classList.toggle('lose', !won);
   $('retry').classList.toggle('primary', !won);
@@ -184,6 +207,17 @@ $('retry').onclick = () => startGame(current);
 $('restart').onclick = () => { started = false; msg.hidden = true; buildLevels(); menu.hidden = false; };
 buildLevels(); showQuick(); showTab('camp');
 
+// Kıdemli asker ölmek üzereyken
+const VET = ['⭐ Reisi kaybediyoruuuz!', '⭐ Usta gidiyor, yetişiiin!', '⭐ Bıyıklar elden gidiyooor!'];
+// Seçilen asker ve verilen emir seslendirilir
+let lastSel = 0;
+function voiceSelection() {
+  const n = ui.selected.size, a = game.teams[0].army;
+  if (ui.order) { say(a, ui.order); ui.order = null; }
+  else if (n > lastSel) say(a, 'sec');
+  lastSel = n;
+}
+
 let last = performance.now(), acc = 0;
 const DT = 1 / 20;
 function frame(now) {
@@ -191,7 +225,11 @@ function frame(now) {
   while (started && !paused && acc >= DT) { ais.forEach(a => stepAI(game, a, DT)); step(game, DT); fx.update(DT); ui.time += DT; acc -= DT; }
   updateVision(ui.vision, game, 0);
   // sis altındaki olayların efekti ve sesi oyuncuya sızmaz
-  for (const e of game.events) if (e.team === 0 || isVisible(ui.vision, e.x, e.y)) { fx.add(e); playEvent(e, 0); }
+  for (const e of game.events) if (e.team === 0 || isVisible(ui.vision, e.x, e.y)) {
+    fx.add(e); playEvent(e, 0); playVoiceEvent(e, game);
+    if (e.type === 'vet' && e.team === 0) toast(VET[Math.floor(Math.random() * VET.length)]);
+  }
+  voiceSelection();
   game.events.length = 0;
   for (const id of [...ui.selected]) if (!game.units.some(u => u.id === id)) ui.selected.delete(id);
   render(ctx, cam, game, ui);
@@ -199,7 +237,7 @@ function frame(now) {
   const tt = document.getElementById('toast'); tt.hidden = !(ui.toast && performance.now() - ui.toast.t < 1400); if (!tt.hidden) tt.textContent = ui.toast.text;
   selBar.hidden = ui.selected.size === 0; selClear.textContent = `✕ ${ui.selected.size}`;
   for (const pg of ui.pings.splice(0)) fx.add({ type: 'ping', ...pg });
-  hud.textContent = `Nokta ${ownedCount(game, t)} · Birim ${unitCount(game, t)}/${capacity(game, t)} · Üretim ${(spawnInterval(game, t) * CFG.types[game.teams[0].prod].cost).toFixed(1)}sn · Güç x${buff(game, t).toFixed(2)}`;
+  hud.textContent = `Nokta ${ownedCount(game, t)} · Asker ${unitCount(game, t)}/${capacity(game, t)} · Üretim ${(spawnInterval(game, t) * CFG.types[game.teams[0].prod].cost).toFixed(1)}sn · Güç x${buff(game, t).toFixed(2)}`;
   const sd = $('seed'); sd.hidden = !(started && current && current.seed); if (!sd.hidden) sd.textContent = 'Harita #' + current.seed;
   if (started && !ended && game.winner !== -1) showEnd(game.winner === 0);
   if (tut && !tut.finished()) {

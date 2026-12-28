@@ -27,8 +27,10 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   const tileXY = (i, j) => p.evaluate(([i, j]) => { const { ui, cam } = window.__game(); const s = ui.project(i, j); const r = document.getElementById('c').getBoundingClientRect(); return { x: s.x * r.width / cam.w, y: s.y * r.height / cam.h }; }, [i, j]);
   const swipe = async (from, to, steps = 6) => { await touch('touchStart', [from]); for (let k = 1; k <= steps; k++) await touch('touchMove', [{ x: from.x + (to.x - from.x) * k / steps, y: from.y + (to.y - from.y) * k / steps }]); await touch('touchEnd', []); await wait(600); };
   // birimleri sabitle ve üssün önüne diz (testler hareketten etkilenmesin)
-  const freeze = () => p.evaluate(() => { const { game, cam, ui } = window.__game(); game.teams.forEach(t => { t.spawnT = -1e9; }); cam.zoom = 0.7; ui.selected.clear(); game.units.forEach(u => { u.tx = u.ty = null; u.hold = true; u.mode = 'attack'; }); const b = game.points.find(x => x.base && x.team === 0); game.units.filter(u => u.team === 0).forEach((u, k) => { u.x = b.x + (k - 1) * 1.6; u.y = b.y + 1.5; }); });
+  const freeze = () => p.evaluate(() => { const { game, cam, ui } = window.__game(); game.teams.forEach(t => { t.spawnT = -1e9; }); cam.zoom = 0.7; ui.selected.clear(); window.__min3(); game.units.forEach(u => { u.tx = u.ty = null; u.hold = true; u.mode = 'attack'; }); const b = game.points.find(x => x.base && x.team === 0); game.units.filter(u => u.team === 0).forEach((u, k) => { u.x = b.x + (k - 1) * 1.6; u.y = b.y + 1.5; }); });
 
+  // testler 3 askerle yürür (oyun 1 askerle başlar): eksikse kopyayla tamamla
+  await p.addInitScript(() => { window.__min3 = () => { const { game } = window.__game(); const mine = game.units.filter(u => u.team === 0), b = game.points.find(q => q.base && q.team === 0); for (let k = mine.length; k < 3; k++) game.units.push({ id: game.nextId++, team: 0, type: 'piyon', x: b.x, y: b.y, hp: 250, maxHp: 250, base: 250, lvl: 1, xp: 0, calm: 0, focus: 0, mehter: 0, kalkan: 0, kum: 0, ofke: 0, warned: false, retreat: false, tx: null, ty: null, mode: 'attack', hold: true, cd: 0, atk: 0, moving: false, fx: 0, fy: 0 }); }; });
   await p.goto(url); await wait(400);
   ok(await p.isVisible('#menu'), 'menü açılışta görünüyor');
   ok((await p.title()) === 'BıyıkLord' && /BIYIK\s*LORD/.test(await p.textContent('.brand h1')), 'oyun adı BıyıkLord (sayfa başlığı ve giriş ekranı)');
@@ -174,7 +176,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   ok(await p.evaluate(() => { const { game } = window.__game(); const e0 = game.units.find(u => u.id === window.__foe); return !e0 || e0.hp <= e0.maxHp - 40; }), 'Ok Yağmuru alandaki düşmana hasar verdi');
   // düğmeyi basılı tutup doğrudan haritaya sürükle ve bırak = kullan; düğmenin yanında bırak = iptal
   await freeze(); await wait(100);
-  await p.evaluate(() => { const { game } = window.__game(); game.teams[0].skills.sifa = 0; game.teams[0].skills.hiz = 0; game.units.filter(u => u.team === 0).forEach(u => { u.hp = u.maxHp * 0.4; }); });
+  await p.evaluate(() => { const { game } = window.__game(); game.teams[0].skills.sifa = 0; game.teams[0].skills.mehter = 0; game.units.filter(u => u.team === 0).forEach(u => { u.hp = u.maxHp * 0.4; }); });
   const sb = await p.evaluate(() => { const r = document.querySelector('[data-skill="sifa"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   const tg2 = await tileXY(base.i, base.j + 1.5);
   await touch('touchStart', [{ x: sb.x, y: sb.y }]);
@@ -187,20 +189,20 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   // iptal: düğmenin yanında bırak
   await touch('touchStart', [{ x: sb.x, y: sb.y }]);
   for (let k = 1; k <= 8; k++) await touch('touchMove', [{ x: sb.x + (tg2.x - sb.x) * k / 8, y: sb.y + (tg2.y + 44 - sb.y) * k / 8 }]);
-  const hb = await p.evaluate(() => { const r = document.querySelector('[data-skill="hiz"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const hb = await p.evaluate(() => { const r = document.querySelector('[data-skill="mehter"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   await touch('touchEnd', []); await wait(400);
   await p.evaluate(() => { const { game } = window.__game(); game.teams[0].skills.yagmur = 0; });
-  const hs = await p.evaluate(() => { const r = document.querySelector('[data-skill="hiz"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const hs = await p.evaluate(() => { const r = document.querySelector('[data-skill="mehter"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   await touch('touchStart', [{ x: hs.x, y: hs.y }]);
   for (let k = 1; k <= 6; k++) await touch('touchMove', [{ x: hs.x - k * 25, y: hs.y - k * 30 }]);
   for (let k = 1; k <= 6; k++) await touch('touchMove', [{ x: hs.x - 150 + k * 25, y: hs.y - 180 + k * 30 }]);
   await touch('touchEnd', []); await wait(500);
-  const cancelled = await p.evaluate(() => { const { game, ui } = window.__game(); return { cd: game.teams[0].skills.hiz, aim: ui.aimSkill }; });
+  const cancelled = await p.evaluate(() => { const { game, ui } = window.__game(); return { cd: game.teams[0].skills.mehter, aim: ui.aimSkill }; });
   ok(cancelled.cd === 0 && cancelled.aim === null, 'sürükleyip düğmenin yanında bırakmak yeteneği iptal ediyor (kullanılmıyor)');
 
   // iki parmakla dokunma hedeflemeyi iptal eder
-  await p.evaluate(() => { const { game } = window.__game(); game.teams[0].skills.hiz = 0; });
-  await p.tap('[data-skill="hiz"]'); await wait(120);
+  await p.evaluate(() => { const { game } = window.__game(); game.teams[0].skills.mehter = 0; });
+  await p.tap('[data-skill="mehter"]'); await wait(120);
   await touch('touchStart', [{ x: 150, y: 300 }, { x: 230, y: 300 }]); await wait(80); await touch('touchEnd', []); await wait(600);
   ok(await p.evaluate(() => window.__game().ui.aimSkill === null), 'iki parmakla dokunma yetenek hedeflemeyi iptal ediyor');
 
@@ -208,7 +210,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await freeze(); await wait(150);
   const cards = () => p.evaluate(() => [...document.querySelectorAll('[data-prod]')].map(b => ({ k: b.dataset.prod, on: b.classList.contains('on'), t: b.querySelector('small').textContent, pg: parseFloat(b.style.getPropertyValue('--pg') || '0') })));
   let cs = await cards();
-  ok(cs.find(c => c.on).t.match(/^(\d+ sn|Dolu)$/) && cs.filter(c => !c.on).every(c => c.t === (c.k === 'okcu' ? 'Okçu' : 'Zırhlı')), 'seçili üretim kartı kalan süreyi gösteriyor, diğerleri adını');
+  ok(cs.find(c => c.on).t.match(/^(\d+ sn|Dolu)$/) && cs.filter(c => !c.on).every(c => (c.k === 'dev' ? ['Dev', '3 nokta', 'Sahada'].includes(c.t) : c.t === (c.k === 'okcu' ? 'Okçu' : 'Zırhlı'))), 'seçili üretim kartı kalan süreyi gösteriyor, diğerleri adını');
   await p.evaluate(() => { const { game } = window.__game(); game.teams[0].spawnT = 0; game.units = game.units.filter(u => u.team !== 0 || game.units.indexOf(u) < 2); });
   await p.tap('[data-prod="okcu"]'); await wait(200);
   const c1 = (await cards()).find(c => c.k === 'okcu');
@@ -276,7 +278,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   const owned = await px();
   const spread = c => Math.max(...c) - Math.min(...c);
   ok(neutral.owner === -1 && spread(neutral.rgb) < 15 && neutral.rgb[0] > 150, `tarafsız nokta silik gri çiziliyor (rgb ${neutral.rgb})`);
-  ok(owned.owner === 0 && owned.rgb[0] > 130 && owned.rgb[1] < 60 && owned.rgb[2] > 130, `ele geçirilen nokta takımın (mor) rengini alıyor (rgb ${owned.rgb})`);
+  ok(owned.owner === 0 && owned.rgb[0] > 130 && owned.rgb[1] < 60 && owned.rgb[2] < 90, `ele geçirilen nokta takımın (kırmızı) rengini alıyor (rgb ${owned.rgb})`);
 
   // amblem: ele geçirilmiş (mor) noktada açık/beyaz görünür, tarafsızda silik (merkez çevresindeki 15x15 pikselde beyazımsı piksel sayısı)
   const whitish = () => p.evaluate(id => { const { game, ui } = window.__game(); const pt = game.points[id]; const s = ui.project(pt.x, pt.y); const dpr = window.devicePixelRatio || 1; const d = document.getElementById('c').getContext('2d').getImageData(Math.round(s.x * dpr) - 7, Math.round(s.y * dpr) - 7, 15, 15).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.min(d[i], d[i + 1], d[i + 2]) > 235) n++; return n; }, pid);
@@ -311,16 +313,16 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   // --- Ordular: 4 takım x 3 tür ayrı görünmeli; yürüme ve vuruş kareleri duruştan farklı olmalı ---
   const art = await p.evaluate(async () => {
     const { drawSoldier } = await import('./src/soldiers.js');
-    const c = document.createElement('canvas'); c.width = c.height = 120; const x = c.getContext('2d', { willReadFrequently: true });
-    const shot = o => { x.clearRect(0, 0, 120, 120); drawSoldier(x, { x: 55, y: 105, z: 1.4, id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0, ...o }); return c.toDataURL(); };
+    const c = document.createElement('canvas'); c.width = c.height = 260; const x = c.getContext('2d', { willReadFrequently: true });
+    const shot = o => { x.clearRect(0, 0, 260, 260); drawSoldier(x, { x: 110, y: 230, z: 1.4, id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0, ...o }); return c.toDataURL(); };
     const looks = [], still = [];
-    for (let team = 0; team < 4; team++) for (const type of ['piyon', 'okcu', 'zirh']) {
-      const idle = shot({ team, type }); looks.push(idle);
-      if (shot({ team, type, moving: true, t: 0.12 }) === idle || shot({ team, type, cd: 0.75 }) === idle || shot({ team, type, fall: 0.4 }) === idle) still.push(team + type);
+    for (let team = 0; team < 4; team++) for (const type of ['piyon', 'okcu', 'zirh', 'dev']) {
+      const idle = shot({ army: team, type }); looks.push(idle);
+      if (shot({ army: team, type, moving: true, t: 0.12 }) === idle || shot({ army: team, type, cd: type === 'dev' ? 1.7 : 0.75 }) === idle || shot({ army: team, type, fall: 0.4 }) === idle) still.push(team + type);
     }
     return { n: new Set(looks).size, still };
   });
-  ok(art.n === 12 && art.still.length === 0, '4 ordu x 3 tür = 12 farklı asker; yürüme, vuruş ve ölüm hareketi var' + art.still.join());
+  ok(art.n === 16 && art.still.length === 0, '4 ordu x 4 tür (dev dahil) = 16 farklı asker; yürüme, vuruş ve ölüm hareketi var' + art.still.join());
 
   ok(errs.length === 0, 'konsol hatası yok' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); server.close();

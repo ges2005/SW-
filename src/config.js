@@ -1,27 +1,37 @@
 // Tüm denge değerleri tek yerde; oyun hissi buradan ayarlanır.
 export const CFG = {
   mapSize: 24,
-  // ordu: takımın asker görünümü (src/soldiers.js); yalnızca görsel, değerler bütün ordularda aynı
-  teams: [
-    { name: 'Mor', ordu: 'Yeniçeri', color: '#b400b4' },
-    { name: 'Gri', ordu: 'Haçlı', color: '#555b61' },
-    { name: 'Sarı', ordu: 'Çöl', color: '#d9a400' },
-    { name: 'Yeşil', ordu: 'Viking', color: '#2a9d3a' },
+  // Ordular: görünüm (src/soldiers.js), renk, ses ve özel güç buradan gelir. Birim değerleri bütün ordularda aynıdır.
+  // Hangi köşede hangi ordunun olduğu createGame({ armies }) ile seçilir (varsayılan: köşe no = ordu no).
+  armies: [
+    { ad: 'Yeniçeri', ikon: '🥁', color: '#c8102e', guc: 'mehter', dev: 'Dev Pehlivan' },
+    { ad: 'Haçlı', ikon: '✝️', color: '#555b61', guc: 'kalkan', dev: 'Demir Golyat' },
+    { ad: 'Çöl', ikon: '🌪️', color: '#d9a400', guc: 'kum', dev: 'İfrit' },
+    { ad: 'Viking', ikon: '🪓', color: '#2a9d3a', guc: 'ofke', dev: 'Buz Trolü' },
   ],
-  // Birim türleri: piyon > okçu > zırhlı > piyon (taş-kağıt-makas)
+  // Birim türleri: piyon > okçu > zırhlı > piyon (taş-kağıt-makas). cost: üretim süresi çarpanı, slots: kapasitede kapladığı yer
   types: {
-    piyon: { label: 'Piyon', hp: 100, dmg: 10, cooldown: 0.8, range: 1.1, speed: 2.2, cost: 1, vision: 5, beats: 'okcu' },
-    okcu:  { label: 'Okçu',  hp: 60,  dmg: 9,  cooldown: 1.0, range: 3.2, speed: 2.0, cost: 1.2, vision: 6, beats: 'zirh' },
-    zirh:  { label: 'Zırhlı', hp: 140, dmg: 7,  cooldown: 0.9, range: 1.1, speed: 1.6, cost: 1.5, vision: 4, beats: 'piyon' },
+    piyon: { label: 'Piyon', hp: 250, dmg: 10, cooldown: 0.8, range: 1.1, speed: 2.2, cost: 1, slots: 1, vision: 5, beats: 'okcu' },
+    okcu:  { label: 'Okçu',  hp: 150, dmg: 9,  cooldown: 1.0, range: 3.2, speed: 2.0, cost: 1.1, slots: 1, vision: 6, beats: 'zirh' },
+    zirh:  { label: 'Zırhlı', hp: 350, dmg: 7, cooldown: 0.9, range: 1.1, speed: 1.6, cost: 1.3, slots: 1, vision: 4, beats: 'piyon' },
+    // dev: en güçlü, en dayanıklı, en yavaş; vuruşu hedefin çevresine de sıçrar. Takımda en fazla bir tane, yeterli nokta ister.
+    dev:   { label: 'Dev', hp: 1100, dmg: 34, cooldown: 1.8, range: 1.4, speed: 1.1, cost: 5, slots: 2, vision: 4, beats: null, max: 1, minPoints: 3, splash: 1.2, splashMult: 0.5 },
   },
   counter: { advantage: 1.5, disadvantage: 0.75 },
-  // Özel yetenekler: her takımın üçü de var; alan etkili, bekleme süreli. Başlangıçta 15 sn beklenir.
+  // Tecrübe: verilen hasar (düşmanın canına oranı) + öldürme başına 1 (dev 3). Eşik geçilince seviye atlar.
+  levels: { xp: [0, 2.5, 6.5], mult: [1, 1.2, 1.4], heal: 0.25 },
+  // Dinlenme: kendi noktasının yanında, son çatışmadan `calm` sn sonra saniyede canının `rate` kadarı iyileşir.
+  rest: { radius: 2, calm: 4, rate: 0.03 },
+  // Yetenekler: şifa ve ok yağmuru herkeste, üçüncüsü ordunun kendi gücü. Alan etkili, bekleme süreli. Başlangıçta beklenir.
   skills: {
     sifa:   { ad: 'Şifa', kisa: 'Şifa', ikon: '💚', radius: 3.2, heal: 0.3, cd: 45, renk: '#4cd964' },
-    yagmur: { ad: 'Ok Yağmuru', kisa: 'Yağmur', ikon: '☄️', radius: 2.6, dmg: 45, cd: 35, renk: '#ff7a3d' },
-    hiz:    { ad: 'Hız', kisa: 'Hız', ikon: '⚡', radius: 3.4, dur: 6, mult: 1.6, atkMult: 1.5, cd: 40, renk: '#5ac8fa' },
+    yagmur: { ad: 'Ok Yağmuru', kisa: 'Yağmur', ikon: '☄️', radius: 2.6, dmg: 90, cd: 40, renk: '#ff7a3d' },
+    mehter: { ad: 'Mehter', kisa: 'Mehter', ikon: '🥁', radius: 3.4, dur: 8, cd: 45, dmgMult: 1.3, renk: '#e8323c', ipucu: 'dostlar daha sert vurur' },
+    kalkan: { ad: 'Kutsal Kalkan', kisa: 'Kalkan', ikon: '✝️', radius: 3.4, dur: 5, cd: 45, takenMult: 0.5, renk: '#dfe8ff', ipucu: 'dostlar yarı hasar alır' },
+    kum:    { ad: 'Kum Fırtınası', kisa: 'Fırtına', ikon: '🌪️', radius: 3.4, dur: 6, cd: 45, foe: true, speedMult: 0.55, rangeMult: 0.6, atkMult: 0.75, renk: '#e6b655', ipucu: 'düşman yavaşlar, menzili kısalır' },
+    ofke:   { ad: 'Öfke', kisa: 'Öfke', ikon: '🪓', radius: 3.4, dur: 7, cd: 45, leech: 0.5, renk: '#58c26a', ipucu: 'dostlar vurdukça iyileşir' },
   },
-  skillStartCd: 15,
+  skillStartCd: 30,
   sight: 4,
   // Görüş alanı (kare). Sis yalnızca oyuncu takımı için uygulanır.
   fog: { enabled: true, point: 5, base: 7 },
@@ -30,10 +40,11 @@ export const CFG = {
   //  ekonomi: üretim hızı/kapasite/güç buff'ı (hepsi bunu sağlar)
   //  demirci: ek buff sağlar (2 nokta gibi sayılır)
   //  kule: yakındaki düşmana ateş eder
-  tower: { range: 4.5, dmg: 8, cooldown: 1.2 },
+  tower: { range: 4.5, dmg: 14, cooldown: 1.2 },
   economy: {
-    spawnBase: 6, spawnPerPoint: 0.6, spawnMin: 1.5, // saniye
-    capBase: 6, capPerPoint: 3,
+    start: 1, // başlangıç askeri
+    spawnBase: 15, spawnPerPoint: 1, spawnMin: 8, // saniye
+    capBase: 4, capPerPoint: 1, capMax: 12, // asker yeri; hiçbir takım 12'yi geçemez (dev 2 yer tutar)
     buffPerPoint: 0.05, // sahip olunan her ek nokta için hp/hasar çarpanı
   },
   // Geri dönüş mekaniği: ana noktalar da kule gibi yakındaki düşmana ateş eder. Erken elenmeyi zorlaştırır, oyunu uzatır.
