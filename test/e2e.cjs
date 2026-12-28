@@ -234,6 +234,9 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   const dolu = await p.evaluate(() => { const { game } = window.__game(); return { n: game.units.filter(u => u.team === 0).length, owned: game.points.filter(q => q.owner === 0).length, txt: [...document.querySelectorAll('[data-prod].on small')].map(e => e.textContent).join() }; });
   ok((await wait(250), (await cards()).find(c => c.on).t === 'Dolu'), `kapasite dolunca kartta "Dolu" yazıyor (${JSON.stringify(dolu)})`);
   await p.evaluate(() => { const { game } = window.__game(); game.units = game.units.filter(u => u.id < 5000); }); await p.tap('[data-prod="piyon"]');
+  await p.evaluate(() => { const { game } = window.__game(); game.points.filter(q => !q.base).slice(0, 4).forEach(q => { q.owner = 0; }); game.teams[0].devT = 25; }); await wait(150);
+  ok(/^Dev %\d+$/.test((await cards()).find(c => c.k === 'dev').t), 'yarım kalan devin ilerlemesi kartında yazıyor');
+  await p.evaluate(() => { const { game } = window.__game(); game.points.forEach(q => { if (!q.base) q.owner = -1; }); game.teams[0].devT = 0; });
 
   // --- ↩ Çekil: düğme ve üsse dokunma ---
   await freeze(); await wait(150);

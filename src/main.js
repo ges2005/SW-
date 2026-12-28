@@ -127,10 +127,11 @@ const showProd = () => {
   const pr = spawnProgress(game, 0), WHY = { dolu: 'Dolu', nokta: '3 nokta', var: 'Sahada' };
   prodBtns.forEach(b => {
     const on = game.teams[0].prod === b.dataset.prod, block = prodBlock(game, 0, b.dataset.prod);
+    const half = b.dataset.prod === 'dev' && Math.floor(100 * game.teams[0].devT / (spawnInterval(game, 0) * CFG.types.dev.cost)); // yarım kalan dev
     b.classList.toggle('block', !on && !!block && block !== 'dolu');
     b.classList.toggle('on', on); b.classList.toggle('full', on && pr.full);
     b.style.setProperty('--pg', on && !pr.full ? (1 - pr.left / pr.total).toFixed(3) : '0');
-    b.querySelector('small').textContent = !on ? (block && block !== 'dolu' ? WHY[block] : CFG.types[b.dataset.prod].label) : pr.full ? WHY[pr.block] : `${Math.ceil(pr.left)} sn`;
+    b.querySelector('small').textContent = !on ? (block && block !== 'dolu' ? WHY[block] : half ? `Dev %${half}` : CFG.types[b.dataset.prod].label) : pr.full ? WHY[pr.block] : `${Math.ceil(pr.left)} sn`;
   });
 };
 prodBtns.forEach(b => b.onclick = () => {

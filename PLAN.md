@@ -153,7 +153,7 @@ Kullanıcı isteği: 3 arkadaşla (toplam 4 kişi), **farklı ağlardan**, linkl
 - **Ordu güçleri** (Hız kaldırıldı): Mehter (+%30 hasar, 8 sn), Kutsal Kalkan (yarı hasar, 5 sn), Kum Fırtınası (düşman yavaşlar, menzili kısalır, 6 sn), Öfke (verilen hasarın yarısı can olur, 7 sn).
 - **Sesler:** `src/voices.js` sözleri, `scripts/voices.py` kayıtları (`ses/`), `src/voice.js` çalmayı yönetir. Modeller Piper: tr fahrettin ve fettah, no talesyntese (CC0), en norman (kamu malı). Lisansı belirsiz Arapça ve ticari kullanıma kapalı modeller bilerek kullanılmadı; Çöl, okunuşuyla yazılmış Arapçayı ikinci Türkçe sesle söyler.
 - **Yapay zeka:** yaralıyı geri çeker (normal, zor); zor ayrıca sayıca ezilince çekilir, zayıf savunulan hedefi seçer, zayıf düşmana odaklanır.
-- **Denge ölçümü:** `npm run armies` (ordular köşelerde döndürülür), `test/ai-balance.js` (zorluk sırası), `test/arena.js` (dört komutanın emirle yönettiği maç). @@SONUC@@
+- **Denge ölçümü:** `npm run armies` (ordular köşelerde döndürülür), `test/ai-balance.js` (zorluk sırası), `test/arena.js` (dört komutanın emirle yönettiği maç). Son ölçüm: zor, 240 oyun: Yeniçeri %23, Haçlı %26, Çöl %21, Viking %30; normal, 100 oyun: 25/26/23/26. Zorluk sırası (128'er oyun): zor–normal %33–%15, normal–kolay %45–%4 (koltuk başına kazanma). Ajan komutanlarla iki maç: birini Çöl kazandı, diğeri Haçlı–Çöl 12–12 nokta (Haçlı 10, Çöl 3 asker); iki maç denge için kanıt değildir, ama harita dışına itilme hatasını ve dev ilerlemesinin kaybolmasını ortaya çıkardı.
 
 ## Doğrulanmadı / açık işler
 - Gerçek telefonda dokunma hissi, performans (çok birimli savaşlar), ses.
