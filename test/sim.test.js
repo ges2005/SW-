@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { createGame, step, commandMove, commandStop, commandRetreat, spawnProgress, castSkill, ownedCount, capacity, spawnUnit } from '../src/sim.js';
+import { createGame, step, commandMove, commandStop, commandRetreat, commandAttack, prodBlock, unitCount, spawnProgress, castSkill, ownedCount, capacity, spawnUnit } from '../src/sim.js';
 import { createAI, stepAI, DIFFICULTY } from '../src/ai.js';
+import { CFG } from '../src/config.js';
 import { createVision, updateVision, isVisible, isSeen } from '../src/vision.js';
 
 const g = createGame();
 assert.equal(g.points.filter(p => p.base).length, 4);
-assert.equal(g.units.length, 12);
+assert.equal(g.units.length, 4, 'herkes 1 askerle başlar');
 assert.equal(ownedCount(g, 0), 1);
 
 // Nokta ele geçirme + kapasite artışı
@@ -13,7 +14,7 @@ const target = g.points.find(p => p.owner === -1 && Math.hypot(p.x - g.points[0]
 const mine = g.units.filter(u => u.team === 0).map(u => u.id);
 commandMove(g, mine, target.x, target.y);
 const cap0 = capacity(g, 0);
-for (let i = 0; i < 400; i++) step(g, 0.05);
+for (let i = 0; i < 400 && target.owner !== 0; i++) step(g, 0.05);
 assert.equal(target.owner, 0, 'nokta ele geçirilmeli');
 assert.ok(capacity(g, 0) > cap0, 'kapasite artmalı');
 
@@ -89,7 +90,7 @@ assert.ok(!isVisible(vv, foeBase.x, foeBase.y) && isSeen(vv, foeBase.x, foeBase.
 const g2 = createGame();
 const ais = [0, 1, 2, 3].map(t => createAI(t));
 for (let i = 0; i < 20 * 600; i++) { ais.forEach(a => stepAI(g2, a, 0.05)); step(g2, 0.05); if (g2.events.length > 400) g2.events.splice(0, 200); }
-for (const t of g2.teams) assert.ok(g2.units.filter(u => u.team === t.id).length <= capacity(g2, t.id) + 3);
+for (const t of g2.teams) assert.ok(unitCount(g2, t.id) <= 12, 'hiçbir takım 12 asker yerini aşamaz');
 console.log('ok; kazanan:', g2.winner, 'sahip olunan:', [0, 1, 2, 3].map(t => ownedCount(g2, t)));
 
 // Harita üretimi: tekrarlanabilir, adil (4 köşe birebir aynı), geçerli
@@ -113,7 +114,7 @@ assert.notDeepEqual(buildPoints(11).map(p => [p.x, p.y]), buildPoints(23).map(p 
 {
   const g1 = createGame({ seed: 11, seats: [0, 2] });
   assert.equal(g1.points.filter(p => p.base).length, 2);
-  assert.equal(g1.units.length, 6);
+  assert.equal(g1.units.length, 2);
   assert.equal(g1.teams.filter(t => t.alive).length, 2);
   const foe = g1.points.find(p => p.base && p.team === 2);
   g1.units = []; for (let k = 0; k < 3; k++) spawnUnit(g1, 0, 'piyon', foe.x + 0.3 * k, foe.y);
@@ -140,15 +141,15 @@ console.log('rastgele harita yapay zeka testi tamam');
 }
 console.log('ana nokta kulesi testi tamam');
 
-// Özel yetenekler: şifa %30, ok yağmuru 45 hasar, hız; alan, bekleme ve takım kuralları
+// Özel yetenekler: şifa %30, ok yağmuru 90 hasar; alan, bekleme ve takım kuralları
 {
   const arena = () => { const d = createGame(); d.units = []; d.teams.forEach(t => { t.spawnT = -1e9; }); return d; };
-  const warm = d => { for (let i = 0; i < 20 * 16; i++) { d.teams.forEach(t => { t.spawnT = -1e9; }); step(d, 0.05); } };
+  const warm = d => { for (let i = 0; i < 20 * 31; i++) { d.teams.forEach(t => { t.spawnT = -1e9; }); step(d, 0.05); } };
   const g = arena();
   assert.equal(castSkill(g, 0, 'sifa', 12, 12), false, 'başlangıç beklemesi: hemen kullanılamaz');
   warm(g);
   const near = spawnUnit(g, 0, 'piyon', 12, 12), far = spawnUnit(g, 0, 'piyon', 20, 20), foe = spawnUnit(g, 1, 'piyon', 12.5, 12);
-  near.hp = 40; far.hp = 40; foe.hp = 40;
+  for (const u of [near, far, foe]) { u.maxHp = 100; u.hp = 40; }
   assert.equal(castSkill(g, 0, 'sifa', 12, 12), true, 'şifa kullanılabilir');
   assert.equal(Math.round(near.hp), 70, 'şifa en yüksek canın %30\'unu basar (40 -> 70)');
   assert.equal(far.hp, 40, 'alan dışındaki birlik iyileşmez'); assert.equal(foe.hp, 40, 'düşman iyileşmez');
@@ -156,16 +157,11 @@ console.log('ana nokta kulesi testi tamam');
   near.hp = 90; g.teams[0].skills.sifa = 0; castSkill(g, 0, 'sifa', 12, 12);
   assert.equal(near.hp, 100, 'şifa en yüksek canı aşmaz');
   // ok yağmuru: yalnızca düşman ve alan içi
-  const friend = spawnUnit(g, 0, 'piyon', 12, 12.5); const farFoe = spawnUnit(g, 1, 'piyon', 22, 22); farFoe.hp = 100; friend.hp = 100; foe.hp = 100;
+  const friend = spawnUnit(g, 0, 'piyon', 12, 12.5); const farFoe = spawnUnit(g, 1, 'piyon', 22, 22); for (const u of [farFoe, friend, foe]) u.hp = 100;
   assert.equal(castSkill(g, 0, 'yagmur', 12, 12), true);
-  assert.equal(foe.hp, 55, 'ok yağmuru alandaki düşmana 45 hasar'); assert.equal(friend.hp, 100, 'dostlara zarar vermez'); assert.equal(farFoe.hp, 100, 'alan dışına etkisi yok');
-  // hız: aynı sürede daha uzağa gider ve daha çabuk vurur
-  const h1 = spawnUnit(g, 0, 'piyon', 3, 3), h2 = spawnUnit(g, 0, 'piyon', 3, 9);
-  commandMove(g, [h1.id, h2.id], 15, 3, 'move'); h2.ty = 9; h2.tx = 15;
-  assert.equal(castSkill(g, 0, 'hiz', 3, 3), true);
-  assert.ok(h1.haste > 0 && h2.haste === 0, 'hız yalnızca alandaki birliklere uygulanır');
-  for (let i = 0; i < 20; i++) step(g, 0.05);
-  assert.ok(h1.x - 3 > (h2.x - 3) * 1.4, 'hızlı birlik belirgin şekilde daha uzağa gider');
+  assert.equal(foe.hp, 10, 'ok yağmuru alandaki düşmana 90 hasar'); assert.equal(friend.hp, 100, 'dostlara zarar vermez'); assert.equal(farFoe.hp, 100, 'alan dışına etkisi yok');
+  // başka ordunun gücü kullanılamaz
+  assert.equal(castSkill(g, 0, 'kum', 3, 3), false, 'takım yalnızca kendi ordusunun gücünü kullanır');
   // elenen takım kullanamaz
   g.teams[2].alive = false; assert.equal(castSkill(g, 2, 'sifa', 5, 5), false, 'elenen takım yetenek kullanamaz');
   // olaylar
@@ -187,17 +183,17 @@ console.log('yetenek testleri tamam');
   const arena = () => { const d = createGame(); d.units = []; d.teams.forEach(t => { t.spawnT = -1e9; }); return d; };
   // karşılaştırma: saldır-hareket emri alan savaştaki birim yerinde dövüşmeye devam eder
   {
-    const g = arena(); const a = spawnUnit(g, 0, 'piyon', 12, 12), e = spawnUnit(g, 1, 'zirh', 12.8, 12); e.hp = e.maxHp = 400;
+    const g = arena(); const a = spawnUnit(g, 0, 'piyon', 12, 12), e = spawnUnit(g, 1, 'zirh', 12.8, 12); e.hp = e.maxHp = 1400;
     commandMove(g, [a.id], 20, 3, 'attack');
     for (let i = 0; i < 20 * 2; i++) step(g, 0.05);
-    assert.ok(e.hp < 400, 'saldır-hareket emri alsa da savaştaki birim dövüşmeye devam eder (bilinçli)');
+    assert.ok(e.hp < 1400, 'saldır-hareket emri alsa da savaştaki birim dövüşmeye devam eder (bilinçli)');
   }
-  const g = arena(); const a = spawnUnit(g, 0, 'piyon', 12, 12), e = spawnUnit(g, 1, 'zirh', 12.8, 12); e.hp = e.maxHp = 400;
+  const g = arena(); const a = spawnUnit(g, 0, 'piyon', 12, 12), e = spawnUnit(g, 1, 'zirh', 12.8, 12); e.hp = e.maxHp = 1400;
   const base = g.points.find(p => p.base && p.team === 0);
   assert.equal(commandRetreat(g, [a.id]), true);
   const d0 = Math.hypot(a.x - e.x, a.y - e.y);
   for (let i = 0; i < 20 * 3; i++) step(g, 0.05);
-  assert.equal(e.hp, 400, 'çekilen birim savaşmaz (rakibe hasar vermez)');
+  assert.equal(e.hp, 1400, 'çekilen birim savaşmaz (rakibe hasar vermez)');
   assert.ok(Math.hypot(a.x - e.x, a.y - e.y) > d0 + 1, 'çekilen birim rakipten uzaklaşır');
   assert.ok(a.hp > 0, 'zırhsız piyon birkaç vuruştan sonra kaçıp kurtulur');
   for (let i = 0; i < 20 * 15 && a.hp > 0 && !(a.hold && !a.retreat); i++) { step(g, 0.05); e.tx = e.ty = null; }
@@ -221,3 +217,61 @@ console.log('yetenek testleri tamam');
   assert.equal(spawnProgress(g, 0).full, true, 'kapasite dolunca full');
 }
 console.log('geri çekilme ve üretim ilerlemesi testleri tamam');
+
+// Asker değeri: 12 sınırı, dev kuralları, tecrübe, dinlenme, hedef seçme, ordu güçleri
+{
+  const arena = (armies) => { const d = createGame({ armies }); d.units = []; d.teams.forEach(t => { t.spawnT = -1e9; for (const k in t.skills) t.skills[k] = 0; }); d.points.forEach(p => { p.cd = 1e9; }); return d; };
+  const run = (d, sec) => { for (let i = 0; i < 20 * sec; i++) step(d, 0.05); };
+  // kapasite: bütün noktalar alınsa da 12
+  const c = arena(); c.points.forEach(p => { if (!p.base) p.owner = 0; });
+  assert.equal(capacity(c, 0), 12);
+  // dev: en az 3 nokta, tek tane, 2 yer; üretilince eski türe döner
+  const d = arena(); assert.equal(prodBlock(d, 0, 'dev'), 'nokta');
+  d.points.filter(p => !p.base).slice(0, 3).forEach(p => { p.owner = 0; });
+  assert.equal(prodBlock(d, 0, 'dev'), null);
+  d.teams[0].prod = 'dev'; d.teams[0].spawnT = 1e4; step(d, 0.05);
+  const giant = d.units.find(u => u.type === 'dev'); assert.ok(giant, 'dev üretildi'); assert.equal(unitCount(d, 0), 2, 'dev 2 asker sayılır');
+  assert.equal(d.teams[0].prod, 'piyon'); assert.equal(prodBlock(d, 0, 'dev'), 'var', 'aynı anda tek dev');
+  const T = CFG.types; for (const k of ['piyon', 'okcu', 'zirh']) assert.ok(T.dev.hp > T[k].hp && T.dev.dmg > T[k].dmg && T.dev.speed < T[k].speed && T.dev.cost > T[k].cost, 'dev en güçlü, en dayanıklı, en yavaş, en zor çıkan');
+  // devden vazgeçip dönünce ilerleme korunur
+  const w = arena(); w.points.filter(p => !p.base).slice(0, 3).forEach(p => { p.owner = 0; }); const wt = w.teams[0];
+  wt.spawnT = 0; wt.prod = 'dev'; run(w, 20); wt.prod = 'zirh'; run(w, 2); assert.ok(wt.spawnT < 3 && !w.units.length, 'dev ilerlemesi başka türe aktarılmaz');
+  wt.prod = 'dev'; run(w, 1); assert.ok(wt.spawnT > 20, 'dev kaldığı yerden sürer');
+  // sıçrama hasarı
+  const sp = arena(), dv = spawnUnit(sp, 0, 'dev', 12, 12), v1 = spawnUnit(sp, 1, 'zirh', 13, 12), v2 = spawnUnit(sp, 1, 'zirh', 13, 12.7); void dv;
+  step(sp, 0.05); assert.ok(v1.hp < v1.maxHp && v2.hp < v2.maxHp && v2.hp > v1.hp, 'dev vuruşu çevreye de sıçrar');
+  // tecrübe: öldürünce seviye atlar, güçlenir, en fazla 3
+  const x = arena(), hero = spawnUnit(x, 0, 'piyon', 12, 12);
+  for (let k = 0; k < 8; k++) { hero.hp = hero.maxHp; const e = spawnUnit(x, 1, 'okcu', hero.x + 1, hero.y); run(x, 14); assert.ok(e.hp <= 0); }
+  assert.equal(hero.lvl, 3, 'savaşan asker 3. seviyeye ulaşır'); assert.ok(hero.maxHp > 1.39 * hero.base, 'seviye canı artırır');
+  assert.equal(x.events.filter(e => e.type === 'level').length, 2);
+  hero.hp = 0.31 * hero.maxHp; const killer = spawnUnit(x, 1, 'zirh', hero.x + 1, hero.y); run(x, 3); void killer;
+  assert.equal(x.events.filter(e => e.type === 'vet').length, 1, 'kıdemli uyarısı bir kez gelir');
+  // dinlenme: kendi noktasında iyileşir, uzakta iyileşmez
+  const r = arena(), b = r.points.find(p => p.base && p.team === 0), near = spawnUnit(r, 0, 'piyon', b.x + 1, b.y), away = spawnUnit(r, 0, 'piyon', 12, 8); near.hp = away.hp = 50; run(r, 10);
+  assert.ok(near.hp > 80 && away.hp === 50, 'yalnızca kendi noktasında dinlenen iyileşir');
+  // kalabalık birimi harita dışına itemez, harita dışı hedefe takılmaz
+  const o1 = arena(); for (let i = 0; i < 12; i++) spawnUnit(o1, 0, i ? 'piyon' : 'dev', 12 + i * 0.01, 0.1 + i * 0.01);
+  commandMove(o1, o1.units.map(u => u.id), 12, 0); run(o1, 5);
+  assert.ok(o1.units.every(u => u.y >= 0 && u.x >= 0 && u.tx === null), 'birimler harita içinde kalır ve hedefe varır');
+  // hedef seçme: daha yakındaki düşman yerine seçilene vurur
+  const f = arena(), a = spawnUnit(f, 0, 'piyon', 12, 12), close = spawnUnit(f, 1, 'zirh', 12.9, 12), aim = spawnUnit(f, 1, 'zirh', 14, 13); commandStop(f, [close.id, aim.id]);
+  assert.equal(commandAttack(f, [a.id], aim.id), true); run(f, 3);
+  assert.ok(aim.hp < aim.maxHp && close.hp === close.maxHp, 'seçilen hedefe saldırır');
+  // ordu güçleri
+  const hit = (army, id, onFoe) => { const g = arena([army, ...[0, 1, 2, 3].filter(i => i !== army)]), u = spawnUnit(g, 0, 'piyon', 12, 12), e = spawnUnit(g, 1, 'piyon', 12.9, 12); u.hp = 100; if (id) assert.equal(castSkill(g, 0, id, 12, 12), true); if (id) assert.ok((onFoe ? e : u)[id] > 0 && !((onFoe ? u : e)[id] > 0), id + ' doğru tarafa uygulanır'); run(g, 3); return { u, e, dealt: e.maxHp - e.hp, taken: 100 - u.hp }; };
+  const base = hit(0, null), m = hit(0, 'mehter'), k = hit(1, 'kalkan'), q = hit(2, 'kum', true), o = hit(3, 'ofke');
+  assert.ok(m.dealt > base.dealt * 1.25, 'mehter hasarı artırır'); assert.ok(k.taken < base.taken * 0.55, 'kalkan alınan hasarı yarılar');
+  assert.ok(q.taken < base.taken, 'kum fırtınası düşmanı yavaşlatır'); assert.ok(o.taken < base.taken * 0.7, 'öfke vurdukça iyileştirir');
+}
+console.log('asker değeri, dev, tecrübe ve ordu gücü testleri tamam');
+
+// Sesler: her ordunun her durum için sözü ve kaydı var, internetsiz listesi güncel
+{
+  const { VOICES } = await import('../src/voices.js'), { existsSync, readFileSync } = await import('node:fs'), root = new URL('../', import.meta.url);
+  const files = VOICES.flatMap((v, a) => Object.entries(v).flatMap(([k, l]) => l.map((_, i) => `ses/${a}-${k}-${i}.mp3`)));
+  for (const v of VOICES) assert.deepEqual(Object.keys(v), ['sec', 'git', 'saldir', 'cekil', 'olum', 'seviye', 'kidemli', 'guc', 'dev', 'zafer']);
+  for (const f of files) assert.ok(existsSync(new URL(f, root)), f + ' kaydı yok: scripts/voices.py çalıştır');
+  assert.deepEqual(JSON.parse(readFileSync(new URL('ses/liste.json', root), 'utf8')).sort(), files.sort());
+}
+console.log('ses testleri tamam');

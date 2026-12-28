@@ -5,12 +5,12 @@ const CACHE = 'sw-strateji-' + VERSION;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'src/main.js', 'src/config.js', 'src/sim.js', 'src/ai.js', 'src/iso.js', 'src/input.js', 'src/fx.js', 'src/soldiers.js',
-  'src/audio.js', 'src/vision.js', 'src/mapgen.js', 'src/levels.js', 'src/tutorial.js',
+  'src/audio.js', 'src/voice.js', 'src/voices.js', 'src/vision.js', 'src/mapgen.js', 'src/levels.js', 'src/tutorial.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/icon.svg',
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(Promise.all([caches.open(CACHE), fetch('ses/liste.json').then(r => r.json())]).then(([c, ses]) => c.addAll([...FILES, 'ses/liste.json', ...ses])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('sw-strateji-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

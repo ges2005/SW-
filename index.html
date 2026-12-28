@@ -96,6 +96,11 @@
   #menu .big{align-self:center;margin-top:10px;padding:17px 46px;border-radius:999px;font-size:20px;font-weight:800;letter-spacing:.12em;color:#3a2600;background:linear-gradient(180deg,#ffe58f,#ffb21f);animation:pulse 2.4s ease-in-out infinite}
   @media (prefers-reduced-motion:reduce){#menu::before,.logo,#menu .big,.level{animation:none}}
 
+  #armies{flex-wrap:nowrap}#menu #armies .chip{flex:1;min-width:0;padding:6px 2px 9px;font-size:13px}#armies canvas{position:static;width:64px;height:72px;touch-action:auto}
+  #armynote{margin:0;text-align:center;font-size:13px;opacity:.8;min-height:2.6em}
+  #prod button.block{opacity:.5}
+  @media (max-width:430px){#prod{gap:5px}#prod button{min-width:0;width:52px;padding:0}#prod small{font-size:10px}}
+
   /* ---------- Bitiş ekranı ---------- */
   #msg,#pause{z-index:5;position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:radial-gradient(90% 60% at 50% 40%,#0a2a5acc,#02081aee);color:#fff;text-align:center;animation:rise .35s both}
   #msg>span,#pause>span{font-size:38px;font-weight:800;letter-spacing:.06em;background:linear-gradient(180deg,#fff,#ffd978);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 8px #000a)}
@@ -126,7 +131,7 @@
 <div id="skills">
   <button data-skill="sifa" title="Şifa: alandaki dostlara %30 can (Q)"><i></i><b>💚</b><small>Şifa</small></button>
   <button data-skill="yagmur" title="Ok Yağmuru: alandaki düşmanlara hasar (W)"><i></i><b>☄️</b><small>Yağmur</small></button>
-  <button data-skill="hiz" title="Hız: alandaki dostlar hızlanır (E)"><i></i><b>⚡</b><small>Hız</small></button>
+  <button id="guc" data-skill="mehter" title="Ordunun özel gücü (E)"><i></i><b>🥁</b><small>Mehter</small></button>
 </div>
 <div id="toast" hidden></div>
 <div id="sel" hidden><button id="stop">✋ Dur</button><button id="retreat" title="Savaşı bırak, en yakın noktana koş">↩ Çekil</button><button id="selclear" title="Seçimi bırak">✕</button></div>
@@ -134,6 +139,7 @@
   <button data-prod="piyon" title="Piyon"><i></i><b>⚔️</b><small>Piyon</small></button>
   <button data-prod="okcu" title="Okçu"><i></i><b>🏹</b><small>Okçu</small></button>
   <button data-prod="zirh" title="Zırhlı"><i></i><b>🛡️</b><small>Zırhlı</small></button>
+  <button data-prod="dev" title="Dev: çok güçlü, yavaş, 2 asker yeri"><i></i><b>👹</b><small>Dev</small></button>
 </div>
 <button id="menubtn" title="Menü">☰</button>
 <div id="tut" hidden><span id="tut-n"></span><p id="tut-text"></p><button id="tut-skip">Atla</button></div>
@@ -146,6 +152,7 @@
   <nav class="seg"><button data-tab="camp" class="on">⚔️ Bölümler</button><button data-tab="quick">🎲 Hızlı oyun</button></nav>
   <section id="tab-camp"><div id="levels"></div></section>
   <section id="tab-quick" hidden>
+    <div class="opt"><label>Ordun</label><div class="chips" id="armies"></div><p id="armynote"></p></div>
     <div class="opt"><label>Zorluk</label>
       <div class="chips"><button class="chip" data-diff="kolay"><b>🌱</b>Kolay</button><button class="chip" data-diff="normal"><b>⚔️</b>Normal</button><button class="chip" data-diff="zor"><b>🔥</b>Zor</button></div></div>
     <div class="opt"><label>Rakip sayısı</label>

@@ -1,0 +1,43 @@
+// Askerlerin sözleri: [ordu no][durum] = seçenekler. Değiştirince scripts/voices.py ile kayıtlar yeniden üretilir.
+export const VOICES = [
+  { // Yeniçeri: Türkçe
+    sec: ['Emret reis!', 'Buyur ağam!', 'Bıyığım emrinde!', 'Pala hazır!'],
+    git: ['Haydi bre!', 'Yürüyün yiğitler!', 'Baş üstüne!'],
+    saldir: ['Hücum!', 'Vurun aslanlarım!', 'Şunun bıyığını yolun!'],
+    cekil: ['Geri çekilin!', 'Çaya gidiyoruz!'],
+    olum: ['Bıyığıma iyi bakın!', 'Vay anam!', 'Ah, palam!'],
+    seviye: ['Bıyık bir karış daha uzadı!', 'Artık usta oldum!'],
+    kidemli: ['Reisi kaybediyoruuuz!', 'Reis gidiyor, yetişin!'],
+    guc: ['Vur davula!'], dev: ['Pehlivan geldi, hoş geldi!'], zafer: ['Zafer bizim! Bıyıklar şahit!'],
+  },
+  { // Haçlı: İngilizce, arada Latince
+    sec: ['Yes, my lord?', 'At your service!', 'My sword is yours.'],
+    git: ['Onward!', 'As you command!', 'We march!'],
+    saldir: ['Deus vult!', 'For the king!', 'Charge!'],
+    cekil: ['Fall back!', 'Retreat, bravely!'],
+    olum: ['Tell my horse, I loved him!', 'My armour, just polished!', 'Oh, dear!'],
+    seviye: ['I am a sir now!', 'Knighted, at last!'],
+    kidemli: ["We're losing the boss!", 'Save the old knight!'],
+    guc: ['Hold the holy shield!'], dev: ['Behold, the iron giant!'], zafer: ['Victory! Tea for everyone!'],
+  },
+  { // Çöl: Arapça, okunduğu gibi yazılı (Türkçe ses okur)
+    sec: ['Neam ya seydi!', 'Ene cahiz!', 'Tefaddal ya zaim!'],
+    git: ['Yalla yalla!', 'Heyya bina!', 'Hadır!'],
+    saldir: ['Hücum yalla!', 'Yalla, idribu!', 'Ya şabab, ilel kıtal!'],
+    cekil: ['İrcau, yalla!', 'İlel vaha!'],
+    olum: ['Ya veyli!', 'Eynel ma!', 'Ah, ya cemeli!'],
+    seviye: ['Maşallah, ene batal!', 'Ene esed!'],
+    kidemli: ['Ya habibi, zaim gidiyor!', 'Ya latif, zaimi kurtarın!'],
+    guc: ['Asıfa geliyor, yalla!'], dev: ['İfrit geldi, ya selam!'], zafer: ['En nasru lena! Yalla!'],
+  },
+  { // Viking: Norveççe
+    sec: ['Ja, høvding?', 'Øksa er klar!', 'Hva skjer?'],
+    git: ['Kom igjen!', 'Vi går!', 'Fremover!'],
+    saldir: ['Til kamp!', 'Knus dem!', 'For Odin!'],
+    cekil: ['Trekk tilbake!', 'Tilbake til skipet!'],
+    olum: ['Vi sees i Valhall!', 'Å nei, skjegget mitt!', 'Au!'],
+    seviye: ['Skjegget vokser!', 'Nå er jeg sterk!'],
+    kidemli: ['Vi mister høvdingen!', 'Redd sjefen!'],
+    guc: ['Berserk!'], dev: ['Trollet kommer!'], zafer: ['Seier! Skål!'],
+  },
+];

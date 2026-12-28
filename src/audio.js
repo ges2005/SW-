@@ -1,5 +1,6 @@
 // Dosyasız, WebAudio ile üretilen kısa sesler. Mobilde ilk dokunuşta açılır.
 let ac = null, muted = false;
+export const audioContext = () => (ac && !muted && ac.state === 'running' ? ac : null);
 export function unlockAudio() {
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch { /* ses yoksa sessiz devam */ }
 }
@@ -24,8 +25,12 @@ export function playEvent(e, myTeam) {
   else if (e.type === 'skill') {
     if (e.skill === 'sifa') [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.18, 'sine', 0.05), i * 90));
     else if (e.skill === 'yagmur') { tone(120, 0.35, 'sawtooth', 0.05, -60); setTimeout(() => tone(90, 0.3, 'sawtooth', 0.05, -40), 140); }
-    else tone(300, 0.3, 'triangle', 0.05, 500);
+    else if (e.skill === 'mehter') [0, 220, 440, 550].forEach((t, i) => setTimeout(() => tone(i === 3 ? 140 : 95, 0.22, 'triangle', 0.14, -40), t)); // davul
+    else if (e.skill === 'kalkan') [392, 523, 659].forEach(f => tone(f, 0.9, 'sine', 0.04));
+    else if (e.skill === 'kum') { tone(700, 0.9, 'sawtooth', 0.02, -550); tone(240, 1.0, 'sawtooth', 0.02, 260); }
+    else { tone(130, 0.8, 'sawtooth', 0.07, 60); tone(196, 0.8, 'sawtooth', 0.05, 70); } // boru
   }
+  else if (e.type === 'level' && e.team === myTeam) [660, 880, 1320].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'triangle', 0.06), i * 80));
   else if (e.type === 'spawn' && e.team === myTeam) tone(400, 0.06, 'sine', 0.025);
 }
 export const clickSound = () => tone(600, 0.05, 'sine', 0.04);

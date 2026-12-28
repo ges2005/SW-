@@ -1,0 +1,45 @@
+"""src/voices.js içindeki sözleri ses/<ordu>-<durum>-<sıra>.mp3 olarak üretir.
+
+Kullanım: python3 scripts/voices.py <model klasörü>
+Gerekenler: pip install piper-tts, ffmpeg, node ve Piper modelleri (hepsi CC0 ya da kamu malı):
+  tr_TR-fahrettin-medium (CC0), en_US-norman-medium (kamu malı), tr_TR-fettah-medium (CC0), no_NO-talesyntese-medium (CC0)
+"""
+import json, pathlib, subprocess, sys, tempfile, wave
+from concurrent.futures import ThreadPoolExecutor
+from piper_tts import PiperVoice, SynthesisConfig
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+MODELS = pathlib.Path(sys.argv[1])
+# ordu: (model, perde çarpanı, konuşma uzunluğu)
+ARMY = [('tr_TR-fahrettin-medium', 0.92, 1.0), ('en_US-norman-medium', 0.97, 1.05), ('tr_TR-fettah-medium', 1.04, 1.0), ('no_NO-talesyntese-medium', 0.85, 1.0)]
+PITCH = {'dev': 0.8, 'olum': 1.06}  # dev kalın, ölen tiz
+SLOW = {'kidemli': 1.55, 'olum': 1.1}  # uyarı uzata uzata
+
+lines = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import('./src/voices.js').then(m => console.log(JSON.stringify(m.VOICES)))"], cwd=ROOT))
+out = ROOT / 'ses'
+out.mkdir(exist_ok=True)
+for f in out.glob('*.mp3'):
+    f.unlink()
+
+
+def army(a):
+    name, pitch, length = ARMY[a]
+    voice, ids = PiperVoice.load(next(MODELS.rglob(name + '.onnx'))), []
+    for key, texts in lines[a].items():
+        for i, text in enumerate(texts):
+            p = pitch * PITCH.get(key, 1)
+            with tempfile.NamedTemporaryFile(suffix='.wav') as t:
+                with wave.open(t.name, 'wb') as w:
+                    voice.synthesize_wav(text, w, syn_config=SynthesisConfig(length_scale=length * SLOW.get(key, 1), noise_scale=0.8))
+                trim = 'silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.04'
+                # perdeyi kaydır, süreyi geri al, baştaki/sondaki sessizliği at, ses düzeyini eşitle
+                af = f'asetrate=22050*{p},aresample=22050,atempo={1 / p ** 0.6:.3f},{trim},areverse,{trim},areverse,highpass=f=90,acompressor=threshold=-20dB:ratio=4:makeup=4,loudnorm=I=-15:TP=-1.5,apad=pad_dur=0.05'
+                subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t.name, '-af', af, '-ar', '22050', '-ac', '1', '-b:a', '40k', '-map_metadata', '-1', str(out / f'{a}-{key}-{i}.mp3')], check=True)
+            ids.append(f'ses/{a}-{key}-{i}.mp3')
+    return ids
+
+
+with ThreadPoolExecutor(4) as ex:
+    files = [f for ids in ex.map(army, range(4)) for f in ids]
+(out / 'liste.json').write_text(json.dumps(files, indent=0) + '\n')  # hizmet çalışanı internetsiz oyun için bunları saklar
+print(len(files), 'kayıt')

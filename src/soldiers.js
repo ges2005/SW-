@@ -1,13 +1,14 @@
 import { CFG } from './config.js';
 
-// Asker çizimi: her takım bir ordu (0 Yeniçeri, 1 Haçlı, 2 Çöl, 3 Viking), her ordunun üç türü ayrı kıyafet ve silah taşır.
+// Asker çizimi: 0 Yeniçeri, 1 Haçlı, 2 Çöl, 3 Viking. Her ordunun üç türü ve devi ayrı kıyafet ve silah taşır.
+// Seviye 2 gümüş, seviye 3 altın omuzluk ve pelerin takar.
 // Hepsi vektör: yerel koordinatta sağa bakan küçük bir iskelet (ayak hizası y=0, yukarısı eksi), sola dönünce aynalanır.
 // Yalnızca görüntü; menzil, hasar gibi değerler config.js'te ve bütün ordularda aynıdır.
 const SCALE = 1.15, INK = '#1c1522', STEEL = '#cfd8e2', STEEL2 = '#93a0b0', GOLD = '#f0bd4e', WOOD = '#8a5a2b';
 
 const ARMY = [
-  { // Yeniçeri: börk, kaftan, pala bıyık
-    skin: '#e6b48c', coat: '#b400b4', dark: '#7d0a86', trim: GOLD, pants: '#c9302c', boot: '#e0a52e',
+  { // Yeniçeri: ak börk, kırmızı dolama, mavi şalvar, sarı çizme, burma pala bıyık
+    skin: '#dfa77c', coat: '#c8102e', dark: '#8a0b1f', trim: GOLD, pants: '#27458f', boot: '#e8b02e',
     piyon: { head: 'bork', arm: 'kilic' }, okcu: { head: 'kavuk', arm: 'yay' }, zirh: { head: 'cicak', arm: 'topuz', shield: 'hilal', plate: true },
   },
   { // Haçlı: beyaz üstlük, kırmızı haç, zincir zırh
@@ -31,7 +32,7 @@ const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
 const POSE = { savur: [[8, -20, -62], [-1, -34, -128], [14, -20, 28]], durt: [[7, -21, -78], [-2, -22, -8], [13, -23, -3]] };
 
 export function drawSoldier(ctx, o) {
-  const A = ARMY[o.team], K = A[o.type], cool = CFG.types[o.type].cooldown;
+  const A = ARMY[o.army], K = A[o.type], cool = CFG.types[o.type].cooldown;
   const shape = (d, fill, w = 1.1) => { const p = typeof d === 'string' ? path(d) : d; ctx.fillStyle = fill; ctx.fill(p); if (w) { ctx.strokeStyle = INK; ctx.lineWidth = w; ctx.stroke(p); } };
   const limb = (x0, y0, x1, y1, w, c) => { for (const [lw, s] of [[w + 1.9, INK], [w, c]]) { ctx.strokeStyle = s; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); } };
   const line = (d, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(path(d)); };
@@ -46,6 +47,8 @@ export function drawSoldier(ctx, o) {
   ctx.translate(o.x, o.y); ctx.scale(o.z * SCALE * o.dir, o.z * SCALE); ctx.lineCap = ctx.lineJoin = 'round';
   if (o.fall) { ctx.rotate(-ease(clamp(o.fall * 1.8)) * 88 * D); }
 
+  if (o.type === 'dev') { giant(); ctx.restore(); return; }
+
   // bacaklar
   if (o.moving || !A.robe) for (const k of [-1, 1]) {
     const x = k * 3 + sw * k * 5, lift = o.moving ? q(Math.max(0, Math.cos(ph) * k) * 3.4, 0.4) : 0;
@@ -54,36 +57,88 @@ export function drawSoldier(ctx, o) {
 
   ctx.translate(0, -bob); if (o.moving) ctx.rotate(5 * D);
 
-  if (K.cape) shape(`M-4 -29 Q-11 -20 ${-11 - wave * 1.5} ${-5 + wave * 0.4} L-2 -6 L3 -28 Z`, K.cape);
+  const cape = K.cape || (o.lvl === 3 ? A.dark : null);
+  if (cape) shape(`M-4 -29 Q-11 -20 ${-11 - wave * 1.5} ${-5 + wave * 0.4} L-2 -6 L3 -28 Z`, cape);
   if (o.type === 'okcu' && K.arm !== 'firlatma') { shape('M-9 -30 l4 -2 l4 13 l-4 1.5 z', WOOD); line('M-8 -31 l-1.5 -4 M-6 -32 l-.8 -4', '#fff', 1.3); }
 
   // gövde ve etek
   const hem = A.robe ? -4 : -9;
   shape(`M-6 -28 Q0 -31 6 -28 L6.6 -17 L${8.5 + sw * 1.4} ${hem} Q${wave * 0.6} ${hem + 2.6} ${-8.5 - wave * 0.7 + sw} ${hem} L-6.6 -17 Z`, A.coat);
   if (K.plate) { shape('M-6 -28 Q0 -31 6 -28 L6.4 -18 Q0 -15 -6.4 -18 Z', STEEL); line('M-5.8 -25 H5.8 M-6 -21.5 H6', STEEL2, 1); }
-  if (o.team === 0) { line(`M0 ${K.plate ? -16 : -28} V${hem + 1}`, A.trim, 1.5); line('M-6.3 -17 H6.3', A.trim, 2.6); if (!K.plate) line('M-3 -25 H3 M-3 -22 H3', A.trim, 1); }
-  if (o.team === 1) { line('M0 -27 V-11 M-4.2 -21.5 H4.2', A.trim, 2.8); line('M-6.3 -16.2 H-3 M3 -16.2 H6.3', '#5b4632', 1.8); }
-  if (o.team === 2) { line(`M-5 -28 L4 -17 L5 ${hem + 1}`, A.trim, 1.4); line('M-6.3 -17 H6.3', '#b3372b', 3); if (o.type !== 'zirh') line(`M-5 -16 L${-8 - wave} -8`, '#b3372b', 2); }
-  if (o.team === 3) { line('M-6.3 -16.5 H6.3', '#4b3524', 2.6); disc(0, -16.5, 1.7, GOLD, 0.8); shape('M-7.5 -27 Q-6 -32 0 -31 Q6 -32 7.5 -27 Q5 -24.5 3 -26 Q0 -23.5 -3 -26 Q-5 -24.5 -7.5 -27 Z', A.fur); }
+  if (o.army === 0) { line(`M0 ${K.plate ? -16 : -28} V${hem + 1}`, A.trim, 1.5); line('M-6.3 -17 H6.3', A.trim, 3.4); line(`M-4.6 -16 L-5.6 ${hem + 1 + wave * 0.4}`, '#fff3d6', 1.8); if (!K.plate) line('M-3 -25 H3 M-3 -22 H3', A.trim, 1); }
+  if (o.army === 1) { line('M0 -27 V-11 M-4.2 -21.5 H4.2', A.trim, 2.8); line('M-6.3 -16.2 H-3 M3 -16.2 H6.3', '#5b4632', 1.8); }
+  if (o.army === 2) { line(`M-5 -28 L4 -17 L5 ${hem + 1}`, A.trim, 1.4); line('M-6.3 -17 H6.3', '#b3372b', 3); if (o.type !== 'zirh') line(`M-5 -16 L${-8 - wave} -8`, '#b3372b', 2); }
+  if (o.army === 3) { line('M-6.3 -16.5 H6.3', '#4b3524', 2.6); disc(0, -16.5, 1.7, GOLD, 0.8); shape('M-7.5 -27 Q-6 -32 0 -31 Q6 -32 7.5 -27 Q5 -24.5 3 -26 Q0 -23.5 -3 -26 Q-5 -24.5 -7.5 -27 Z', A.fur); }
 
   // baş
   if (K.head === 'kefiye') shape(`M-6 -40 Q-9 -32 ${-10 - wave} -23 L-1 -26 L2 -33 Z`, A.trim);
   if (K.head === 'orgu') limb(-5, -36, -9 - wave * 0.6, -25, 2.8, '#d9822b');
   if (K.head === 'zincir') shape('M-7.4 -29 Q-8 -45 0 -45 Q8 -45 7.4 -29 Q0 -26 -7.4 -29 Z', STEEL2);
-  disc(0.6, -36, K.head === 'zincir' ? 4.9 : 6.4, o.back ? (o.team === 1 ? STEEL2 : '#2a1c16') : A.skin); // arkadan: saç / zincir başlık
+  disc(0.6, -36, K.head === 'zincir' ? 4.9 : 6.4, o.back ? (o.army === 1 ? STEEL2 : '#2a1c16') : A.skin); // arkadan: saç / zincir başlık
   if (!o.back) { ctx.fillStyle = INK; ctx.fillRect(1.6, -37.6, 1.5, 2.1); ctx.fillRect(4.6, -37.6, 1.4, 2.1); face(); }
-  else if (o.team === 3) shape('M-5.6 -38 Q-7 -29 0 -28 Q7 -29 6.6 -38 Z', '#d9822b');
+  else if (o.army === 3) shape('M-5.6 -38 Q-7 -29 0 -28 Q7 -29 6.6 -38 Z', '#d9822b');
   headgear();
+  if (o.lvl > 1) for (const x of [-6, 5.6]) { shape(`M${x - 3.4} -25.5 Q${x} -31.5 ${x + 3.4} -25.5 Z`, o.lvl === 3 ? GOLD : '#e8eef5'); }
 
   if (K.shield) shield();
   weapon();
   ctx.restore();
 
+  // Dev: iri gövde, ağır adım, yukarıdan aşağı ezici vuruş
+  function giant() {
+    ctx.scale(1.6, 1.6);
+    const skin = ['#dba077', STEEL, '#e2622a', '#86bcd2'][o.army], slow = o.t * 6 + o.id, st = o.moving ? q(Math.sin(slow), 0.25) : 0, fl = q(Math.sin(o.t * 8 + o.id) * 1.5, 0.3);
+    if (o.army === 2) { // ifrit: bacak yerine duman kuyruğu
+      shape(`M-8 -14 Q-10 -5 ${-3 + fl} -3 Q${-9 + fl} 0 ${-14 + fl} -1 Q-4 5 5 -1 Q12 -6 9 -14 Z`, '#8a2f12'); line(`M-3 -11 Q-4 -5 ${2 + fl} -3`, '#ffb23e', 1.6);
+    } else for (const k of [-1, 1]) {
+      const x = k * 4.4 + st * k * 4, lift = o.moving ? q(Math.max(0, Math.cos(slow) * k) * 2.6, 0.4) : 0;
+      limb(k * 4, -13, x, -4 - lift, 6.4, o.army === 0 ? '#231a18' : o.army === 1 ? STEEL2 : skin); shape(`M${x - 4.2} ${-lift} v-4.4 h5.4 q4.6 .8 4.6 4.4 z`, o.army === 0 ? A.boot : o.army === 1 ? '#6d7886' : '#5c91a8');
+    }
+    ctx.translate(0, -(o.moving ? Math.abs(Math.cos(slow)) * 1.4 : Math.sin(o.t * 1.8 + o.id) * 0.4));
+    if (o.army === 1) shape(`M-8 -31 Q-15 -20 ${-14 - fl} -4 L-2 -6 L4 -30 Z`, A.trim);
+    if (o.army === 3) shape(`M-9 -31 Q-15 -22 ${-13 - fl * 0.5} -10 L-4 -10 L2 -30 Z`, '#5c4a38');
+    limb(8, -27, 14, -15 + st, 5.6, skin); disc(14, -15 + st, 3.4, skin);
+    shape('M-10.5 -29 Q0 -36 10.5 -29 L10.4 -17 L8.6 -9 H-8.6 L-10.4 -17 Z', skin, 1.3);
+    const smash = [[12, -18, -66], [-4, -41, -128], [17, -13, 42]], w = o.cd <= 0 ? [12, -18 + st, -66 + st * 6]
+      : el < 0.16 ? mix(smash[1], smash[2], ease(el / 0.16)) : el < 0.6 ? mix(smash[2], smash[0], ease((el - 0.16) / 0.44)) : o.cd < 0.4 ? mix(smash[1], smash[0], ease(o.cd / 0.4)) : smash[0];
+    if (o.army === 0) { // pehlivan: çıplak göğüs, kispet, altın kuşak
+      line('M-6 -24 Q-3 -21 0 -24 Q3 -21 6 -24 M0 -23 V-18', '#a86f4a', 1.3); shape('M-10 -16.5 L-8.8 -8 Q0 -5 8.8 -8 L10 -16.5 Z', '#231a18'); line('M-9.8 -16.5 H9.8', GOLD, 3); shape('M-10 -29 L5 -17 L8.4 -17 L-6 -31 Z', A.coat);
+    } else if (o.army === 1) { line('M0 -31 V-11 M-7 -23 H7', A.trim, 3.4); line('M-10 -16 H10', GOLD, 2.4); for (const x of [-10, 10]) shape(`M${x - 5} -25 Q${x} -35 ${x + 5} -25 Z`, STEEL2); }
+    else if (o.army === 2) { line('M-6 -24 L-2 -20 L-4 -15 M5 -25 L3 -20 L6 -16', '#ffd23e', 1.5); line('M-9.6 -14 H9.6', GOLD, 3); disc(0, -14, 2.4, '#2aa7c9'); }
+    else { shape('M-11 -28 Q-6 -34 0 -32 Q6 -34 11 -28 L7 -24 L4 -27 L0 -23 L-4 -27 L-7 -24 Z', '#7a644c'); shape('M-9.6 -15 L-9 -7 L-4 -9 L0 -6 L4 -9 L9 -7 L9.6 -15 Z', '#7a644c'); }
+    // baş
+    const eyes = (c, s) => { if (!o.back) { ctx.fillStyle = c; ctx.fillRect(1.4, -41, s, s); ctx.fillRect(5.2, -41, s, s); } };
+    if (o.army === 0) {
+      disc(1, -39, 7, o.back ? '#2a1c16' : skin); eyes(INK, 1.8);
+      if (!o.back) { line('M.2 -43 L3 -41.8 M5 -41.8 L7.6 -43', INK, 1.7); shape('M4 -38 Q-1 -40 -5 -35.6 Q-9 -34.6 -9.4 -42 Q-14 -33 -6 -30.6 Q1 -29.8 4 -34 Q7.4 -30 13 -31 Q19.6 -33 16.4 -42 Q16 -35.4 11 -35.8 Q8 -39.4 4 -38 Z', '#0d0b10', 0.6); }
+      shape('M-3 -61 Q-15 -62 -13.4 -36 L-7 -37 Q-7.4 -49 -1 -54 Z', '#e6e0d0'); shape('M-6.4 -43 L-5.4 -56 Q-3 -62.5 3.4 -60.5 Q7.2 -54 8.2 -43 Z', '#fbf7ec'); line('M-6.2 -44 H8', A.coat, 3); line('M4.6 -46 L3.6 -55', GOLD, 2.4);
+    } else if (o.army === 1) {
+      shape('M-6.4 -48 Q1 -51 8.6 -48 L9 -33 Q3 -29 -5.6 -32 Z', STEEL, 1.3); if (!o.back) { line('M-3 -41 H9', INK, 2.6); line('M4.6 -48 V-31', GOLD, 1.8); }
+      shape('M-6.6 -47.4 L-8 -55 L-3 -51 L1 -57 L5 -51 L10 -55 L8.6 -47.4 Z', GOLD);
+    } else if (o.army === 2) {
+      shape(`M-6 -40 Q-10 -50 ${-6 + fl} -57 Q-3 -53 ${fl} -62 Q3 -54 ${7 + fl} -58 Q10 -49 8 -40 Z`, '#ff9d2e'); shape(`M-3 -42 Q-4 -50 ${1 + fl} -54 Q6 -49 5.6 -42 Z`, '#ffe06a', 0);
+      disc(1, -39, 6.8, skin); eyes('#fff6a8', 2.3); if (!o.back) line('M.4 -35 Q4 -32.4 7 -35.4', '#ffe06a', 1.7);
+      shape('M-4.6 -43 Q-10 -46 -9 -52 Q-6 -47 -2 -45.6 Z', INK, 0.6); shape('M6 -44 Q11 -47 11 -52 Q8 -48 3.6 -46 Z', INK, 0.6);
+    } else {
+      shape(`M-7 -38 Q-10 -50 1 -50 Q10 -50 9 -38 Z`, '#dff3fb'); disc(1.4, -38.4, 6.8, o.back ? '#dff3fb' : skin); eyes('#fff', 2.4);
+      if (!o.back) { ctx.fillStyle = INK; ctx.fillRect(2.4, -40.4, 1.2, 1.2); ctx.fillRect(6.2, -40.4, 1.2, 1.2); disc(4.8, -36.6, 2.3, '#6aa3ba', 0.9); shape('M-1 -33 L0 -38 L1.6 -33 Z', '#fff8e2', 0.8); shape('M7 -33 L8.8 -38 L9.4 -33 Z', '#fff8e2', 0.8); line('M-2 -33 H9.6', INK, 1.6); }
+    }
+    if (o.lvl > 1) line('M-10.6 -28 Q-8 -32 -4 -32.6 M10.6 -28 Q8 -32 4 -32.6', o.lvl === 3 ? GOLD : '#fff', 2.4);
+    if (el < 0.2) { ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - el / 0.2)})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(3, -26, 30, -115 * D, w[2] * D); ctx.stroke(); }
+    ctx.save(); ctx.translate(w[0], w[1]); ctx.rotate(w[2] * D);
+    if (o.army === 0) { limb(-6, 0, 17, 0, 2.4, WOOD); shape('M16 -3 L18 -8 L20.6 -5.6 L25 -8 L25 -3 L30 0 L25 3 L25 8 L20.6 5.6 L18 8 L16 3 Z', STEEL2); disc(21.5, 0, 5, STEEL); }
+    else if (o.army === 1) { limb(-7, 0, 20, 0, 2.4, WOOD); shape('M15 -9 H25 L27 -5 V5 L25 9 H15 Z', STEEL); line('M20 -8 V8', GOLD, 2.2); }
+    else if (o.army === 2) { shape('M1 -2.4 Q14 -1 24 -10 Q29 2 16 7 Q8 7 1 2.6 Z', '#ff8a1f'); shape('M4 -1 Q14 0 22 -6 Q23 1 14 4 Q8 4.4 4 1.6 Z', '#ffe58a', 0); line('M1 -5 V5', GOLD, 2.6); }
+    else { shape('M-6 -1.6 L14 -4.6 Q24 -7 25 0 Q24 7 14 4.6 L-6 1.6 Z', WOOD); for (const [x, y] of [[15, -5], [21, -5.6], [15, 5], [21, 5.6]]) line(`M${x} ${y} l1 ${y < 0 ? -4 : 4}`, '#e9f6ff', 2); }
+    ctx.restore();
+    limb(-7, -27, w[0], w[1], 5.8, skin); disc(w[0], w[1], 3.6, skin);
+  }
   function face() {
-    if (o.team === 0) { // pala bıyık: uçları yukarı kıvrık
-      ctx.fillStyle = '#0d0b10'; ctx.fill(path('M3.4 -34.6 Q0 -35.6 -3.2 -32.6 Q-5.4 -32 -5 -35.4 Q-7.6 -31 -3.4 -30.2 Q1 -30 3.4 -32.6 Q6 -30.2 9 -31 Q12 -32.4 10.2 -36 Q9.8 -33 7.8 -33.2 Q5.8 -35.2 3.4 -34.6 Z'));
-    } else if (o.team === 3) shape(o.type === 'zirh' ? 'M-4.6 -35 Q-3 -23 3 -21.5 Q8 -24 7 -35 Q3 -31.5 -4.6 -35 Z' : 'M-4.4 -34.6 Q-2 -25.5 3 -25.5 Q7.6 -27 6.9 -34.6 Q3 -31.8 -4.4 -34.6 Z', '#d9822b');
-    else if (o.team === 2) {
+    if (o.army === 0) { // pala bıyık: uçları yukarı kıvrık
+      ctx.fillStyle = '#0d0b10'; ctx.fill(path('M3.4 -35 Q-.6 -36.4 -4 -33 Q-7 -32 -7 -37.6 Q-10.6 -31 -4.6 -29.2 Q1 -28.6 3.4 -32 Q6.4 -28.8 11 -29.6 Q16 -31.4 13.4 -38 Q13 -33 9.4 -33.2 Q7 -36.2 3.4 -35 Z'));
+      line('M.4 -39 L3 -38.2 M4.4 -38.2 L6.8 -39', INK, 1.4); // çatık kaş
+    } else if (o.army === 3) shape(o.type === 'zirh' ? 'M-4.6 -35 Q-3 -23 3 -21.5 Q8 -24 7 -35 Q3 -31.5 -4.6 -35 Z' : 'M-4.4 -34.6 Q-2 -25.5 3 -25.5 Q7.6 -27 6.9 -34.6 Q3 -31.8 -4.4 -34.6 Z', '#d9822b');
+    else if (o.army === 2) {
       if (o.type === 'piyon') shape('M-5.4 -35.4 L7 -35.4 Q7 -29 2 -28.4 Q-5 -29 -5.4 -35.4 Z', A.trim);
       else { ctx.fillStyle = '#20160f'; ctx.fill(path('M-4 -34 Q3 -33.6 6.8 -34 Q6 -29 2.6 -28 Q-2.6 -29 -4 -34 Z')); }
     }
@@ -99,7 +154,7 @@ export function drawSoldier(ctx, o) {
       line('M-6 -41 Q0 -46 6 -44.6 M-2 -40.6 Q3 -43.6 7.8 -41.6', '#c9c1ad', 1); disc(5, -44, 1.5, '#e02a3c', 0.8);
     } else if (h === 'cicak') { // çiçak miğfer: sivri tepe, sorguç, ense
       shape('M-6 -38 L-8 -29 L-3 -30 Z', STEEL2); shape('M-6.6 -38.6 Q-6 -47 1 -54 Q8 -47 8 -38.6 Z', STEEL); line('M-6.4 -39.6 H7.8', GOLD, 2.6); line('M4 -40 L5.4 -34', GOLD, 1.8);
-      shape(`M1 -54 Q-3 -61 ${-9 - wave} -58 Q-6 -52 1 -53 Z`, '#e02a3c'); line('M1 -46 L1 -53', '#fff', 1.2);
+      shape(`M1 -54 Q-3 -61 ${-9 - wave} -58 Q-6 -52 1 -53 Z`, '#fff'); line('M1 -46 L1 -53', '#fff', 1.2);
     } else if (h === 'zincir') { shape('M-6.4 -40.5 Q0 -49 7.6 -40.5 Q0 -43 -6.4 -40.5 Z', STEEL); line('M-6 -33 Q0 -29.5 6.6 -33', '#6f7b89', 1); }
     else if (h === 'genis') { shape('M-5.6 -40 Q-5 -48 0.6 -48 Q6.4 -48 7 -40 Z', STEEL); shape('M-10 -39 Q0.6 -43 11.4 -39 Q0.6 -36.4 -10 -39 Z', STEEL2); }
     else if (h === 'kova') { // büyük kova miğfer: haç biçimli göz yarığı
@@ -126,13 +181,13 @@ export function drawSoldier(ctx, o) {
     else { ctx.strokeStyle = A.dark; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, 4.8, 0, 7); ctx.stroke(); disc(x, y, 2.2, '#b3372b'); }
   }
   function weapon() {
-    const sleeve = K.plate || o.team === 1 ? STEEL2 : A.coat, sx = -2.5, sy = -25.5;
+    const sleeve = K.plate || o.army === 1 ? STEEL2 : A.coat, sx = -2.5, sy = -25.5;
     if (K.arm === 'yay') { // gergin yay: bekleme süresi boyunca kiriş çekilir, dolunca bırakılır
       const pull = o.cd > 0 ? q(ease(clamp((el - 0.3) / (cool - 0.4))), 0.125) : 0.125, low = o.cd > 0 ? 0 : 1;
       const bx = 11 - low * 2, by = -24.5 + low * 4, px = bx - 2 - pull * 9;
       limb(3, sy, bx, by, 3.2, sleeve); limb(sx, sy, px, by, 3.2, sleeve);
       const bend = pull * 1.6, B = `M${bx - 2} ${by - 12 + bend} q2 -2.6 3.6 -1.4 M${bx - 2} ${by - 12 + bend} Q${bx + 5} ${by - 6} ${bx + 1.5} ${by} Q${bx + 5} ${by + 6} ${bx - 2} ${by + 12 - bend} q2 2.6 3.6 1.4`;
-      line(B, INK, 3.6); line(B, o.team === 0 ? '#c0392b' : WOOD, 2.1);
+      line(B, INK, 3.6); line(B, o.army === 0 ? '#7a4a1e' : WOOD, 2.1);
       line(`M${bx - 2} ${by - 12 + bend} L${px} ${by} L${bx - 2} ${by + 12 - bend}`, '#fff', 0.9);
       if (o.cd > 0 && pull > 0.12) { line(`M${px} ${by} H${bx + 7}`, '#5b3a1c', 1.5); shape(`M${bx + 6} ${by - 1.8} L${bx + 10} ${by} L${bx + 6} ${by + 1.8} Z`, STEEL, 0.7); }
       disc(px, by, 1.9, A.skin, 0.9); disc(bx, by, 1.9, A.skin, 0.9); return;
