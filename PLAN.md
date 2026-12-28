@@ -97,22 +97,14 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
   - **Boşa çift dokunma (tek parmak, art arda iki kez) = emri geri al + seçimi bırak** (yanlış seçildiyse). İlk dokunuş emri verir ve önceki durumu saklar, ikincisi (600 ms, 90 px içinde) eski durumu geri yükler ve "Emir geri alındı" mesajı gösterir. (İlk sürümde pencere 320 ms idi; gerçek iPhone denemesinde çift dokunma çoğu zaman daha yavaş çıktığı için genişletildi.)
   - ✋ Dur artık seçimle çalıştığı için, durdurmak istenen birimler önce seçilir (üsse dokun = hepsi).
 
-## Gelecek gereksinim: 4 kişilik çevrimiçi oyun (şimdilik yapılmıyor, taslak aşama)
-Kullanıcı isteği: 3 arkadaşla (toplam 4 kişi), **farklı ağlardan**, linkle bağlanıp oynayabilmek. Oyun henüz taslak olduğu için şimdi yapılmıyor; ileride sorun yaşamamak için kararlar ve kod kuralları burada.
-
-**Seçilen yaklaşım (henüz kodlanmadı):**
-- **Kurucu otoriter (host-authoritative):** oyun bir oyuncunun cihazında çalışır, diğerleri yalnızca komut gönderir ve durum görüntüsü (snapshot, ~8-10 Hz) alır. Cihazlar arası aynı sonucu üretme (deterministik) garantisi aranmaz; JS motorları arasında `Math.cos/hypot` sonuçları birebir aynı olmayabilir (iPhone WebKit ↔ Android/PC V8), bu yüzden "herkes kendi simülasyonunu çalıştırsın" yaklaşımı **seçilmedi**.
-- **Bağlantı:** WebRTC (PeerJS bulut sinyali + herkese açık STUN), oda kodu/link ile katılım. Ücretsiz, hesap gerektirmez. Boş köşelere yapay zeka oturur. Mod: herkes herkese karşı (ittifak yok).
-- **Sis sunucu tarafında uygulanır:** her misafire yalnızca kendi görüşündeki düşman birimler gönderilir (hem bant genişliğini azaltır hem harita hilesini önler).
-- İstemci, iki snapshot arasını yumuşatarak (interpolasyon) çizer. Misafirin komutları (`move`, `stop`, `prod`, geri alma) kurucuda **sahiplik doğrulamasıyla** uygulanır.
-
-**Bilinen riskler:** (1) Farklı ağlarda doğrudan bağlantı (NAT) bazı mobil operatörlerde kurulamayabilir; garanti için TURN/aktarma sunucusu gerekir (ücretli ya da ayrı hesap). (2) Kurucu çıkar ya da iPhone'da uygulama arka plana atılırsa oyun herkes için durur. (3) Bu geliştirme ortamında `0.peerjs.com` ve STUN sunucularına erişim yok; sinyal/bağlantı burada test edilemez, yerel sinyal sunucusu ve cihazlarda deneme gerekir.
-
-**Şimdiden uyulacak kod kuralları (ileride iş azalsın):**
-- Mantık (`sim.js`) saf kalsın; çizim ve girdiden bağımsız. Yeni oyun kuralları yalnızca `sim.js`'e.
-- **Yeni kodda "oyuncu = 0 numaralı takım" varsayımı kullanma**; `myTeam` gibi bir değişken geçir. Şu an bu varsayım şu dosyalarda sabit ve çok oyunculu için `myTeam`e çevrilecek: `src/main.js` (HUD, görüş, bitiş), `src/input.js` (dokunma hedefi, üs seçimi), `src/iso.js` (yol çizgileri, mini harita rengi), `src/tutorial.js`, `src/sim.js` (`eliminate` içindeki "0 elenince kayıp" kuralı; çok oyunculuda kazanan takım numarası döndürülmeli, kayıp/kazanç arayüzde `myTeam`e göre belirlenmeli) ve e2e testleri.
-- Komutlar tek bir yerden geçsin (şu an `commandMove`/`commandStop` doğrudan çağrılıyor); ileride ağ üzerinden gönderilecek bir "komut" arayüzüne çevrilecek.
-- Simülasyon dışında rastgelelik (`Math.random`) yalnızca yapay zekada kalsın (yalnızca kurucu çalıştırır).
+## 4 kişilik çevrimiçi oyun (yapıldı)
+- **Kullanım:** menüde 👥 Arkadaşlarla → Oda kur → davet linki (`?oda=KOD`) ya da 6 harfli kod. 2-4 oyuncu, herkes tek; boş yerler yapay zeka ya da boş.
+- **Kurucu otoriter:** oyun kuranın telefonunda çalışır (`src/online.js`). Misafir emir yollar (`src/orders.js`, sahiplik ve değerler kurucuda denetlenir), yalnızca kendi gördüğünü alır (`src/netstate.js`, sis kurucuda uygulanır). Misafir kendini hep 0 numara görür, bu yüzden arayüz kodu ortaktır.
+- **Bağlantı (`src/room.js`, `src/relay.js`):** ücretsiz, hesapsız. Buluşma ortak MQTT sunucularından (emqx, hivemq, eclipse; biri yeter), ardından WebRTC ile doğrudan (10 paket/sn). Doğrudan kurulamazsa aynı sunuculardan aktarma (~5 paket/sn). Sunucudan geçen her şey oda kodundan türetilen anahtarla şifreli.
+- **Kopma:** 8 sn ses gelmezse köşeyi yapay zeka yönetir, dönen oyuncu geri alır. Kurucu uygulamadan çıkarsa oyun bekler, odadan çıkarsa biter.
+- **Ağ biçimi değişince** `PROTO` artırılmalı; farklı sürümler birbirine bağlanmaz ve oyuncuya söylenir.
+- **Test:** `npm run online` (sahte sunucu, 4 telefon); `.github/workflows/online.yml` aynısını gerçek sunucularla dener. Geliştirme ortamının ağ geçidi WebSocket desteklemez, gerçek deneme yalnızca GitHub'da yapılabilir.
+- **Sınır:** ortak sunucular garanti vermez; hepsi kapanırsa oda kurulamaz.
 
 - **Özel yetenekler (kullanıcı isteği, 3 adet):** her takımın üçü de var, alan etkili, bekleme süreli (başlangıçta 15 sn beklenir). Değerler `CFG.skills`.
   - 💚 **Şifa:** alandaki dost birliklere en yüksek canlarının %30'unu basar (yarıçap 3,2; bekleme 45 sn).
