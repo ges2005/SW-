@@ -7,11 +7,11 @@ import { isVisible } from './vision.js';
 //   seçiliyken BAŞKA birime dokun -> seçimi o birimin yanına gönderir (onu seçime katmaz); çoklu seçim için çerçeve çiz
 //   seçiliyken DÜŞMANA dokun   -> seçilenler yalnızca o hedefe odaklanır
 //   üssüne dokun               -> (seçim yokken) hepsini seç
-//   seçiliyken ÜSSE dokun      -> geri çekil (savaşı bırakıp koşar, varınca mevzi tutar); ayrıca ↩ Çekil düğmesi
-//   boş yere dokun             -> seçili birimleri gönder (saldır); emirden sonra seçim kendiliğinden bırakılır
+//   seçiliyken ÜSSE dokun      -> geri çekil (savaşmadan, 1,25 hızla ana üsse koşar, varınca mevzi tutar); ayrıca ↩ Çekil düğmesi
+//   boş yere dokun             -> seçili birimleri gönder (dövüşenler savaşı bırakıp gider); emirden sonra seçim kendiliğinden bırakılır
 //   yetenek seçiliyken         -> parmağı bas = alanı göster (parmağın biraz üstünde), sürükle = ayarla, bırak = kullan
 //   İKİ PARMAKLA tek dokunuş   -> seçimi bırakır (yetenek hedeflemeyi de iptal eder); seçim yoksa son emri (5 sn içinde) geri alır
-//   boş yere ÇİFT dokun (tek parmak, art arda) -> (600 ms içinde) emri geri alır ve seçimi bırakır
+//   sağdaki yuvarlak (kimler seçili) -> dokununca seçimi bırakır
 //   boş yerde basılı tut       -> seçili birimler savaşmadan koşar (geri çekilme)
 //   birimden sürükle, bırak    -> o birimi (seçiliyse tüm seçimi) bırakılan yere gönder
 //   boş yerde sürükle          -> çerçeveyle seç
@@ -72,7 +72,7 @@ export function bindInput(canvas, cam, getGame, ui) {
     const ids = [...ui.selected]; if (!ids.length) return false;
     const before = snap(ids);
     if (!orderRetreat(getGame(), ids)) return false;
-    ui.selected.clear(); ui.usedRetreat = true; ui.order = 'cekil'; ui.toast = { text: '↩ Geri çekiliyorlar', t: performance.now() };
+    ui.selected.clear(); ui.usedRetreat = true; ui.order = 'cekil'; ui.toast = { text: '↩ Üsse koşuyorlar', t: performance.now() };
     lastOrder = { t: performance.now(), p: { x: -999, y: -999 }, before };
     return true;
   };
@@ -112,9 +112,6 @@ export function bindInput(canvas, cam, getGame, ui) {
 
   function tapGround(p) {
     const now = performance.now();
-    // boşa çift dokunma: az önceki emri geri alır, seçim bırakılmış kalır
-    // (emirden sonra seçim bırakıldığı için yakın zamanda boşa ikinci dokunuş yalnızca geri alma anlamına gelir; geniş pencere güvenli)
-    if (lastOrder && now - lastOrder.t < 600 && Math.hypot(p.x - lastOrder.p.x, p.y - lastOrder.p.y) < 90) { undoOrder(); return; }
     const foe = ui.selected.size && hitUnit(p, true);
     if (foe) { // düşmana dokun = hepsi ona odaklansın
       const ids = [...ui.selected], before = snap(ids);

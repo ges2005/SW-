@@ -80,19 +80,17 @@ export function drawSoldier(ctx, o) {
   headgear();
   if (o.lvl > 1) for (const x of [-6, 5.6]) { shape(`M${x - 3.4} -25.5 Q${x} -31.5 ${x + 3.4} -25.5 Z`, o.lvl === 3 ? GOLD : '#e8eef5'); }
 
-  if (K.shield) shield();
   weapon();
+  if (K.shield) shield(); // kalkan silahın ve kolun önünde
   ctx.restore();
 
   // Dev: iri gövde, ağır adım, yukarıdan aşağı ezici vuruş
   function giant() {
     ctx.scale(1.6, 1.6);
-    const skin = ['#dba077', STEEL, '#e2622a', '#86bcd2'][o.army], slow = o.t * 6 + o.id, st = o.moving ? q(Math.sin(slow), 0.25) : 0, fl = q(Math.sin(o.t * 8 + o.id) * 1.5, 0.3);
-    if (o.army === 2) { // ifrit: bacak yerine duman kuyruğu
-      shape(`M-8 -14 Q-10 -5 ${-3 + fl} -3 Q${-9 + fl} 0 ${-14 + fl} -1 Q-4 5 5 -1 Q12 -6 9 -14 Z`, '#8a2f12'); line(`M-3 -11 Q-4 -5 ${2 + fl} -3`, '#ffb23e', 1.6);
-    } else for (const k of [-1, 1]) {
+    const skin = ['#dba077', STEEL, '#a9683c', '#a9cfdf'][o.army], slow = o.t * 6 + o.id, st = o.moving ? q(Math.sin(slow), 0.25) : 0, fl = q(Math.sin(o.t * 8 + o.id) * 1.5, 0.3);
+    for (const k of [-1, 1]) {
       const x = k * 4.4 + st * k * 4, lift = o.moving ? q(Math.max(0, Math.cos(slow) * k) * 2.6, 0.4) : 0;
-      limb(k * 4, -13, x, -4 - lift, 6.4, o.army === 0 ? '#231a18' : o.army === 1 ? STEEL2 : skin); shape(`M${x - 4.2} ${-lift} v-4.4 h5.4 q4.6 .8 4.6 4.4 z`, o.army === 0 ? A.boot : o.army === 1 ? '#6d7886' : '#5c91a8');
+      limb(k * 4, -13, x, -4 - lift, 6.4, o.army === 0 ? '#231a18' : o.army === 1 ? STEEL2 : o.army === 2 ? A.pants : '#6a5138'); shape(`M${x - 4.2} ${-lift} v-4.4 h5.4 q4.6 .8 4.6 4.4 z`, o.army === 1 ? '#6d7886' : A.boot);
     }
     ctx.translate(0, -(o.moving ? Math.abs(Math.cos(slow)) * 1.4 : Math.sin(o.t * 1.8 + o.id) * 0.4));
     if (o.army === 1) shape(`M-8 -31 Q-15 -20 ${-14 - fl} -4 L-2 -6 L4 -30 Z`, A.trim);
@@ -104,7 +102,9 @@ export function drawSoldier(ctx, o) {
     if (o.army === 0) { // pehlivan: çıplak göğüs, kispet, altın kuşak
       line('M-6 -24 Q-3 -21 0 -24 Q3 -21 6 -24 M0 -23 V-18', '#a86f4a', 1.3); shape('M-10 -16.5 L-8.8 -8 Q0 -5 8.8 -8 L10 -16.5 Z', '#231a18'); line('M-9.8 -16.5 H9.8', GOLD, 3); shape('M-10 -29 L5 -17 L8.4 -17 L-6 -31 Z', A.coat);
     } else if (o.army === 1) { line('M0 -31 V-11 M-7 -23 H7', A.trim, 3.4); line('M-10 -16 H10', GOLD, 2.4); for (const x of [-10, 10]) shape(`M${x - 5} -25 Q${x} -35 ${x + 5} -25 Z`, STEEL2); }
-    else if (o.army === 2) { line('M-6 -24 L-2 -20 L-4 -15 M5 -25 L3 -20 L6 -16', '#ffd23e', 1.5); line('M-9.6 -14 H9.6', GOLD, 3); disc(0, -14, 2.4, '#2aa7c9'); }
+    else if (o.army === 2) { // kum devi: açık yelek, kırmızı kuşak, şalvar
+      line('M-4 -23 Q0 -20.5 4 -23 M0 -22 V-17', '#7d4926', 1.3); shape('M-10.4 -29.4 L-3.6 -31.4 L-4.6 -14 L-10 -14 Z', A.coat); shape('M10.4 -29.4 L3.6 -31.4 L4.8 -14 L10 -14 Z', A.coat);
+      shape('M-9.6 -14 L-10 -5 Q0 -1.4 10 -5 L9.6 -14 Z', A.pants); line('M-9.8 -14.4 H9.8', '#b3372b', 3.4); line(`M-6 -13 L${-8 - fl} -4`, '#b3372b', 2.4); }
     else { shape('M-11 -28 Q-6 -34 0 -32 Q6 -34 11 -28 L7 -24 L4 -27 L0 -23 L-4 -27 L-7 -24 Z', '#7a644c'); shape('M-9.6 -15 L-9 -7 L-4 -9 L0 -6 L4 -9 L9 -7 L9.6 -15 Z', '#7a644c'); }
     // baş
     const eyes = (c, s) => { if (!o.back) { ctx.fillStyle = c; ctx.fillRect(1.4, -41, s, s); ctx.fillRect(5.2, -41, s, s); } };
@@ -116,19 +116,20 @@ export function drawSoldier(ctx, o) {
       shape('M-6.4 -48 Q1 -51 8.6 -48 L9 -33 Q3 -29 -5.6 -32 Z', STEEL, 1.3); if (!o.back) { line('M-3 -41 H9', INK, 2.6); line('M4.6 -48 V-31', GOLD, 1.8); }
       shape('M-6.6 -47.4 L-8 -55 L-3 -51 L1 -57 L5 -51 L10 -55 L8.6 -47.4 Z', GOLD);
     } else if (o.army === 2) {
-      shape(`M-6 -40 Q-10 -50 ${-6 + fl} -57 Q-3 -53 ${fl} -62 Q3 -54 ${7 + fl} -58 Q10 -49 8 -40 Z`, '#ff9d2e'); shape(`M-3 -42 Q-4 -50 ${1 + fl} -54 Q6 -49 5.6 -42 Z`, '#ffe06a', 0);
-      disc(1, -39, 6.8, skin); eyes('#fff6a8', 2.3); if (!o.back) line('M.4 -35 Q4 -32.4 7 -35.4', '#ffe06a', 1.7);
-      shape('M-4.6 -43 Q-10 -46 -9 -52 Q-6 -47 -2 -45.6 Z', INK, 0.6); shape('M6 -44 Q11 -47 11 -52 Q8 -48 3.6 -46 Z', INK, 0.6);
+      shape(`M-6 -46 Q-13 -42 ${-13 - fl} -30 L${-8 - fl} -30 Q-7 -39 -3 -42 Z`, A.coat);
+      disc(1, -39, 7, o.back ? '#2a1c16' : skin); eyes(INK, 1.8);
+      if (!o.back) { line('M.2 -42.6 L3 -41.8 M5 -41.8 L7.6 -42.6', INK, 1.5); shape('M-5.6 -38 Q-6 -27 2.6 -25 Q9.6 -28 8 -38 Q5.4 -35 3.4 -35.6 Q-1 -36.6 -5.6 -38 Z', '#20160f', 0.8); line('M1.6 -32.6 Q3.8 -31.4 6 -32.6', '#d98a72', 1.4); }
+      shape('M-7.8 -43 Q-11.4 -53 1 -55 Q12.6 -53 9.6 -43 Q1 -46 -7.8 -43 Z', '#fff3d6'); line('M-7.4 -46 Q1 -54 9.4 -49.6 M-3 -44.6 Q5 -48.6 10 -46', A.dark, 1.3); disc(5, -49.6, 2, '#2aa7c9', 0.8);
     } else {
-      shape(`M-7 -38 Q-10 -50 1 -50 Q10 -50 9 -38 Z`, '#dff3fb'); disc(1.4, -38.4, 6.8, o.back ? '#dff3fb' : skin); eyes('#fff', 2.4);
-      if (!o.back) { ctx.fillStyle = INK; ctx.fillRect(2.4, -40.4, 1.2, 1.2); ctx.fillRect(6.2, -40.4, 1.2, 1.2); disc(4.8, -36.6, 2.3, '#6aa3ba', 0.9); shape('M-1 -33 L0 -38 L1.6 -33 Z', '#fff8e2', 0.8); shape('M7 -33 L8.8 -38 L9.4 -33 Z', '#fff8e2', 0.8); line('M-2 -33 H9.6', INK, 1.6); }
+      shape(`M-7 -38 Q-10 -50 1 -50 Q10 -50 9 -38 Z`, '#dff3fb'); disc(1.4, -38.4, 6.8, o.back ? '#dff3fb' : skin); eyes(INK, 1.8);
+      if (!o.back) { line('M.4 -42.8 L3.2 -42 M5.4 -42 L8 -42.8', '#dff3fb', 1.8); shape('M-5.4 -37.6 Q-6 -24 3 -21 Q10.6 -25 8.6 -37.6 Q6 -34.6 4 -35.4 Q-1 -36 -5.4 -37.6 Z', '#dff3fb', 0.9); line('M2 -32.2 Q4 -31 6 -32.2 M0 -28 L1 -24.6 M5 -28 L4.4 -25', '#7fb0c4', 1.2); } // buz devi: ak sakal
     }
     if (o.lvl > 1) line('M-10.6 -28 Q-8 -32 -4 -32.6 M10.6 -28 Q8 -32 4 -32.6', o.lvl === 3 ? GOLD : '#fff', 2.4);
     if (el < 0.2) { ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - el / 0.2)})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(3, -26, 30, -115 * D, w[2] * D); ctx.stroke(); }
     ctx.save(); ctx.translate(w[0], w[1]); ctx.rotate(w[2] * D);
     if (o.army === 0) { limb(-6, 0, 17, 0, 2.4, WOOD); shape('M16 -3 L18 -8 L20.6 -5.6 L25 -8 L25 -3 L30 0 L25 3 L25 8 L20.6 5.6 L18 8 L16 3 Z', STEEL2); disc(21.5, 0, 5, STEEL); }
     else if (o.army === 1) { limb(-7, 0, 20, 0, 2.4, WOOD); shape('M15 -9 H25 L27 -5 V5 L25 9 H15 Z', STEEL); line('M20 -8 V8', GOLD, 2.2); }
-    else if (o.army === 2) { shape('M1 -2.4 Q14 -1 24 -10 Q29 2 16 7 Q8 7 1 2.6 Z', '#ff8a1f'); shape('M4 -1 Q14 0 22 -6 Q23 1 14 4 Q8 4.4 4 1.6 Z', '#ffe58a', 0); line('M1 -5 V5', GOLD, 2.6); }
+    else if (o.army === 2) { limb(-6, 0, 1, 0, 2.2, WOOD); shape('M1 -2.6 Q13 -1 22 -7 L29 -13 Q30 6 14 8 Q6 7 1 2.8 Z', STEEL); line('M5 4.4 Q18 6 26 -5', '#fff', 1.2); line('M1 -5 V5', GOLD, 2.8); }
     else { shape('M-6 -1.6 L14 -4.6 Q24 -7 25 0 Q24 7 14 4.6 L-6 1.6 Z', WOOD); for (const [x, y] of [[15, -5], [21, -5.6], [15, 5], [21, 5.6]]) line(`M${x} ${y} l1 ${y < 0 ? -4 : 4}`, '#e9f6ff', 2); }
     ctx.restore();
     limb(-7, -27, w[0], w[1], 5.8, skin); disc(w[0], w[1], 3.6, skin);
@@ -173,12 +174,14 @@ export function drawSoldier(ctx, o) {
     }
   }
   function shield() {
-    const x = 8.5 + (el < 0.3 ? -2 : 0), y = -18 + sw * 0.8;
-    if (K.shield === 'damla') { shape(`M${x - 6.5} ${y - 8} Q${x} ${y - 11} ${x + 6.5} ${y - 8} Q${x + 7} ${y + 4} ${x} ${y + 13} Q${x - 7} ${y + 4} ${x - 6.5} ${y - 8} Z`, A.coat); line(`M${x} ${y - 9} V${y + 10} M${x - 5.6} ${y - 3} H${x + 5.6}`, A.trim, 3); return; }
+    const x = 7.5 + (el < 0.3 ? -3 : 0), y = -16 + sw * 0.8;
+    ctx.save(); ctx.translate(x, y); ctx.scale(1.35, 1.35); ctx.translate(-x, -y);
+    if (K.shield === 'damla') { shape(`M${x - 6.5} ${y - 8} Q${x} ${y - 11} ${x + 6.5} ${y - 8} Q${x + 7} ${y + 4} ${x} ${y + 13} Q${x - 7} ${y + 4} ${x - 6.5} ${y - 8} Z`, A.coat); line(`M${x} ${y - 9} V${y + 10} M${x - 5.6} ${y - 3} H${x + 5.6}`, A.trim, 3); ctx.restore(); return; }
     disc(x, y, 8, K.shield === 'tahta' ? '#f0e6d0' : K.shield === 'hilal' ? A.coat : GOLD);
     if (K.shield === 'tahta') { ctx.fillStyle = A.coat; for (const a of [0, 2]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, 7.4, a * Math.PI / 2, (a + 1) * Math.PI / 2); ctx.fill(); } disc(x, y, 2.6, STEEL); }
     else if (K.shield === 'hilal') { ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(x - 0.6, y, 4.8, 0, 7); ctx.fill(); ctx.fillStyle = A.coat; ctx.beginPath(); ctx.arc(x + 1.4, y, 3.9, 0, 7); ctx.fill(); }
     else { ctx.strokeStyle = A.dark; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, 4.8, 0, 7); ctx.stroke(); disc(x, y, 2.2, '#b3372b'); }
+    ctx.restore();
   }
   function weapon() {
     const sleeve = K.plate || o.army === 1 ? STEEL2 : A.coat, sx = -2.5, sy = -25.5;

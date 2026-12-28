@@ -36,6 +36,12 @@
   #skills i{position:absolute;inset:0;background:conic-gradient(#0009 calc(var(--cd,0) * 360deg),transparent 0);border-radius:50%;pointer-events:none}
   #skills button.cool b{opacity:.45}
   #skills button.aim{background:#ffd24a;outline:3px solid #fff;box-shadow:0 0 14px #ffd24a}
+  #skills #selclear{align-self:flex-end;width:76px;min-width:76px;min-height:76px;background:#10203ab0;border:2px solid #ffd24a;margin-right:-7px;overflow:visible}
+  #selclear canvas,#devpic{position:static;display:block;touch-action:manipulation;pointer-events:none}#selclear canvas{width:72px;height:72px}#devpic{width:44px;height:33px}
+  #selclear em{position:absolute;top:-6px;left:-6px;width:24px;height:24px;border-radius:50%;background:#ff3b30;color:#fff;font:700 14px/24px system-ui,sans-serif}
+  @media (max-height:480px){#skills #selclear{position:absolute;right:77px;bottom:0;margin:0}}
+  #alarm{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 100px);z-index:3;background:#d3182aee;color:#fff;font-weight:700;font-size:15px;white-space:nowrap;border:2px solid #fff;animation:alarm .7s ease-in-out infinite alternate}
+  @keyframes alarm{to{background:#7d0713ee}}
   #toast{position:fixed;left:50%;top:38%;transform:translateX(-50%);background:#000b;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;pointer-events:none;z-index:3;white-space:nowrap}
   #toast[hidden]{display:none}
   #sel button{min-height:48px;min-width:64px;background:#ffd24a;font-size:16px}
@@ -143,17 +149,19 @@
 <canvas id="c"></canvas>
 <div id="hud"></div><div id="seed" hidden></div>
 <div id="skills">
+  <button id="selclear" title="Seçimi bırak" hidden><canvas width="152" height="152"></canvas><em>✕</em></button>
   <button data-skill="sifa" title="Şifa: alandaki dostlara %30 can (Q)"><i></i><b>💚</b><small>Şifa</small></button>
   <button data-skill="yagmur" title="Ok Yağmuru: alandaki düşmanlara hasar (W)"><i></i><b>☄️</b><small>Yağmur</small></button>
   <button id="guc" data-skill="mehter" title="Ordunun özel gücü (E)"><i></i><b>🥁</b><small>Mehter</small></button>
 </div>
 <div id="toast" hidden></div><div id="netwait" hidden></div>
-<div id="sel" hidden><button id="stop">✋ Dur</button><button id="retreat" title="Savaşı bırak, en yakın noktana koş">↩ Çekil</button><button id="selclear" title="Seçimi bırak">✕</button></div>
+<div id="sel" hidden><button id="stop">✋ Dur</button><button id="retreat" title="Kimseyle savaşmadan ana üsse koş">↩ Çekil</button></div>
+<button id="alarm" hidden>🚨 Ana üssün saldırı altında! <u>Git</u></button>
 <div id="prod">
   <button data-prod="piyon" title="Piyon"><i></i><b>⚔️</b><small>Piyon</small></button>
   <button data-prod="okcu" title="Okçu"><i></i><b>🏹</b><small>Okçu</small></button>
   <button data-prod="zirh" title="Zırhlı"><i></i><b>🛡️</b><small>Zırhlı</small></button>
-  <button data-prod="dev" title="Dev: çok güçlü, yavaş, 2 asker yeri"><i></i><b>👹</b><small>Dev</small></button>
+  <button data-prod="dev" title="Dev: çok güçlü, yavaş, 2 asker yeri"><i></i><b><canvas id="devpic" width="96" height="72"></canvas></b><small>Dev</small></button>
 </div>
 <button id="menubtn" title="Menü">☰</button>
 <div id="tut" hidden><span id="tut-n"></span><p id="tut-text"></p><button id="tut-skip">Atla</button></div>

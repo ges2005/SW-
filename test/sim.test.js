@@ -6,7 +6,7 @@ import { createVision, updateVision, isVisible, isSeen } from '../src/vision.js'
 
 const g = createGame();
 assert.equal(g.points.filter(p => p.base).length, 4);
-assert.equal(g.units.length, 4, 'herkes 1 askerle başlar');
+assert.equal(g.units.length, 8, 'herkes 2 askerle başlar');
 assert.equal(ownedCount(g, 0), 1);
 
 // Nokta ele geçirme + kapasite artışı
@@ -114,7 +114,7 @@ assert.notDeepEqual(buildPoints(11).map(p => [p.x, p.y]), buildPoints(23).map(p 
 {
   const g1 = createGame({ seed: 11, seats: [0, 2] });
   assert.equal(g1.points.filter(p => p.base).length, 2);
-  assert.equal(g1.units.length, 2);
+  assert.equal(g1.units.length, 4);
   assert.equal(g1.teams.filter(t => t.alive).length, 2);
   const foe = g1.points.find(p => p.base && p.team === 2);
   g1.units = []; for (let k = 0; k < 3; k++) spawnUnit(g1, 0, 'piyon', foe.x + 0.3 * k, foe.y);
@@ -270,7 +270,7 @@ console.log('asker değeri, dev, tecrübe ve ordu gücü testleri tamam');
 {
   const { VOICES } = await import('../src/voices.js'), { existsSync, readFileSync } = await import('node:fs'), root = new URL('../', import.meta.url);
   const files = VOICES.flatMap((v, a) => Object.entries(v).flatMap(([k, l]) => l.map((_, i) => `ses/${a}-${k}-${i}.mp3`)));
-  for (const v of VOICES) assert.deepEqual(Object.keys(v), ['sec', 'git', 'saldir', 'cekil', 'olum', 'seviye', 'kidemli', 'guc', 'dev', 'zafer']);
+  for (const v of VOICES) assert.deepEqual(Object.keys(v), ['sec', 'git', 'saldir', 'cekil', 'olum', 'seviye', 'kidemli', 'guc', 'dev', 'zafer', 'us']);
   for (const f of files) assert.ok(existsSync(new URL(f, root)), f + ' kaydı yok: scripts/voices.py çalıştır');
   assert.deepEqual(JSON.parse(readFileSync(new URL('ses/liste.json', root), 'utf8')).sort(), files.sort());
 }
@@ -282,7 +282,7 @@ console.log('ses testleri tamam');
   const start = { seed: 11, seats: [0, 1, 2, 3], armies: [2, 0, 3, 1] }, h = createGame(start); h.multi = true;
   const v = createVision(); updateVision(v, h, 2);
   const r = createRemote(start, 2); apply(r, JSON.parse(JSON.stringify(encode(h, 2, v, []))), 2);
-  assert.equal(r.units.length, 1); assert.equal(r.units[0].team, 0); assert.equal(r.teams[0].army, 3);
+  assert.equal(r.units.length, 2); assert.equal(r.units[0].team, 0); assert.equal(r.teams[0].army, 3);
   const b = r.points.find(p => p.base && p.team === 0), hb = h.points.find(p => p.base && p.team === 2); assert.ok(b.x === hb.x && b.y === hb.y && b.owner === 0, 'misafirin üssü kendi köşesinde');
   const mine = h.units.find(u => u.team === 2), other = h.units.find(u => u.team === 1);
   assert.equal(applyOrder(h, 2, ['git', [other.id], 5, 5]), false); assert.equal(other.tx, null);
@@ -290,8 +290,33 @@ console.log('ses testleri tamam');
   assert.equal(mine.tx, null, 'geçersiz emir askeri oynatmaz'); assert.equal(h.teams[2].prod, 'piyon');
   assert.equal(applyOrder(h, 2, ['git', [mine.id], 99, 5]), true); assert.ok(mine.tx <= 24);
   assert.equal(applyOrder(h, 2, ['vur', [mine.id], other.id], () => false), false, 'görmediği düşmanı hedef alamaz');
-  h.teams[0].alive = true; const t0 = h.points.find(p => p.base && p.team === 0); h.units = [mine]; mine.x = t0.x; mine.y = t0.y; mine.tx = null; mine.hold = true; h.points.forEach(p => { p.cd = 1e9; });
-  for (let i = 0; i < 80; i++) step(h, 0.05);
+  h.teams[0].alive = true; h.teams.forEach(t => { t.spawnT = -1e9; }); const t0 = h.points.find(p => p.base && p.team === 0); h.units = [mine]; mine.x = t0.x; mine.y = t0.y; mine.tx = null; mine.hold = true; h.points.forEach(p => { p.cd = 1e9; });
+  for (let i = 0; i < 400; i++) step(h, 0.05);
   assert.ok(!h.teams[0].alive && h.winner === -1, 'çevrimiçi oyunda kurucu elenince oyun bitmez');
 }
 console.log('çevrimiçi durum ve emir testleri tamam');
+
+// Emirler: dövüşen asker geri gönderilince savaşı bırakıp gider; Çekil ana üsse 1,25 hızla ve kimseye vurmadan koşar
+{
+  const { orderMove, orderRetreat } = await import('../src/orders.js');
+  const mk = (id, team, x, y) => ({ ...createGame({}).units[0], id, team, x, y, tx: null, ty: null, cd: 0 });
+  const fight = () => { const f = createGame({}); f.points = f.points.filter(p => p.base); f.teams.forEach(t => { t.spawnT = -1e9; }); f.units = [mk(1, 0, 12, 12), mk(2, 1, 12.9, 12)]; for (let i = 0; i < 20; i++) step(f, 0.05); return f; };
+  const a = fight(); orderMove(a, [1], 6, 12, 'attack'); for (let i = 0; i < 40; i++) step(a, 0.05);
+  assert.ok(a.units.find(u => u.id === 1).x < 9, 'savaştan çıkıp geri gider');
+  const b = fight(), h = b.points.find(p => p.base && p.team === 0), u = b.units.find(v => v.id === 1), x0 = u.x, y0 = u.y, foe = b.units.find(v => v.id === 2);
+  orderRetreat(b, [1]); foe.speed = 0; const hp = foe.hp; for (let i = 0; i < 40; i++) step(b, 0.05);
+  const gone = Math.hypot(u.x - x0, u.y - y0) / 2 / CFG.types.piyon.speed;
+  assert.ok(gone > 1.15 && gone < 1.3, `1,25 hızla koşar (${gone.toFixed(2)})`); assert.equal(foe.hp, hp, 'çekilirken vurmaz');
+  assert.ok(Math.hypot(u.tx - h.x, u.ty - h.y) < 2.5, 'ana üsse koşar');
+}
+// Ele geçirme: boş nokta 6 sn, rakibin noktası 12 sn; içeride rakip varken durur, kimse kalmayınca söner
+{
+  const mk = (id, team, p, dx) => ({ ...createGame({}).units[0], id, team, x: p.x + dx, y: p.y, tx: null, ty: null, hold: true });
+  const run2 = (g, s) => { for (let i = 0; i < s * 20; i++) { for (const u of g.units) u.hp = u.maxHp; step(g, 0.05); } };
+  const mkg = () => { const c = createGame({}); c.teams.forEach(t => { t.spawnT = -1e9; }); const p = c.points.find(q => q.kind === 'eko' && !q.base); c.units = [mk(1, 0, p, 0)]; return [c, p]; };
+  let [c, p] = mkg(); run2(c, 5); assert.equal(p.owner, -1); run2(c, 1.5); assert.equal(p.owner, 0, 'boş nokta 6 sn');
+  [c, p] = mkg(); p.owner = 1; run2(c, 11); assert.equal(p.owner, 1); run2(c, 1.5); assert.equal(p.owner, 0, 'rakibin noktası 12 sn');
+  [c, p] = mkg(); run2(c, 3); const k = p.prog; c.units.push(mk(2, 1, p, 1)); run2(c, 3); assert.ok(Math.abs(p.prog - k) < 0.02, 'çekişmede durur');
+  c.units = []; run2(c, 3); assert.ok(p.prog < k && p.prog > 0, 'boş kalınca yavaşça söner');
+}
+console.log('Emir ve ele geçirme testleri geçti');

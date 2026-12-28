@@ -1,14 +1,16 @@
 // Oyuncu emirleri tek kapıdan geçer: yerelde hemen uygulanır, çevrimiçi misafirde ayrıca kurucuya gönderilir (sink).
-import { commandMove, commandAttack, commandRetreat, commandStop, castSkill, prodBlock } from './sim.js';
+import { commandMove, commandGo, commandAttack, commandRetreat, commandStop, castSkill, prodBlock } from './sim.js';
 import { CFG } from './config.js';
 
 let sink = null;
 export const setOrderSink = fn => { sink = fn; };
 const send = o => { if (sink) sink(o); };
 
-export const orderMove = (g, ids, x, y, mode) => { commandMove(g, ids, x, y, mode); send(['git', ids, x, y, mode]); };
+// mode: 'attack' = oraya git (dövüşen savaşı bırakır), 'move' = kimseyle savaşmadan koş
+const go = (g, ids, x, y, mode) => (mode === 'move' ? commandMove(g, ids, x, y, 'move') : commandGo(g, ids, x, y));
+export const orderMove = (g, ids, x, y, mode) => { go(g, ids, x, y, mode); send(['git', ids, x, y, mode]); };
 export const orderAttack = (g, ids, foe) => { const ok = commandAttack(g, ids, foe); send(['vur', ids, foe]); return ok; };
-export const orderRetreat = (g, ids) => { const ok = commandRetreat(g, ids); if (ok) send(['cekil', ids]); return ok; };
+export const orderRetreat = (g, ids) => { const ok = commandRetreat(g, ids, true); if (ok) send(['cekil', ids]); return ok; };
 export const orderStop = (g, ids) => { commandStop(g, ids); send(['dur', ids]); };
 export const orderProd = (g, type) => { g.teams[0].prod = type; send(['uret', type]); };
 export function orderSkill(g, id, x, y) {
@@ -37,14 +39,14 @@ export function applyOrder(g, seat, o, sees = () => true) {
       if (!Array.isArray(r)) continue;
       const u = g.units.find(v => v.id === r[0] && v.team === seat); if (!u) continue;
       const go = num(r[1]) && num(r[2]), at = v => Math.max(0, Math.min(CFG.mapSize, v));
-      u.tx = go ? at(r[1]) : null; u.ty = go ? at(r[2]) : null; u.mode = r[3] === 'move' ? 'move' : 'attack'; u.hold = !!r[4]; u.retreat = !!r[5]; u.focus = 0;
+      u.tx = go ? at(r[1]) : null; u.ty = go ? at(r[2]) : null; u.mode = r[3] === 'move' ? 'move' : 'attack'; u.hold = !!r[4]; u.retreat = false; u.focus = 0;
     }
     return true;
   }
   const ids = own(a); if (!ids.length) return false;
-  if (k === 'git' && num(b) && num(c)) { commandMove(g, ids, b, c, d === 'move' ? 'move' : 'attack'); return true; }
+  if (k === 'git' && num(b) && num(c)) { go(g, ids, b, c, d); return true; }
   if (k === 'vur') { const e = g.units.find(u => u.id === b && u.team !== seat); return !!e && sees(e.x, e.y) && commandAttack(g, ids, e.id); }
-  if (k === 'cekil') return commandRetreat(g, ids);
+  if (k === 'cekil') return commandRetreat(g, ids, true);
   if (k === 'dur') { commandStop(g, ids); return true; }
   return false;
 }

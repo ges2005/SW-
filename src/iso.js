@@ -1,6 +1,7 @@
 import { CFG } from './config.js';
 import { isVisible, isSeen } from './vision.js';
 import { drawSoldier } from './soldiers.js';
+import { ground, GROUND } from './ground.js';
 
 const N = CFG.mapSize;
 export const TW = 64, TH = 32;
@@ -115,12 +116,8 @@ export function render(ctx, cam, g, ui) {
   ctx.fillStyle = bg; ctx.fillRect(0, 0, cam.w, cam.h);
 
   // zemin
-  poly(ctx, diamond(cam, N / 2, N / 2, N / 2), '#eceeef', '#0a1b33');
-  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.05)';
-  for (let k = 1; k < N; k++) {
-    const a = toScreen(cam, k, 0), b = toScreen(cam, k, N), c = toScreen(cam, 0, k), d = toScreen(cam, N, k);
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
-  }
+  const land = ground(g, armyOf);
+  ctx.drawImage(land.canvas, (GROUND.x - cam.x) * z + cam.w / 2, (GROUND.y - cam.y) * z + cam.h / 2, GROUND.w * z, GROUND.h * z);
 
   // noktalar: tarafsız = silik gri; ele geçirilince takımın rengi. Ele geçirme sürerken renk yavaşça geçiş yapar (bar yok).
   const NEUTRAL = '#cdd2d6';
@@ -131,8 +128,16 @@ export function render(ctx, cam, g, ui) {
     const baseCol = own < 0 ? NEUTRAL : teamColor(own);
     const tile = capturing ? mixHex(baseCol, teamColor(p.capTeam), p.prog) : baseCol;
     const r = p.base ? 1.1 : 0.8;
+    poly(ctx, diamond(cam, p.x, p.y, r + 0.2).map(q => ({ x: q.x, y: q.y + 5 * z })), '#5d5648', null); // taş kaide
+    poly(ctx, diamond(cam, p.x, p.y, r + 0.2), '#a39a86', null);
     poly(ctx, diamond(cam, p.x, p.y, r), tile, null);
     const s = toScreen(cam, p.x, p.y);
+    if (capturing) { // ele geçirme halkası: dolan kısım ele geçirenin rengi; içeride iki taraf da varsa yanıp söner
+      const R = CFG.capture.radius, inside = new Set(g.units.filter(u => Math.hypot(u.x - p.x, u.y - p.y) <= R).map(u => u.team)).size > 1;
+      ctx.lineCap = 'butt'; ctx.globalAlpha = inside ? 0.55 + 0.45 * Math.sin(ui.time * 10) : 1;
+      for (const [w, c, f] of [[8, 'rgba(20,14,8,.55)', 1], [5, '#fff', p.prog], [3.4, teamColor(p.capTeam), p.prog]]) { ctx.lineWidth = w * z; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(s.x, s.y, ringRx(R, z), ringRy(R, z), 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }
     if (p.kind === 'kule') { // kule gövdesi (sahibinin rengi)
       ctx.fillStyle = tile === NEUTRAL ? '#9aa2a8' : tile; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.roundRect(s.x - 8 * z, s.y - 40 * z, 16 * z, 38 * z, 3 * z); ctx.fill(); ctx.stroke();
@@ -165,8 +170,7 @@ export function render(ctx, cam, g, ui) {
   for (const u of g.units) {
     if (u.team !== 0 || u.tx === null) continue;
     const a = toScreen(cam, u.x, u.y), b = toScreen(cam, u.tx, u.ty), run = u.mode === 'move';
-    ctx.strokeStyle = run ? 'rgba(120,220,255,.8)' : 'rgba(255,230,120,.8)';
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    for (const [w, c] of [[4.5, 'rgba(30,20,10,.45)'], [2.2, run ? '#8fe4ff' : '#ffe678']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
   }
   ctx.setLineDash([]);
   for (const u of g.units) if (u.team === 0 && u.tx !== null) poly(ctx, diamond(cam, u.tx, u.ty, 0.35), null, u.mode === 'move' ? '#6cf' : '#fd5');
@@ -227,10 +231,10 @@ export function render(ctx, cam, g, ui) {
   const mp = (i, j) => ({ x: m.x + m.w / 2 + (i - j) / N * m.w / 2 * 0.92, y: m.y + m.h / 2 + (i + j - N) / N * m.h / 2 * 0.92 });
   poly(ctx, [mp(0, 0), mp(N, 0), mp(N, N), mp(0, N)], CFG.fog.enabled ? '#181818' : '#444', null);
   if (CFG.fog.enabled) {
-    ctx.fillStyle = '#4a4a4a';
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (V.seen[i * N + j]) { const q = mp(i + 0.5, j + 0.5); ctx.fillRect(q.x - m.w / N / 2 * 0.92 - 0.3, q.y - m.h / N / 2 * 0.92 - 0.3, m.w / N * 0.92 + 0.6, m.h / N * 0.92 + 0.6); }
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (V.seen[i * N + j]) { const q = mp(i + 0.5, j + 0.5); ctx.fillStyle = land.tiles[i * N + j]; ctx.fillRect(q.x - m.w / N / 2 * 0.92 - 0.3, q.y - m.h / N / 2 * 0.92 - 0.3, m.w / N * 0.92 + 0.6, m.h / N * 0.92 + 0.6); }
   }
   for (const p of g.points) { if (!isSeen(V, p.x, p.y)) continue; const q = mp(p.x, p.y); ctx.fillStyle = teamColor(ownerOf(p)); ctx.fillRect(q.x - 2, q.y - 2, 4, 4); }
+  if (ui.alarm) { const b = g.points.find(p => p.base && p.team === 0), q = mp(b.x, b.y), k = (performance.now() / 700) % 1; ctx.strokeStyle = `rgba(255,60,50,${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q.x, q.y, 4 + 14 * k, 0, 7); ctx.stroke(); } // üs saldırı altında
   for (const u of g.units) { if (u.team !== 0 && !isVisible(V, u.x, u.y)) continue; const q = mp(u.x, u.y); ctx.fillStyle = u.team === 0 ? '#ff8a8a' : teamColor(u.team); ctx.fillRect(q.x - 1, q.y - 1, 2.5, 2.5); }
   const vc = fromWorld(cam.x, cam.y), q = mp(vc.i, vc.j);
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(q.x - 18, q.y - 10, 36, 20);

@@ -99,7 +99,7 @@ function think(g, ai) {
     if (best) {
       const squad = idle.sort((a, b) => dist(a, best) - dist(b, best)).splice(0, mine.length > 4 ? D.squad : 1);
       commandMove(g, squad.map(u => u.id), best.x, best.y, 'attack');
-      ai.claimed[best.id] = g.t + 25;
+      ai.claimed[best.id] = g.t + 30;
     }
   }
 

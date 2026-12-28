@@ -21,6 +21,8 @@
 "ses/0-guc-0.mp3",
 "ses/0-dev-0.mp3",
 "ses/0-zafer-0.mp3",
+"ses/0-us-0.mp3",
+"ses/0-us-1.mp3",
 "ses/1-sec-0.mp3",
 "ses/1-sec-1.mp3",
 "ses/1-sec-2.mp3",
@@ -42,6 +44,8 @@
 "ses/1-guc-0.mp3",
 "ses/1-dev-0.mp3",
 "ses/1-zafer-0.mp3",
+"ses/1-us-0.mp3",
+"ses/1-us-1.mp3",
 "ses/2-sec-0.mp3",
 "ses/2-sec-1.mp3",
 "ses/2-sec-2.mp3",
@@ -63,6 +67,8 @@
 "ses/2-guc-0.mp3",
 "ses/2-dev-0.mp3",
 "ses/2-zafer-0.mp3",
+"ses/2-us-0.mp3",
+"ses/2-us-1.mp3",
 "ses/3-sec-0.mp3",
 "ses/3-sec-1.mp3",
 "ses/3-sec-2.mp3",
@@ -83,5 +89,7 @@
 "ses/3-kidemli-1.mp3",
 "ses/3-guc-0.mp3",
 "ses/3-dev-0.mp3",
-"ses/3-zafer-0.mp3"
+"ses/3-zafer-0.mp3",
+"ses/3-us-0.mp3",
+"ses/3-us-1.mp3"
 ]

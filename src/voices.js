@@ -9,6 +9,7 @@ export const VOICES = [
     seviye: ['Bıyık bir karış daha uzadı!', 'Artık usta oldum!'],
     kidemli: ['Reisi kaybediyoruuuz!', 'Reis gidiyor, yetişin!'],
     guc: ['Vur davula!'], dev: ['Pehlivan geldi, hoş geldi!'], zafer: ['Zafer bizim! Bıyıklar şahit!'],
+    us: ['Kaleye girdiler, yetişin!', 'Üs elden gidiyor reis!'],
   },
   { // Haçlı: İngilizce, arada Latince
     sec: ['Yes, my lord?', 'At your service!', 'My sword is yours.'],
@@ -19,6 +20,7 @@ export const VOICES = [
     seviye: ['I am a sir now!', 'Knighted, at last!'],
     kidemli: ["We're losing the boss!", 'Save the old knight!'],
     guc: ['Hold the holy shield!'], dev: ['Behold, the iron giant!'], zafer: ['Victory! Tea for everyone!'],
+    us: ['They are at the gates!', 'Defend the castle!'],
   },
   { // Çöl: Arapça, okunduğu gibi yazılı (Türkçe ses okur)
     sec: ['Neam ya seydi!', 'Ene cahiz!', 'Tefaddal ya zaim!'],
@@ -28,7 +30,8 @@ export const VOICES = [
     olum: ['Ya veyli!', 'Eynel ma!', 'Ah, ya cemeli!'],
     seviye: ['Maşallah, ene batal!', 'Ene esed!'],
     kidemli: ['Ya habibi, zaim gidiyor!', 'Ya latif, zaimi kurtarın!'],
-    guc: ['Asıfa geliyor, yalla!'], dev: ['İfrit geldi, ya selam!'], zafer: ['En nasru lena! Yalla!'],
+    guc: ['Asıfa geliyor, yalla!'], dev: ['Kum devi geldi, ya selam!'], zafer: ['En nasru lena! Yalla!'],
+    us: ['Kaleye geldiler, yalla yalla!', 'Ya latif, kale gidiyor!'],
   },
   { // Viking: Norveççe
     sec: ['Ja, høvding?', 'Øksa er klar!', 'Hva skjer?'],
@@ -38,6 +41,7 @@ export const VOICES = [
     olum: ['Vi sees i Valhall!', 'Å nei, skjegget mitt!', 'Au!'],
     seviye: ['Skjegget vokser!', 'Nå er jeg sterk!'],
     kidemli: ['Vi mister høvdingen!', 'Redd sjefen!'],
-    guc: ['Berserk!'], dev: ['Trollet kommer!'], zafer: ['Seier! Skål!'],
+    guc: ['Berserk!'], dev: ['Jotunen kommer!'], zafer: ['Seier! Skål!'],
+    us: ['De angriper borgen!', 'Forsvar hjemmet!'],
   },
 ];
