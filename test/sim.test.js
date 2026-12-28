@@ -275,3 +275,23 @@ console.log('asker değeri, dev, tecrübe ve ordu gücü testleri tamam');
   assert.deepEqual(JSON.parse(readFileSync(new URL('ses/liste.json', root), 'utf8')).sort(), files.sort());
 }
 console.log('ses testleri tamam');
+
+// Çevrimiçi: durum paketi yalnızca görüleni taşır, misafir kendini 0 numara görür, hileli emirler reddedilir
+{
+  const { encode, createRemote, apply } = await import('../src/netstate.js'), { applyOrder } = await import('../src/orders.js');
+  const start = { seed: 11, seats: [0, 1, 2, 3], armies: [2, 0, 3, 1] }, h = createGame(start); h.multi = true;
+  const v = createVision(); updateVision(v, h, 2);
+  const r = createRemote(start, 2); apply(r, JSON.parse(JSON.stringify(encode(h, 2, v, []))), 2);
+  assert.equal(r.units.length, 1); assert.equal(r.units[0].team, 0); assert.equal(r.teams[0].army, 3);
+  const b = r.points.find(p => p.base && p.team === 0), hb = h.points.find(p => p.base && p.team === 2); assert.ok(b.x === hb.x && b.y === hb.y && b.owner === 0, 'misafirin üssü kendi köşesinde');
+  const mine = h.units.find(u => u.team === 2), other = h.units.find(u => u.team === 1);
+  assert.equal(applyOrder(h, 2, ['git', [other.id], 5, 5]), false); assert.equal(other.tx, null);
+  for (const bad of [null, {}, ['git'], ['git', [mine.id], NaN, 3], ['git', [mine.id], '5', 3], ['uret', 'constructor'], ['guc', '__proto__', 1, 1], ['uret', 'dev'], ['vur', [mine.id], 999], ['geri', [null, 5]], ['x', [mine.id]]]) assert.ok(applyOrder(h, 2, bad) !== undefined);
+  assert.equal(mine.tx, null, 'geçersiz emir askeri oynatmaz'); assert.equal(h.teams[2].prod, 'piyon');
+  assert.equal(applyOrder(h, 2, ['git', [mine.id], 99, 5]), true); assert.ok(mine.tx <= 24);
+  assert.equal(applyOrder(h, 2, ['vur', [mine.id], other.id], () => false), false, 'görmediği düşmanı hedef alamaz');
+  h.teams[0].alive = true; const t0 = h.points.find(p => p.base && p.team === 0); h.units = [mine]; mine.x = t0.x; mine.y = t0.y; mine.tx = null; mine.hold = true; h.points.forEach(p => { p.cd = 1e9; });
+  for (let i = 0; i < 80; i++) step(h, 0.05);
+  assert.ok(!h.teams[0].alive && h.winner === -1, 'çevrimiçi oyunda kurucu elenince oyun bitmez');
+}
+console.log('çevrimiçi durum ve emir testleri tamam');

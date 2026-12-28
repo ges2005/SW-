@@ -258,5 +258,5 @@ function eliminate(g, t) {
   for (const p of g.points) if (p.owner === t) p.owner = -1;
   const alive = g.teams.filter(x => x.alive);
   if (alive.length === 1) g.winner = alive[0].id;
-  if (t === 0) g.winner = -2; // oyuncu elendi (kayıp)
+  if (t === 0 && !g.multi) g.winner = -2; // oyuncu elendi (kayıp); çevrimiçi oyunda kalanlar sürdürür
 }

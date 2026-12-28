@@ -1,5 +1,5 @@
 import { toTile, clampCam, minimapRect } from './iso.js';
-import { commandMove, commandAttack, commandRetreat } from './sim.js';
+import { orderMove, orderAttack, orderRetreat, orderRestore } from './orders.js';
 import { isVisible } from './vision.js';
 
 // Dokunmatik öncelikli kontrol (fare ile de aynı):
@@ -61,7 +61,7 @@ export function bindInput(canvas, cam, getGame, ui) {
   const sendTile = (ids, tx, ty, mode, p) => {
     const g = getGame();
     const before = snap(ids);
-    commandMove(g, ids, tx, ty, mode);
+    orderMove(g, ids, tx, ty, mode);
     ui.pings.push({ x: tx, y: ty, mode });
     ui.selected.clear(); ui.order = mode === 'move' ? 'cekil' : 'git';
     lastOrder = { t: performance.now(), p, before };
@@ -71,13 +71,14 @@ export function bindInput(canvas, cam, getGame, ui) {
   ui.doRetreat = () => {
     const ids = [...ui.selected]; if (!ids.length) return false;
     const before = snap(ids);
-    if (!commandRetreat(getGame(), ids)) return false;
+    if (!orderRetreat(getGame(), ids)) return false;
     ui.selected.clear(); ui.usedRetreat = true; ui.order = 'cekil'; ui.toast = { text: '↩ Geri çekiliyorlar', t: performance.now() };
     lastOrder = { t: performance.now(), p: { x: -999, y: -999 }, before };
     return true;
   };
   const undoOrder = () => { // son emri geri al
     for (const b of lastOrder.before) { b.u.tx = b.tx; b.u.ty = b.ty; b.u.mode = b.mode; b.u.hold = b.hold; b.u.retreat = b.retreat; b.u.focus = b.focus; }
+    orderRestore(lastOrder.before.map(b => [b.u.id, b.tx, b.ty, b.mode, b.hold, b.retreat, b.focus]));
     lastOrder = null; ui.selected.clear();
     ui.toast = { text: '↩ Emir geri alındı, seçim bırakıldı', t: performance.now() };
   };
@@ -117,7 +118,7 @@ export function bindInput(canvas, cam, getGame, ui) {
     const foe = ui.selected.size && hitUnit(p, true);
     if (foe) { // düşmana dokun = hepsi ona odaklansın
       const ids = [...ui.selected], before = snap(ids);
-      commandAttack(getGame(), ids, foe.id); ui.selected.clear(); ui.order = 'saldir'; ui.toast = { text: '🎯 Hedef seçildi', t: now }; lastOrder = { t: now, p, before }; return;
+      orderAttack(getGame(), ids, foe.id); ui.selected.clear(); ui.order = 'saldir'; ui.toast = { text: '🎯 Hedef seçildi', t: now }; lastOrder = { t: now, p, before }; return;
     }
     if (ui.selected.size && hitBase(p)) { ui.doRetreat(); return; } // seçiliyken üsse dokun = geri çekil
     if (ui.selected.size) { send([...ui.selected], p, 'attack'); return; }
@@ -202,7 +203,7 @@ export function bindInput(canvas, cam, getGame, ui) {
   canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom *= e.deltaY < 0 ? 1.1 : 0.9; clampCam(cam); ui.camMoved = true; }, { passive: false });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('keydown', e => { // masaüstü: ok tuşları / WASD ile kaydır
-    const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!k) return;
+    const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!k || e.target.tagName === 'INPUT') return;
     cam.x += k[0] * 60 / cam.zoom; cam.y += k[1] * 40 / cam.zoom; clampCam(cam); ui.camMoved = true; e.preventDefault();
   });
 }

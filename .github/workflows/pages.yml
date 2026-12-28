@@ -31,6 +31,7 @@ jobs:
           npx playwright install --with-deps chromium
           npm run e2e
           npm run pwa
+          npm run online
 
   deploy:
     needs: test
