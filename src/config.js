@@ -28,7 +28,7 @@ export const CFG = {
     yagmur: { ad: 'Ok Yağmuru', kisa: 'Yağmur', ikon: '☄️', radius: 2.6, dmg: 90, cd: 40, renk: '#ff7a3d' },
     mehter: { ad: 'Mehter', kisa: 'Mehter', ikon: '🥁', radius: 3.4, dur: 8, cd: 45, dmgMult: 1.3, renk: '#e8323c', ipucu: 'dostlar daha sert vurur' },
     kalkan: { ad: 'Kutsal Kalkan', kisa: 'Kalkan', ikon: '✝️', radius: 3.4, dur: 5, cd: 45, takenMult: 0.5, renk: '#dfe8ff', ipucu: 'dostlar yarı hasar alır' },
-    kum:    { ad: 'Kum Fırtınası', kisa: 'Fırtına', ikon: '🌪️', radius: 3.4, dur: 6, cd: 45, foe: true, speedMult: 0.55, rangeMult: 0.6, atkMult: 0.75, renk: '#e6b655', ipucu: 'düşman yavaşlar, menzili kısalır' },
+    kum:    { ad: 'Kum Fırtınası', kisa: 'Fırtına', ikon: '🌪️', radius: 3.4, dur: 6, cd: 45, foe: true, speedMult: 0.55, rangeMult: 0.65, atkMult: 0.8, renk: '#e6b655', ipucu: 'düşman yavaşlar, menzili kısalır' },
     ofke:   { ad: 'Öfke', kisa: 'Öfke', ikon: '🪓', radius: 3.4, dur: 7, cd: 45, leech: 0.5, renk: '#58c26a', ipucu: 'dostlar vurdukça iyileşir' },
   },
   skillStartCd: 30,

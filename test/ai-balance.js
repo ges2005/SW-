@@ -11,8 +11,8 @@ const stat = {};
 for (let rot = 0; rot < 4; rot++) {
   const D = base.map((_, i) => base[(i + rot) % 4]);
   for (let k = 0; k < per; k++) {
-    const g = createGame(process.env.RAND ? { seed: 1 + rot * 997 + k * 31 } : {}), ais = D.map((d, t) => createAI(t, d));
-    for (let i = 0; i < 20 * secs && g.winner === -1; i++) { ais.forEach(a => stepOne(g, a)); step(g, 0.05); g.events.length = 0; }
+    const g = createGame(process.env.RAND ? { seed: 1 + Math.floor(Math.random() * 1e6) } : {}), ais = D.map((d, t) => createAI(t, d));
+    for (let i = 0; i < 20 * secs && g.winner === -1; i++) { ais.forEach(a => stepOne(g, a)); step(g, 0.05); g.events.length = 0; if (g.winner === -2) g.winner = -1; }
     D.forEach((d, t) => { const s = (stat[d] ||= { n: 0, pts: 0, alive: 0, win: 0 }); s.n++; s.pts += ownedCount(g, t); s.alive += g.teams[t].alive ? 1 : 0; });
     const alive = g.teams.filter(t => t.alive);
     if (alive.length === 1) stat[D[alive[0].id]].win++;

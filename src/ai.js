@@ -5,9 +5,9 @@ import { createVision, updateVision, isVisible, isSeen } from './vision.js';
 // Zorluk seviyeleri. Yapay zeka da sisle sınırlıdır: yalnızca kendi görüşündeki düşmanı bilir.
 // Nokta konumlarını bilir ama sahibini ancak gördüğünde öğrenir (görmediği yeri tarafsız sayar).
 export const DIFFICULTY = {
-  kolay:  { label: 'Kolay',  think: 3.0, wave: 5, baseArmy: 7, defend: false, counter: false, scout: false, expand: 1, save: 0, focus: false, dev: 0.02, sloppy: 0.5, lazy: 0.3, skills: {} },
-  normal: { label: 'Normal', think: 1.5, wave: 4, baseArmy: 6, defend: true,  counter: true,  scout: true,  expand: 2, save: 0.2, focus: false, dev: 0.1, sloppy: 0.15, lazy: 0.1, skills: { sifa: 2, yagmur: 2, guc: 3 } },
-  zor:    { label: 'Zor',    think: 1.0, wave: 4, baseArmy: 6, defend: true,  counter: true,  scout: true,  expand: 3, save: 0.3, focus: true, dev: 0.2, sloppy: 0, lazy: 0, skills: { sifa: 2, yagmur: 2, guc: 2 } },
+  kolay:  { label: 'Kolay',  think: 3.0, wave: 5, baseArmy: 7, defend: false, counter: false, scout: false, expand: 1, save: 0, flee: 0, squad: 2, smart: false, focus: false, dev: 0.02, sloppy: 0.5, lazy: 0.3, skills: {} },
+  normal: { label: 'Normal', think: 1.5, wave: 4, baseArmy: 6, defend: true,  counter: true,  scout: true,  expand: 2, save: 0.2, flee: 0, squad: 2, smart: false, focus: false, dev: 0.1, sloppy: 0.15, lazy: 0.1, skills: { sifa: 2, yagmur: 2, guc: 3 } },
+  zor:    { label: 'Zor',    think: 1.0, wave: 3, baseArmy: 5, defend: true,  counter: true,  scout: true,  expand: 3, save: 0.3, flee: 1.8, squad: 1, smart: true, focus: true, dev: 0.05, sloppy: 0, lazy: 0, skills: { sifa: 2, yagmur: 2, guc: 2 } },
 };
 
 export function createAI(teamId, diff = 'normal', delay = 0) {
@@ -55,6 +55,12 @@ function think(g, ai) {
     if (u.retreat || u.type === 'dev' || u.hp > D.save * (0.6 + 0.2 * u.lvl) * u.maxHp) continue;
     if (enemies.some(e => dist(e, u) < 4)) commandRetreat(g, [u.id]);
   }
+  // sayıca ezilen grup boşa ölmesin: yakındaki düşman çok daha güçlüyse geri çekil
+  if (D.flee) for (const u of mine) {
+    if (u.retreat || u.type === 'dev' || dist(u, myBase) < 4) continue;
+    const foes = enemies.filter(e => dist(e, u) < 5);
+    if (foes.length && sum(foes) > D.flee * sum(mine.filter(v => dist(v, u) < 5))) commandRetreat(g, [u.id]);
+  }
   for (const u of mine) if (u.hold && !u.retreat && (u.hp > 0.85 * u.maxHp || !u.resting && u.calm > 8)) u.hold = false; // iyileşen göreve döner
   const free = mine.filter(u => !u.hold && !u.retreat);
   // odaklanma: menzildeki en zayıf düşmana birlikte vur
@@ -91,7 +97,7 @@ function think(g, ai) {
       if (d < bs && d < 14) { bs = d; best = p; }
     }
     if (best) {
-      const squad = idle.sort((a, b) => dist(a, best) - dist(b, best)).splice(0, mine.length > 4 ? 2 : 1);
+      const squad = idle.sort((a, b) => dist(a, best) - dist(b, best)).splice(0, mine.length > 4 ? D.squad : 1);
       commandMove(g, squad.map(u => u.id), best.x, best.y, 'attack');
       ai.claimed[best.id] = g.t + 25;
     }
@@ -113,7 +119,9 @@ function think(g, ai) {
       if (o === T) continue;
       if (p.base && idle.length < D.baseArmy) continue;
       const d = dist(p, c) + (p.base ? 6 : 0) + (o >= 0 ? 2 : 0) + Math.random() * (2 + (D.sloppy || 0) * 20);
-      if (d < bs) { bs = d; best = p; }
+      const guard = D.smart ? sum(enemies.filter(e => dist(e, p) < 5)) / sum(idle) : 0; // gördüğü savunma bizimkine göre ne kadar güçlü
+      if (guard > 1.1) continue;
+      if (d + guard * 8 < bs) { bs = d + guard * 8; best = p; }
     }
     if (best) commandMove(g, idle.map(u => u.id), best.x, best.y, 'attack');
   }
