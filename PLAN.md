@@ -1,4 +1,4 @@
-# Proje Planı — TONTON GAMES (izometrik strateji, tarayıcı, mobil öncelikli)
+# Proje Planı — BıyıkLord (izometrik strateji, tarayıcı, mobil öncelikli)
 
 Karar: izometrik görünüm, tarayıcıda çalışan web oyunu, her aşamada telefon düşünülür.
 Bu oyun School Wars'ın kopyası değil; çekirdek mantığı (nokta ele geçirme → üretim/kapasite/buff → savaş) alıp çok daha gelişmiş bir oyuna dönüştürmek için bir temel.
@@ -132,9 +132,11 @@ Kullanıcı isteği: 3 arkadaşla (toplam 4 kişi), **farklı ağlardan**, linkl
   - Tasarım kararı: normal dokunuş **saldır-hareket** olarak kaldı (savaştaki birim emri alsa da dövüşür, bilinçli). Savaştan kaçmak için ↩ Çekil / üsse dokunma / boşa basılı tutma kullanılır. Bu, kuralların öngörülebilir kalmasını sağlıyor.
   - Bilinen bedel: kaçan birim sırtından vurulabilir (rakip daha hızlı ya da okçuysa); eşit hızlı rakip yakalayamaz. Yapay zeka geri çekilmeyi kullanmıyor (önceki denemede yapay zekayı zayıflatmıştı).
 
-- **Oyun adı: TONTON GAMES** (sayfa başlığı, giriş ekranı, PWA adı/kısa adı, iOS ana ekran etiketi, Android uygulama adı). İç kimlikler bilerek değişmedi (Android paket kimliği `io.github.ges2005.strateji`, önbellek öneki, APK artifact adı): değişirse kurulu uygulamalar güncelleme olarak tanınmaz. **Not:** iPhone ana ekran etiketi simge eklenirken okunur; eski simge eski adı gösterir, yeni ad için silip yeniden eklemek gerekir.
+- **Oyun adı: BıyıkLord** (önceki: TONTON GAMES) (sayfa başlığı, giriş ekranı, PWA adı/kısa adı, iOS ana ekran etiketi, Android uygulama adı). İç kimlikler bilerek değişmedi (Android paket kimliği `io.github.ges2005.strateji`, önbellek öneki, APK artifact adı): değişirse kurulu uygulamalar güncelleme olarak tanınmaz. **Not:** iPhone ana ekran etiketi simge eklenirken okunur; eski simge eski adı gösterir, yeni ad için silip yeniden eklemek gerekir.
 
-- **Logo (kullanıcı isteği):** TONTON GAMES amblemi: elinde bıçak tutan, bize bakan tatlı bir yavru kedi (turuncu, iri parlak gözler, kaşsız; çizgi film tarzı, kansız). Kaynak `icons/icon.svg`; PNG'ler (192/512/maskable/apple-touch) ve Android başlatıcı simgeleri ile açılış ekranları bundan üretiliyor. iPhone'da ana ekran simgesi eklenirken okunur: yeni logoyu görmek için simgeyi silip yeniden eklemek gerekir.
+- **Logo (kullanıcı isteği):** siyah yeniçeri bıyığı; kıvrık uçları kavisli çelik palalara dönüşür ve kılıçlar tepede çaprazlanır (kıvılcım/ışık yok). Zemin fildişi, kabartma Selçuklu yıldızı deseni. Kaynak `icons/icon.svg`; PNG'ler, Android başlatıcı simgeleri ve açılış ekranları bundan üretildi. Giriş ekranı PNG kullanır (SVG'deki bulanıklık süzgeçleri animasyonda pahalı).
+
+- **Ordular (kullanıcı isteği):** mor = Yeniçeri (oyuncu), gri = Haçlı, sarı = Çöl savaşçısı, yeşil = Viking. Her ordunun piyon/okçu/zırhlısı ayrı kıyafet ve silahla `src/soldiers.js` içinde vektör çizilir; bekleme, yürüme, vuruş (savurma, mızrak dürtme, yay germe, arbalet kurma, balta fırlatma) ve devrilerek ölme hareketleri vardır. **Yalnızca görsel**: değerler bütün ordularda aynı, denge değişmedi. Vuruş hareketi `cd` alanından hesaplanır, sim'e yeni durum eklenmedi (yalnızca `death` ve `hit` olaylarına çizim bilgisi).
 
 - **CI'da yakalanan test kırılganlığı:** kedi amblemi sürümünde Pages iş akışının e2e adımı bir testte düştü ("seçiliyken üsse dokunmak geri çekilmeyi başlatıyor") ve yayın (deploy) atlandı. Neden ürün hatası değil, testin zamanlamasıydı: birimler üsse 1,5 kare uzaktaydı, çekilme ~0,6 sn sürüyor ve yavaş CI'da test bakana kadar bitmişti. Düzeltme: birimler 5 kare uzağa konuyor (çekilme ~2,3 sn), varış `waitForFunction` ile bekleniyor. Üç paralel koşuyla yük altında doğrulandı. Not: test kapısı yayını bilerek engelliyor; testi atlamak yerine kök neden düzeltildi.
 

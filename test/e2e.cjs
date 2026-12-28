@@ -31,7 +31,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
 
   await p.goto(url); await wait(400);
   ok(await p.isVisible('#menu'), 'menü açılışta görünüyor');
-  ok((await p.title()) === 'TONTON GAMES' && /TONTON\s*GAMES/.test(await p.textContent('.brand h1')), 'oyun adı TONTON GAMES (sayfa başlığı ve giriş ekranı)');
+  ok((await p.title()) === 'BıyıkLord' && /BIYIK\s*LORD/.test(await p.textContent('.brand h1')), 'oyun adı BıyıkLord (sayfa başlığı ve giriş ekranı)');
   ok(await p.locator('.level').count() === 6, '6 bölüm listeleniyor');
   ok(await p.locator('.level:disabled').count() === 5, 'yalnızca öğretici açık, diğerleri kilitli');
 
@@ -307,6 +307,20 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   ok((await p.evaluate(() => window.__game().game.t)) < 1.5 && !(await p.isVisible('#pause')), '🔄 Yeniden başla yeni oyun başlatıyor');
   await p.tap('#menubtn'); await p.tap('#p-menu'); await wait(300);
   ok(await p.isVisible('#menu') && !(await p.isVisible('#pause')), '🏠 Ana menü giriş ekranına dönüyor');
+
+  // --- Ordular: 4 takım x 3 tür ayrı görünmeli; yürüme ve vuruş kareleri duruştan farklı olmalı ---
+  const art = await p.evaluate(async () => {
+    const { drawSoldier } = await import('./src/soldiers.js');
+    const c = document.createElement('canvas'); c.width = c.height = 120; const x = c.getContext('2d', { willReadFrequently: true });
+    const shot = o => { x.clearRect(0, 0, 120, 120); drawSoldier(x, { x: 55, y: 105, z: 1.4, id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0, ...o }); return c.toDataURL(); };
+    const looks = [], still = [];
+    for (let team = 0; team < 4; team++) for (const type of ['piyon', 'okcu', 'zirh']) {
+      const idle = shot({ team, type }); looks.push(idle);
+      if (shot({ team, type, moving: true, t: 0.12 }) === idle || shot({ team, type, cd: 0.75 }) === idle || shot({ team, type, fall: 0.4 }) === idle) still.push(team + type);
+    }
+    return { n: new Set(looks).size, still };
+  });
+  ok(art.n === 12 && art.still.length === 0, '4 ordu x 3 tür = 12 farklı asker; yürüme, vuruş ve ölüm hareketi var' + art.still.join());
 
   ok(errs.length === 0, 'konsol hatası yok' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); server.close();

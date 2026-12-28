@@ -1,11 +1,12 @@
 // Tüm denge değerleri tek yerde; oyun hissi buradan ayarlanır.
 export const CFG = {
   mapSize: 24,
+  // ordu: takımın asker görünümü (src/soldiers.js); yalnızca görsel, değerler bütün ordularda aynı
   teams: [
-    { name: 'Mor', color: '#b400b4' },
-    { name: 'Gri', color: '#555b61' },
-    { name: 'Sarı', color: '#d9a400' },
-    { name: 'Yeşil', color: '#2a9d3a' },
+    { name: 'Mor', ordu: 'Yeniçeri', color: '#b400b4' },
+    { name: 'Gri', ordu: 'Haçlı', color: '#555b61' },
+    { name: 'Sarı', ordu: 'Çöl', color: '#d9a400' },
+    { name: 'Yeşil', ordu: 'Viking', color: '#2a9d3a' },
   ],
   // Birim türleri: piyon > okçu > zırhlı > piyon (taş-kağıt-makas)
   types: {
