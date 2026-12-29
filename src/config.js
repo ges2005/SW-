@@ -4,16 +4,16 @@ export const CFG = {
   // Ordular: görünüm (src/soldiers.js), renk, ses ve özel güç buradan gelir. Birim değerleri bütün ordularda aynıdır.
   // Hangi köşede hangi ordunun olduğu createGame({ armies }) ile seçilir (varsayılan: köşe no = ordu no).
   armies: [
-    { ad: 'Yeniçeri', ikon: '🥁', color: '#c8102e', guc: 'mehter', dev: 'Dev Pehlivan' },
-    { ad: 'Haçlı', ikon: '✝️', color: '#555b61', guc: 'kalkan', dev: 'Demir Golyat' },
-    { ad: 'Çöl', ikon: '🌪️', color: '#d9a400', guc: 'kum', dev: 'Kum Devi' },
-    { ad: 'Viking', ikon: '🪓', color: '#2a9d3a', guc: 'ofke', dev: 'Buz Devi' },
+    { ad: 'Yeniçeri', ikon: '🥁', color: '#c8102e', guc: 'mehter', dev: 'Dev Pehlivan', adlar: { piyon: 'Çeri', okcu: 'Kemankeş', zirh: 'Cebeli' } },
+    { ad: 'Haçlı', ikon: '✝️', color: '#555b61', guc: 'kalkan', dev: 'Demir Golyat', adlar: { piyon: 'Şövalye', okcu: 'Arbaletçi', zirh: 'Muhafız' } },
+    { ad: 'Sahrani', ikon: '🌪️', color: '#d9a400', guc: 'kum', dev: 'Kum Devi', adlar: { piyon: 'Faris', okcu: 'Kavvas', zirh: 'Memlük' } },
+    { ad: 'Viking', ikon: '🪓', color: '#2a9d3a', guc: 'ofke', dev: 'Buz Devi', adlar: { piyon: 'Berserk', okcu: 'Baltacı', zirh: 'Huskarl' } },
   ],
-  // Birim türleri: piyon > okçu > zırhlı > piyon (taş-kağıt-makas). cost: üretim süresi çarpanı, slots: kapasitede kapladığı yer
+  // Birim türleri (oyunda ordunun kendi adıyla görünür, bkz. armies.adlar): piyon > okçu > zırhlı > piyon (taş-kağıt-makas). cost: üretim süresi çarpanı, slots: kapasitede kapladığı yer
   types: {
-    piyon: { label: 'Piyon', hp: 250, dmg: 10, cooldown: 0.8, range: 1.1, speed: 2.2, cost: 1, slots: 1, vision: 5, beats: 'okcu' },
+    piyon: { label: 'Kılıçlı', hp: 250, dmg: 10, cooldown: 0.8, range: 1.1, speed: 2.2, cost: 1, slots: 1, vision: 5, beats: 'okcu' },
     okcu:  { label: 'Okçu',  hp: 150, dmg: 9,  cooldown: 1.0, range: 3.2, speed: 2.0, cost: 1.1, slots: 1, vision: 6, beats: 'zirh' },
-    zirh:  { label: 'Zırhlı', hp: 350, dmg: 7, cooldown: 0.9, range: 1.1, speed: 1.6, cost: 1.3, slots: 1, vision: 4, beats: 'piyon' },
+    zirh:  { label: 'Kalkanlı', hp: 350, dmg: 7, cooldown: 0.9, range: 1.1, speed: 1.6, cost: 1.3, slots: 1, vision: 4, beats: 'piyon' },
     // dev: en güçlü, en dayanıklı, en yavaş; vuruşu hedefin çevresine de sıçrar. Takımda en fazla bir tane, yeterli nokta ister.
     dev:   { label: 'Dev', hp: 1100, dmg: 34, cooldown: 1.8, range: 1.4, speed: 1.1, cost: 5, slots: 2, vision: 4, beats: null, max: 1, minPoints: 3, splash: 1.2, splashMult: 0.5 },
   },
@@ -32,6 +32,9 @@ export const CFG = {
     ofke:   { ad: 'Öfke', kisa: 'Öfke', ikon: '🪓', radius: 3.4, dur: 7, cd: 45, leech: 0.5, renk: '#58c26a', ipucu: 'dostlar vurdukça iyileşir' },
   },
   skillStartCd: 30,
+  // Birlikte yürüyüş sırası: önden arkaya türler, bir sıradaki en çok asker, sıra ve asker aralığı (kare).
+  // Beklenen: en geridekine göre yavaşlanır; `far` kareden çok geride kalan beklenmez.
+  formation: { order: ['zirh', 'dev', 'piyon', 'okcu'], row: 5, depth: 0.85, gap: 0.75, devGap: 1.3, far: 7 },
   sight: 4,
   retreatSpeed: 1.25, // geri çekilen asker bu kadar hızlı koşar
   // Görüş alanı (kare). Sis yalnızca oyuncu takımı için uygulanır.

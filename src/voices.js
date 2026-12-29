@@ -1,4 +1,4 @@
-// Askerlerin sözleri: [ordu no][durum] = seçenekler. Değiştirince scripts/voices.py ile kayıtlar yeniden üretilir.
+// Askerlerin sözleri: [ordu no][durum] = seçenekler. dev… anahtarları devin ağır ve kalın sesidir. Değiştirince scripts/voices.py ile kayıtlar yeniden üretilir.
 export const VOICES = [
   { // Yeniçeri: Türkçe
     sec: ['Emret reis!', 'Buyur ağam!', 'Bıyığım emrinde!', 'Pala hazır!'],
@@ -9,6 +9,8 @@ export const VOICES = [
     seviye: ['Bıyık bir karış daha uzadı!', 'Artık usta oldum!'],
     kidemli: ['Reisi kaybediyoruuuz!', 'Reis gidiyor, yetişin!'],
     guc: ['Vur davula!'], dev: ['Pehlivan geldi, hoş geldi!'], zafer: ['Zafer bizim! Bıyıklar şahit!'],
+    devsec: ['Söyle, yiğidim.', 'Dağ gibi buradayım.'], devgit: ['Yol açın, geliyorum.', 'Ağır ağır gidiyorum.'],
+    devsaldir: ['Hepsini ezerim!', 'Bu meydan benimdir!'], devcekil: ['Peki, geri dönüyorum.'], devolum: ['Bu pehlivan yoruldu.'],
     us: ['Kaleye girdiler, yetişin!', 'Üs elden gidiyor reis!'],
   },
   { // Haçlı: İngilizce, arada Latince
@@ -20,9 +22,11 @@ export const VOICES = [
     seviye: ['I am a sir now!', 'Knighted, at last!'],
     kidemli: ["We're losing the boss!", 'Save the old knight!'],
     guc: ['Hold the holy shield!'], dev: ['Behold, the iron giant!'], zafer: ['Victory! Tea for everyone!'],
+    devsec: ['Speak, my lord.', 'I stand ready.'], devgit: ['Make way for me.', 'I am coming.'],
+    devsaldir: ['I will crush them all!', 'Kneel before me!'], devcekil: ['Very well, I return.'], devolum: ['The giant has fallen.'],
     us: ['They are at the gates!', 'Defend the castle!'],
   },
-  { // Çöl: Arapça, okunduğu gibi yazılı (Türkçe ses okur)
+  { // Sahrani: Arapça, okunduğu gibi yazılı (Türkçe ses okur)
     sec: ['Neam ya seydi!', 'Ene cahiz!', 'Tefaddal ya zaim!'],
     git: ['Yalla yalla!', 'Heyya bina!', 'Hadır!'],
     saldir: ['Hücum yalla!', 'Yalla, idribu!', 'Ya şabab, ilel kıtal!'],
@@ -31,6 +35,8 @@ export const VOICES = [
     seviye: ['Maşallah, ene batal!', 'Ene esed!'],
     kidemli: ['Ya habibi, zaim gidiyor!', 'Ya latif, zaimi kurtarın!'],
     guc: ['Asıfa geliyor, yalla!'], dev: ['Kum devi geldi, ya selam!'], zafer: ['En nasru lena! Yalla!'],
+    devsec: ['Emret, büyük sultan.', 'Ben çölün deviyim.'], devgit: ['Yalla, yol açın.', 'Fırtına gibi geliyorum.'],
+    devsaldir: ['Hepsini kuma gömerim!', 'Çölün gazabı geldi!'], devcekil: ['Peki, geri dönüyorum.'], devolum: ['Çöl beni geri çağırıyor.'],
     us: ['Kaleye geldiler, yalla yalla!', 'Ya latif, kale gidiyor!'],
   },
   { // Viking: Norveççe
@@ -42,6 +48,8 @@ export const VOICES = [
     seviye: ['Skjegget vokser!', 'Nå er jeg sterk!'],
     kidemli: ['Vi mister høvdingen!', 'Redd sjefen!'],
     guc: ['Berserk!'], dev: ['Jotunen kommer!'], zafer: ['Seier! Skål!'],
+    devsec: ['Hva vil du, høvding?', 'Jeg er klar.'], devgit: ['Nå kommer jeg.', 'Gi plass til meg.'],
+    devsaldir: ['Jeg skal knuse dem!', 'Ingen kan stoppe meg!'], devcekil: ['Jeg går tilbake.'], devolum: ['Nå faller fjellet.'],
     us: ['De angriper borgen!', 'Forsvar hjemmet!'],
   },
 ];

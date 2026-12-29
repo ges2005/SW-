@@ -4,7 +4,7 @@ import { CFG } from './config.js';
 import { mulberry32 } from './mapgen.js';
 
 const N = CFG.mapSize, S = 2, TW = 64, TH = 32, EDGE = 26, TOP = 80; // S: çözünürlük, TOP: kenardaki ağaçların taşma payı
-// 0 Yeniçeri: yemyeşil çayır, 1 Haçlı: taşlı güz kırı, 2 Çöl: kum, 3 Viking: karlı ve buzlu kuzey, 4 orta alan
+// 0 Yeniçeri: yemyeşil çayır, 1 Haçlı: taşlı güz kırı, 2 Sahrani: kum, 3 Viking: karlı ve buzlu kuzey, 4 orta alan
 const COL = [[[104, 168, 62], [138, 194, 84]], [[166, 150, 82], [190, 170, 102]], [[222, 184, 112], [238, 206, 140]], [[158, 192, 210], [198, 222, 232]], [[142, 146, 82], [168, 158, 100]]];
 
 const hash = (x, y, s) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };

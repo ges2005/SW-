@@ -79,7 +79,7 @@ export function commandMove(g, ids, x, y, mode = 'attack') {
   const set = new Set(ids);
   const us = g.units.filter(u => set.has(u.id));
   us.forEach((u, i) => { // hedef çevresinde dağıt
-    u.mode = mode; u.hold = false; u.retreat = false; u.focus = 0;
+    u.mode = mode; u.hold = false; u.retreat = false; u.focus = 0; u.form = 0;
     const a = i * 2.4, r = Math.sqrt(i) * 0.45;
     u.tx = Math.min(N - .5, Math.max(.5, x + Math.cos(a) * r));
     u.ty = Math.min(N - .5, Math.max(.5, y + Math.sin(a) * r));
@@ -99,7 +99,27 @@ export function commandGo(g, ids, x, y) {
     if (fd <= CFG.types[u.type].range + 0.6 || toward < 0.3) direct.add(u.id);
   }
   commandMove(g, ids, x, y, 'attack');
+  lineUp(g, g.units.filter(u => set.has(u.id)), x, y);
   for (const u of g.units) if (direct.has(u.id)) u.mode = 'move';
+}
+
+// Sıra düzeni: gidiş yönüne göre önde kalkanlılar, sonra devler, kılıçlılar, en arkada okçular. Düzenin ortası hedefe oturur.
+function lineUp(g, us, x, y) {
+  if (us.length < 2) return;
+  const F = CFG.formation, cx = us.reduce((s, u) => s + u.x, 0) / us.length, cy = us.reduce((s, u) => s + u.y, 0) / us.length;
+  let dx = x - cx, dy = y - cy; const L = Math.hypot(dx, dy); if (L < 0.01) { dx = 1; dy = 0; } else { dx /= L; dy /= L; }
+  const side = u => (u.x - cx) * -dy + (u.y - cy) * dx, rows = []; // herkes bulunduğu yana yakın yere geçer, yollar çaprazlaşmaz
+  for (const type of F.order) { const t = us.filter(u => u.type === type); while (t.length) rows.push(t.splice(0, F.row)); }
+  const depth = rows.map((r, i) => (i ? F.depth + (r[0].type === 'dev' || rows[i - 1][0].type === 'dev' ? 0.3 : 0) : 0));
+  let back = -depth.reduce((a, b) => a + b, 0) / 2; const slots = [];
+  rows.forEach((r, i) => {
+    back += depth[i]; const gap = r[0].type === 'dev' ? F.devGap : F.gap;
+    r.sort((a, b) => side(a) - side(b)).forEach((u, k) => { const s = (k - (r.length - 1) / 2) * gap; slots.push([u, x - dx * back - dy * s, y - dy * back + dx * s]); });
+  });
+  // harita kenarında düzen bozulmasın: bütünüyle içeri kaydırılır
+  const shift = v => Math.max(0, 0.5 - Math.min(...v)) + Math.min(0, N - 0.5 - Math.max(...v)), sx = shift(slots.map(s => s[1])), sy = shift(slots.map(s => s[2]));
+  g.forms = (g.forms || 0) + 1;
+  for (const [u, tx, ty] of slots) { u.tx = tx + sx; u.ty = ty + sy; u.form = g.forms; }
 }
 
 // Hedef seç: birimler o düşman ölene (ya da çok uzaklaşana) kadar yalnızca ona saldırır
@@ -159,7 +179,7 @@ export function spawnProgress(g, t) {
 // Dur: hedefi iptal eder ve mevzi tutar (yalnızca menzildeki düşmana vurur, kovalamaz)
 export function commandStop(g, ids) {
   const set = new Set(ids);
-  for (const u of g.units) if (set.has(u.id)) { u.tx = u.ty = null; u.hold = true; u.retreat = false; u.focus = 0; }
+  for (const u of g.units) if (set.has(u.id)) { u.tx = u.ty = null; u.hold = true; u.retreat = false; u.focus = 0; u.form = 0; }
 }
 
 export function step(g, dt) {
@@ -187,6 +207,11 @@ export function step(g, dt) {
     }
   }
 
+  // birlikte yürüyenler: öndekiler geridekini bekler. Dövüşen, savaştan kaçan ve çok geride kalan beklenmez.
+  const left = new Map();
+  for (const u of g.units) if (u.form && u.tx !== null && u.mode === 'attack' && !u.busy) (left.get(u.form) || left.set(u.form, []).get(u.form)).push(Math.hypot(u.tx - u.x, u.ty - u.y));
+  for (const [f, d] of left) { const near = Math.min(...d) + CFG.formation.far; left.set(f, Math.max(...d.filter(v => v <= near))); }
+
   // savaş ve hareket
   for (const u of g.units) {
     if (u.hp <= 0) continue; // bu adımda öldü
@@ -204,6 +229,7 @@ export function step(g, dt) {
     if (u.focus && (!foe || foe.id !== u.focus)) u.focus = 0;
     const U = CFG.types[u.type], range = slowed && U.range > 2 ? U.range * S.kum.rangeMult : U.range;
     const marching = u.tx !== null && u.mode === 'move'; // koşarken savaşmaz
+    u.busy = !marching && !!foe && (fd <= range || fd <= CFG.sight);
     if (!marching && foe && fd <= range) {
       u.fx = (foe.x - u.x) / (fd || 1); u.fy = (foe.y - u.y) / (fd || 1);
       if (u.cd === 0) {
@@ -219,15 +245,17 @@ export function step(g, dt) {
     else if (u.tx !== null) { gx = u.tx; gy = u.ty; }
     if (gx !== null) {
       const dx = gx - u.x, dy = gy - u.y, d = Math.hypot(dx, dy);
-      if (d < 0.1) { if (!chase) { u.tx = u.ty = null; if (u.mode === 'move') u.hold = true; u.mode = 'attack'; u.retreat = false; } }
-      else { const s = Math.min(d, U.speed * (slowed ? S.kum.speedMult : 1) * (u.retreat ? CFG.retreatSpeed : 1) * dt); u.x += dx / d * s; u.y += dy / d * s; u.moving = true; u.fx = dx / d; u.fy = dy / d; }
+      if (d < 0.1) { if (!chase) { u.tx = u.ty = null; if (u.mode === 'move') u.hold = true; u.mode = 'attack'; u.retreat = false; u.form = 0; } }
+      else {
+        const pace = !chase && u.form && u.mode === 'attack' && left.has(u.form) ? Math.min(1, Math.max(0.05, 1 - (left.get(u.form) - d) * 1.6)) : 1;
+        const s = Math.min(d, U.speed * (slowed ? S.kum.speedMult : 1) * (u.retreat ? CFG.retreatSpeed : 1) * pace * dt); u.x += dx / d * s; u.y += dy / d * s; u.moving = true; u.fx = dx / d; u.fy = dy / d; }
     }
   }
   // ayrışma (üst üste binmesinler)
   for (let i = 0; i < g.units.length; i++) for (let j = i + 1; j < g.units.length; j++) {
     const a = g.units[i], b = g.units[j];
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-    const near = a.type === 'dev' || b.type === 'dev' ? 0.8 : 0.5;
+    const near = (a.type === 'dev' || b.type === 'dev' ? 0.8 : 0.5) * (a.form && a.form === b.form && a.moving && b.moving ? 0.35 : 1); // sıraya girerken aradan geçebilirler
     if (d > 0 && d < near) { const p = (near - d) / 2 / d; a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p; }
   }
   for (const u of g.units) { u.x = Math.max(0, Math.min(N, u.x)); u.y = Math.max(0, Math.min(N, u.y)); if (u.tx !== null) { u.tx = Math.max(0, Math.min(N, u.tx)); u.ty = Math.max(0, Math.min(N, u.ty)); } } // harita dışına itilmesin

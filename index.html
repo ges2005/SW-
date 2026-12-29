@@ -28,7 +28,9 @@
   #prod b{font-size:24px;font-weight:400}
   #prod small{font-size:11px;opacity:.7}
   #sel{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 76px);display:flex;gap:8px}
-  #sel[hidden]{display:none}
+  #sel{flex-direction:column;pointer-events:none}#sel button{pointer-events:auto}
+  #sel[hidden],#groups[hidden],#groups button[hidden]{display:none}
+  #acts,#groups{display:flex;gap:6px}
   #skills{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 84px);display:flex;flex-direction:column;gap:8px;z-index:2}
   #skills button{touch-action:none;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;width:62px;min-width:62px;min-height:62px;padding:0;border-radius:50%;line-height:1.05;background:#fffe}
   #skills b{font-size:24px;font-weight:400;position:relative;z-index:1}
@@ -45,6 +47,9 @@
   #toast{position:fixed;left:50%;top:38%;transform:translateX(-50%);background:#000b;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;pointer-events:none;z-index:3;white-space:nowrap}
   #toast[hidden]{display:none}
   #sel button{min-height:48px;min-width:64px;background:#ffd24a;font-size:16px}
+  #sel #groups button{position:relative;width:clamp(50px,15.4vw,62px);height:clamp(50px,15.4vw,62px);min-width:0;min-height:0;padding:0;border-radius:50%;background:#10203ab0;border:2px solid #ffd24a}
+  #groups canvas{position:static;display:block;width:100%;height:100%;pointer-events:none}
+  #groups b{position:absolute;right:-3px;bottom:-3px;min-width:22px;height:22px;border-radius:11px;background:#ffd24a;color:#111;font:800 14px/22px system-ui,sans-serif}
   button.on{background:#ffd24a;outline:3px solid #fff}
   #menubtn{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 46px);right:8px;min-width:48px;font-size:22px;z-index:2}
   #msg[hidden],#menu[hidden],#tut[hidden],#pause[hidden]{display:none}
@@ -141,7 +146,7 @@
     #prod button{min-height:52px;min-width:56px}
     #prod small{display:none}
     #sel{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 64px)}
-    #sel button{min-height:42px}
+    #sel{flex-direction:row}#sel button{min-height:42px}#sel #groups button{width:50px;height:50px}
       }
 </style>
 </head>
@@ -155,12 +160,13 @@
   <button id="guc" data-skill="mehter" title="Ordunun özel gücü (E)"><i></i><b>🥁</b><small>Mehter</small></button>
 </div>
 <div id="toast" hidden></div><div id="netwait" hidden></div>
-<div id="sel" hidden><button id="stop">✋ Dur</button><button id="retreat" title="Kimseyle savaşmadan ana üsse koş">↩ Çekil</button></div>
+<div id="sel" hidden><div id="acts"><button id="stop">✋ Dur</button><button id="retreat" title="Kimseyle savaşmadan ana üsse koş">↩ Çekil</button></div>
+  <div id="groups"><button data-group="piyon"><canvas width="120" height="120"></canvas><b></b></button><button data-group="okcu"><canvas width="120" height="120"></canvas><b></b></button><button data-group="zirh"><canvas width="120" height="120"></canvas><b></b></button><button data-group="dev"><canvas width="120" height="120"></canvas><b></b></button></div></div>
 <button id="alarm" hidden>🚨 Ana üssün saldırı altında! <u>Git</u></button>
 <div id="prod">
-  <button data-prod="piyon" title="Piyon"><i></i><b>⚔️</b><small>Piyon</small></button>
+  <button data-prod="piyon" title="Kılıçlı"><i></i><b>⚔️</b><small>Kılıçlı</small></button>
   <button data-prod="okcu" title="Okçu"><i></i><b>🏹</b><small>Okçu</small></button>
-  <button data-prod="zirh" title="Zırhlı"><i></i><b>🛡️</b><small>Zırhlı</small></button>
+  <button data-prod="zirh" title="Kalkanlı"><i></i><b>🛡️</b><small>Kalkanlı</small></button>
   <button data-prod="dev" title="Dev: çok güçlü, yavaş, 2 asker yeri"><i></i><b><canvas id="devpic" width="96" height="72"></canvas></b><small>Dev</small></button>
 </div>
 <button id="menubtn" title="Menü">☰</button>
@@ -169,7 +175,7 @@
   <header class="brand">
     <img class="logo" src="icons/icon-512.png" alt="">
     <h1>BIYIK<span>LORD</span></h1>
-    <p>Yeniçeri, Haçlı, Çöl ve Viking orduları karşı karşıya. Noktaları ele geçir, birliğini büyüt.</p>
+    <p>Yeniçeri, Haçlı, Sahrani ve Viking orduları karşı karşıya. Noktaları ele geçir, birliğini büyüt.</p>
   </header>
   <nav class="seg"><button data-tab="camp" class="on">⚔️ Bölümler</button><button data-tab="quick">🎲 Hızlı oyun</button><button data-tab="net">👥 Arkadaşlarla</button></nav>
   <section id="tab-camp"><div id="levels"></div></section>

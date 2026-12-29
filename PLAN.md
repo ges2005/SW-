@@ -103,8 +103,14 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 - **Seçim yuvarlağı (`#selclear`):** yeteneklerin üstünde seçili askerleri ve sayılarını gösterir, dokununca seçim bırakılır. Boşa çift dokunmayla geri alma kaldırıldı; iki parmakla dokunma duruyor.
 - **Ana üs uyarısı (`#alarm`):** düşman üsse yaklaşınca yazı, ses, mini haritada halka; dokununca kamera üsse gider.
 - **Ele geçirme:** boş nokta 6 sn, rakibin noktası 12 sn, ana üs 18 sn, yarıçap 1,4. İçeride iki taraf varken durur, boş kalınca söner; ilerleme noktanın çevresinde halka olarak görünür.
-- **Zemin (`src/ground.js`):** Yeniçeri çayır, Haçlı güz kırı, Çöl kum, Viking karlı; bir kez çizilip kopyalanır, oynanışa etkisi yok.
+- **Zemin (`src/ground.js`):** Yeniçeri çayır, Haçlı güz kırı, Sahrani kum, Viking karlı; bir kez çizilip kopyalanır, oynanışa etkisi yok.
 - **Devler** insansı çizildi (Kum Devi, Buz Devi), sesleri kalınlaştırıldı. Kalkanlar büyüdü ve silahın önüne alındı.
+
+## Sıra düzeni, tür yuvarlakları ve isimler (yapıldı)
+- **Sıra düzeni (`lineUp`, `CFG.formation`):** oyuncunun birlikte gönderdiği askerler önde kalkanlı, sonra dev, kılıçlı, en arkada okçu olarak yürür; öndekiler geridekini bekler. Savaştan çıkanlar ve Çekil bu düzene girmez.
+- **Tür yuvarlakları (`#groups`):** birden çok asker seçiliyken her türden kaç tane olduğu görünür; dokununca yalnızca o tür seçili kalır.
+- **İsimler:** Çöl ordusu Sahrani oldu. Birimler orduya göre adlanır (`armies.adlar`); koddaki tür anahtarları (piyon, okcu, zirh) aynı kaldı.
+- **Dev sesleri:** ayrı sözler (`dev…` anahtarları) ve kayıtlar; çalarken yavaşlatma kaldırıldı.
 
 ## 4 kişilik çevrimiçi oyun (yapıldı)
 - **Kullanım:** menüde 👥 Arkadaşlarla → Oda kur → davet linki (`?oda=KOD`) ya da 6 harfli kod. 2-4 oyuncu, herkes tek; boş yerler yapay zeka ya da boş.

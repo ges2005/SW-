@@ -1,6 +1,6 @@
 import { CFG } from './config.js';
 
-// Asker çizimi: 0 Yeniçeri, 1 Haçlı, 2 Çöl, 3 Viking. Her ordunun üç türü ve devi ayrı kıyafet ve silah taşır.
+// Asker çizimi: 0 Yeniçeri, 1 Haçlı, 2 Sahrani, 3 Viking. Her ordunun üç türü ve devi ayrı kıyafet ve silah taşır.
 // Seviye 2 gümüş, seviye 3 altın omuzluk ve pelerin takar.
 // Hepsi vektör: yerel koordinatta sağa bakan küçük bir iskelet (ayak hizası y=0, yukarısı eksi), sola dönünce aynalanır.
 // Yalnızca görüntü; menzil, hasar gibi değerler config.js'te ve bütün ordularda aynıdır.

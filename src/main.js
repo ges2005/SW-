@@ -3,7 +3,7 @@ import { createGame, step, spawnProgress, prodBlock, ownedCount, unitCount, capa
 import { createAI, stepAI, DIFFICULTY } from './ai.js';
 import { render, toScreen, toWorld, clampCam, setArmies } from './iso.js';
 import { drawSoldier } from './soldiers.js';
-import { say, loadVoices, playVoiceEvent, DEV_RATE } from './voice.js';
+import { say, loadVoices, playVoiceEvent } from './voice.js';
 import { bindInput } from './input.js';
 import { createFx } from './fx.js';
 import { orderStop, orderSkill, orderProd, setOrderSink } from './orders.js';
@@ -118,10 +118,19 @@ const selBar = document.getElementById('sel'), selClear = document.getElementByI
 document.getElementById('stop').onclick = () => { orderStop(game, [...ui.selected]); clickSound(); };
 selClear.onclick = () => { ui.selected.clear(); clickSound(); };
 let selKey = '';
+const groupBtns = [...document.querySelectorAll('[data-group]')];
+groupBtns.forEach(b => b.onclick = () => { for (const u of game.units) if (u.type !== b.dataset.group) ui.selected.delete(u.id); clickSound(); });
 function showSelected() {
   selClear.hidden = ui.selected.size === 0; if (selClear.hidden) { selKey = ''; return; }
   const n = {}; for (const u of game.units) if (ui.selected.has(u.id)) n[u.type] = (n[u.type] || 0) + 1;
   const list = Object.keys(CFG.types).filter(k => n[k]), key = game.teams[0].army + JSON.stringify(n); if (key === selKey) return; selKey = key;
+  // tür tür yuvarlaklar: kaç tane tutulduğunu gösterir, dokununca yalnızca o tür seçili kalır
+  $('groups').hidden = ui.selected.size < 2;
+  for (const b of groupBtns) {
+    const type = b.dataset.group; b.hidden = !n[type]; if (b.hidden) continue;
+    const c = b.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 120, 120); b.querySelector('b').textContent = n[type]; b.title = `Yalnızca ${type === 'dev' ? 'dev' : unitName(type)} seç`;
+    drawSoldier(c, { x: 54, y: 104, z: type === 'dev' ? 0.92 : 1.45, army: game.teams[0].army, type, lvl: 1, id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0 });
+  }
   const c = selClear.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 152, 152); c.font = '800 30px system-ui, sans-serif'; c.lineWidth = 6; c.strokeStyle = '#000'; c.fillStyle = '#fff'; c.textAlign = 'center';
   // tek tür: ortada büyük; iki tür: yan yana; daha çoğu: ikişerli iki sıra
   const at = list.length === 1 ? [[70, 118, 1.35]] : list.length === 2 ? [[44, 108, 0.95], [102, 108, 0.95]] : [[50, 72, 0.72], [100, 72, 0.72], [50, 134, 0.72], [100, 134, 0.72]];
@@ -152,6 +161,7 @@ window.addEventListener('keydown', e => {
   else if ('qwe'.includes(e.key.toLowerCase()) && e.key.length === 1) skillBtns['qwe'.indexOf(e.key.toLowerCase())].click();
 });
 const prodBtns = [...document.querySelectorAll('[data-prod]')];
+const unitName = type => CFG.armies[game.teams[0].army].adlar[type] || CFG.types[type].label; // türün o ordudaki adı
 // Seçili üretim kartında sıradaki birime kalan süre dolan bir çember olarak ve saniyeyle görünür (kapasite dolunca "Dolu")
 const showProd = () => {
   const pr = spawnProgress(game, 0), WHY = { dolu: 'Dolu', nokta: '3 nokta', var: 'Sahada' };
@@ -161,7 +171,7 @@ const showProd = () => {
     b.classList.toggle('block', !on && !!block && block !== 'dolu');
     b.classList.toggle('on', on); b.classList.toggle('full', on && pr.full);
     b.style.setProperty('--pg', on && !pr.full ? (1 - pr.left / pr.total).toFixed(3) : '0');
-    b.querySelector('small').textContent = !on ? (block && block !== 'dolu' ? WHY[block] : half ? `Dev %${half}` : CFG.types[b.dataset.prod].label) : pr.full ? WHY[pr.block] : `${Math.ceil(pr.left)} sn`;
+    b.querySelector('small').textContent = !on ? (block && block !== 'dolu' ? WHY[block] : half ? `Dev %${half}` : unitName(b.dataset.prod)) : pr.full ? WHY[pr.block] : `${Math.ceil(pr.left)} sn`;
   });
 };
 prodBtns.forEach(b => b.onclick = () => {
@@ -202,7 +212,7 @@ CFG.armies.forEach((a, i) => {
   armiesEl.append(b);
 });
 const showQuick = () => {
-  mark('[data-army]', 'army', army); const S = CFG.skills[CFG.armies[army].guc]; $('armynote').textContent = `${S.ikon} ${S.ad}: ${S.ipucu} · Devi: ${CFG.armies[army].dev}`;
+  mark('[data-army]', 'army', army); const S = CFG.skills[CFG.armies[army].guc]; $('armynote').textContent = `${S.ikon} ${S.ad}: ${S.ipucu} · Askerleri: ${Object.values(CFG.armies[army].adlar).join(', ')}, ${CFG.armies[army].dev}`;
   mark('[data-diff]', 'diff', diff); mark('[data-en]', 'en', enemyCount); mark('[data-map]', 'map', mapMode); };
 document.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => { diff = b.dataset.diff; try { localStorage.setItem('sw-diff', diff); } catch { /* sessiz */ } showQuick(); });
 document.querySelectorAll('[data-en]').forEach(b => b.onclick = () => { enemyCount = +b.dataset.en; showQuick(); });
@@ -250,12 +260,12 @@ buildLevels(); showQuick(); showTab('camp');
 // Kıdemli asker ölmek üzereyken
 const VET = ['⭐ Reisi kaybediyoruuuz!', '⭐ Usta gidiyor, yetişiiin!', '⭐ Bıyıklar elden gidiyooor!'];
 // Seçilen asker ve verilen emir seslendirilir
-let lastSel = 0, selDev = false; // selDev: seçimde dev var, kalın sesle konuşur
+let lastSel = 0, selDev = false; // selDev: yalnızca dev seçili, kalın sesle konuşur
 function voiceSelection() {
   const n = ui.selected.size, a = game.teams[0].army;
-  if (ui.order) { say(a, ui.order, false, 0.9, selDev ? DEV_RATE : 1); ui.order = null; }
-  if (n) selDev = game.units.some(u => u.type === 'dev' && ui.selected.has(u.id));
-  if (n > lastSel) say(a, 'sec', false, 0.9, selDev ? DEV_RATE : 1);
+  if (ui.order) { say(a, ui.order, false, 0.9, selDev); ui.order = null; }
+  if (n) selDev = game.units.every(u => u.type === 'dev' || !ui.selected.has(u.id));
+  if (n > lastSel) say(a, 'sec', false, 0.9, selDev);
   lastSel = n;
 }
 
