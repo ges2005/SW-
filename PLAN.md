@@ -110,6 +110,7 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 - **Sıra düzeni (`lineUp`, `CFG.formation`):** oyuncunun birlikte gönderdiği askerler önde kalkanlı, sonra dev, kılıçlı, en arkada okçu olarak yürür; öndekiler geridekini bekler. Savaştan çıkanlar ve Çekil bu düzene girmez.
 - **Tür yuvarlakları (`#groups`):** birden çok asker seçiliyken her türden kaç tane olduğu görünür; dokununca yalnızca o tür seçili kalır.
 - **İsimler:** Çöl ordusu Sahrani oldu. Birimler orduya göre adlanır (`armies.adlar`); koddaki tür anahtarları (piyon, okcu, zirh) aynı kaldı.
+- **Kim ne duyar:** oyuncu yalnızca kendi askerlerinin sözlerini duyar; düşmandan sözsüz bağırma, ölme ve dev kükremesi gelir (`CRIES`, `scripts/cries.py`).
 - **Dev sesleri:** ayrı sözler (`dev…` anahtarları) ve kayıtlar; çalarken yavaşlatma kaldırıldı.
 
 ## 4 kişilik çevrimiçi oyun (yapıldı)

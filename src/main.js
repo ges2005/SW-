@@ -3,7 +3,7 @@ import { createGame, step, spawnProgress, prodBlock, ownedCount, unitCount, capa
 import { createAI, stepAI, DIFFICULTY } from './ai.js';
 import { render, toScreen, toWorld, clampCam, setArmies } from './iso.js';
 import { drawSoldier } from './soldiers.js';
-import { say, loadVoices, playVoiceEvent } from './voice.js';
+import { say, loadVoices, loadCries, playVoiceEvent } from './voice.js';
 import { bindInput } from './input.js';
 import { createFx } from './fx.js';
 import { orderStop, orderSkill, orderProd, setOrderSink } from './orders.js';
@@ -232,7 +232,7 @@ function startGame(cfg) {
 // Hazır bir oyuna girer (tek kişilik ya da çevrimiçi)
 function enter(g) {
   game = g; const armies = g.teams.map(t => t.army), mine = armies[0];
-  setArmies(armies); loadVoices(g.seats.map(t => armies[t]));
+  setArmies(armies); loadVoices([armies[0]]); loadCries();
   { const S = CFG.skills[CFG.armies[mine].guc], b = $('guc'); b.dataset.skill = CFG.armies[mine].guc; b.title = `${S.ad}: ${S.ipucu} (E)`; b.querySelector('b').textContent = S.ikon; }
   { const c = $('devpic').getContext('2d'); c.clearRect(0, 0, 96, 72); drawSoldier(c, { x: 42, y: 122, z: 1.02, army: mine, type: 'dev', lvl: 1, id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0 }); }
   alarm.on = false; alarm.seen = -1e9; alarm.said = -1e9; $('alarm').hidden = true;
