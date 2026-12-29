@@ -200,6 +200,15 @@ export function render(ctx, cam, g, ui) {
     if (focus.has(u.id)) { ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = 2.5; for (const a of [0, 1, 2, 3]) { ctx.beginPath(); ctx.ellipse(s0.x, s0.y, 21 * z, 10.5 * z, 0, a * 1.571 + ui.time * 2, a * 1.571 + ui.time * 2 + 0.9); ctx.stroke(); } }
   }
 
+  // seçili askerlerin üstünde kırmızı ters üçgen: bütün askerlerden sonra çizilir, kalabalıkta kaybolmaz
+  ctx.lineJoin = 'round';
+  for (const u of us) if (ui.selected.has(u.id)) {
+    const s = toScreen(cam, u.x, u.y), k = Math.max(0.75, z), y = s.y - ((u.type === 'dev' ? 122 : 71) + (u.lvl > 1 ? 15 : 4)) * z - (2 + 1.5 * Math.sin(ui.time * 5)) * k;
+    ctx.beginPath(); ctx.moveTo(s.x - 8 * k, y - 12 * k); ctx.lineTo(s.x + 8 * k, y - 12 * k); ctx.lineTo(s.x, y); ctx.closePath();
+    ctx.lineWidth = 5 * k; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.fillStyle = '#ff2a2a'; ctx.fill();
+  }
+  ctx.lineJoin = 'miter';
+
   if (ui.fx) ui.fx.draw(ctx, cam);
 
   // yetenek hedefleme önizlemesi: seçilen alan (elips) ve simge

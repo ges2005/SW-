@@ -162,16 +162,16 @@ window.addEventListener('keydown', e => {
 });
 const prodBtns = [...document.querySelectorAll('[data-prod]')];
 const unitName = type => CFG.armies[game.teams[0].army].adlar[type] || CFG.types[type].label; // türün o ordudaki adı
-// Seçili üretim kartında sıradaki birime kalan süre dolan bir çember olarak ve saniyeyle görünür (kapasite dolunca "Dolu")
+// Seçili üretim kartında sıradaki birime kalan süre dolan bir çember olarak ve saniyeyle görünür (yer kalmayınca adı yazar, kart silikleşir)
 const showProd = () => {
-  const pr = spawnProgress(game, 0), WHY = { dolu: 'Dolu', nokta: '3 nokta', var: 'Sahada' };
+  const pr = spawnProgress(game, 0);
   prodBtns.forEach(b => {
     const on = game.teams[0].prod === b.dataset.prod, block = prodBlock(game, 0, b.dataset.prod);
     const half = b.dataset.prod === 'dev' && Math.floor(100 * game.teams[0].devT / (spawnInterval(game, 0) * CFG.types.dev.cost)); // yarım kalan dev
-    b.classList.toggle('block', !on && !!block && block !== 'dolu');
+    b.classList.toggle('block', !!block && block !== 'dolu'); b.classList.toggle('dolu', block === 'dolu'); // yazı yerine siliklik: basılamaz / yer yok
     b.classList.toggle('on', on); b.classList.toggle('full', on && pr.full);
     b.style.setProperty('--pg', on && !pr.full ? (1 - pr.left / pr.total).toFixed(3) : '0');
-    b.querySelector('small').textContent = !on ? (block && block !== 'dolu' ? WHY[block] : half ? `Dev %${half}` : unitName(b.dataset.prod)) : pr.full ? WHY[pr.block] : `${Math.ceil(pr.left)} sn`;
+    b.querySelector('small').textContent = on && !pr.full ? `${Math.ceil(pr.left)} sn` : half && !block ? `Dev %${half}` : unitName(b.dataset.prod);
   });
 };
 prodBtns.forEach(b => b.onclick = () => {

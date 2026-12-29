@@ -223,7 +223,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await freeze(); await wait(150);
   const cards = () => p.evaluate(() => [...document.querySelectorAll('[data-prod]')].map(b => ({ k: b.dataset.prod, on: b.classList.contains('on'), t: b.querySelector('small').textContent, pg: parseFloat(b.style.getPropertyValue('--pg') || '0') })));
   let cs = await cards();
-  ok(cs.find(c => c.on).t.match(/^(\d+ sn|Dolu)$/) && cs.filter(c => !c.on).every(c => (c.k === 'dev' ? ['Dev', '3 nokta', 'Sahada'].includes(c.t) : c.t === (c.k === 'okcu' ? 'Kemankeş' : 'Cebeli'))), 'seçili üretim kartı kalan süreyi gösteriyor, diğerleri adını');
+  ok(cs.find(c => c.on).t.match(/^(\d+ sn|Çeri)$/) && cs.filter(c => !c.on).every(c => (c.k === 'dev' ? c.t === 'Dev' : c.t === (c.k === 'okcu' ? 'Kemankeş' : 'Cebeli'))), 'seçili üretim kartı kalan süreyi gösteriyor, diğerleri adını');
   await p.evaluate(() => { const { game } = window.__game(); game.teams[0].spawnT = 0; game.units = game.units.filter(u => u.team !== 0 || game.units.indexOf(u) < 2); });
   await p.tap('[data-prod="okcu"]'); await wait(200);
   const c1 = (await cards()).find(c => c.k === 'okcu');
@@ -232,7 +232,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   ok(c1.on && c2.pg > c1.pg && c2.t !== c1.t, `üretim çemberi doluyor (${c1.pg} → ${c2.pg}) ve saniye azalıyor (${c1.t} → ${c2.t})`);
   await p.evaluate(() => { const { game } = window.__game(); for (let i = 0; i < 25; i++) game.units.push({ id: 5000 + i, team: 0, type: 'piyon', x: game.points.find(q => q.base && q.team === 0).x - 1 + (i % 5) * 0.5, y: game.points.find(q => q.base && q.team === 0).y + 2 + Math.floor(i / 5) * 0.5, hp: 1000, maxHp: 1000, tx: null, ty: null, mode: 'attack', hold: true, haste: 0, cd: 0, atk: 0, moving: false, fx: 0, fy: 0 }); }); await wait(150);
   const dolu = await p.evaluate(() => { const { game } = window.__game(); return { n: game.units.filter(u => u.team === 0).length, owned: game.points.filter(q => q.owner === 0).length, txt: [...document.querySelectorAll('[data-prod].on small')].map(e => e.textContent).join() }; });
-  ok((await wait(250), (await cards()).find(c => c.on).t === 'Dolu'), `kapasite dolunca kartta "Dolu" yazıyor (${JSON.stringify(dolu)})`);
+  ok((await wait(250), (await cards()).find(c => c.on).t === 'Kemankeş') && await p.evaluate(() => [...document.querySelectorAll('[data-prod]')].every(b => +getComputedStyle(b).opacity < 0.7)), `kapasite dolunca kartlarda adları duruyor ve silikleşiyorlar (${JSON.stringify(dolu)})`);
   await p.evaluate(() => { const { game } = window.__game(); game.units = game.units.filter(u => u.id < 5000); }); await p.tap('[data-prod="piyon"]');
   await p.evaluate(() => { const { game } = window.__game(); game.points.filter(q => !q.base).slice(0, 4).forEach(q => { q.owner = 0; }); game.teams[0].devT = 25; }); await wait(150);
   ok(/^Dev %\d+$/.test((await cards()).find(c => c.k === 'dev').t), 'yarım kalan devin ilerlemesi kartında yazıyor');
@@ -279,6 +279,10 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await p.tap('[data-group="piyon"]'); await wait(150);
   ok(await p.evaluate(() => { const { game, ui } = window.__game(); return ui.selected.size === 3 && game.units.filter(u => ui.selected.has(u.id)).every(u => u.type === 'piyon'); }), 'kılıçlı yuvarlağına dokununca yalnızca 3 kılıçlı seçili kalıyor');
   await p.evaluate(() => { const { game, ui } = window.__game(); ui.selected.clear(); game.units = game.units.filter(u => u.id < 98000); }); await wait(100);
+  // seçili askerin üstünde kırmızı üçgen
+  { const red = () => p.evaluate(() => { const { game, ui, cam } = window.__game(), m = game.units.find(u => u.team === 0), { x, y } = ui.project(m.x, m.y), r = window.devicePixelRatio || 1, h = 75 * cam.zoom, d = document.getElementById('c').getContext('2d').getImageData((x - 8) * r, (y - h - 20) * r, 16 * r, 22 * r).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 42 && d[i + 2] === 42) n++; return n; });
+    const off = await red(), q = await unitXY(0); await p.touchscreen.tap(q.x, q.y); await wait(450); const on = await red(); await p.tap('#selclear'); await wait(100);
+    ok(off === 0 && on > 25, `seçili askerin üstünde kırmızı üçgen çıkıyor (${off} -> ${on})`); }
   // çift dokunma artık emri iptal etmez
   { const w2 = await unitXY(0); await p.touchscreen.tap(w2.x, w2.y); await wait(450); }
   await p.touchscreen.tap(empty.x, empty.y); await wait(120); await p.touchscreen.tap(empty.x + 8, empty.y + 5); await wait(250);
