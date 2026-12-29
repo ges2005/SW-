@@ -53,3 +53,6 @@ export const VOICES = [
     us: ['De angriper borgen!', 'Forsvar hjemmet!'],
   },
 ];
+
+// Düşmanın sözsüz sesleri (tür: kayıt sayısı): ses/c-<tür>-<sıra>.mp3, scripts/cries.py üretir
+export const CRIES = { olum: 4, bagir: 4, dev: 3 };

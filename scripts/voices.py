@@ -23,7 +23,7 @@ out = ROOT / 'ses'
 out.mkdir(exist_ok=True)
 wanted = {f'{a}-{k}-{i}.mp3' for a, v in enumerate(lines) for k, t in v.items() for i in range(len(t))}
 for f in out.glob('*.mp3'):
-    if f.name not in wanted:
+    if f.name not in wanted and not f.name.startswith('c-'):  # c-: scripts/cries.py
         f.unlink()
 
 
@@ -55,5 +55,6 @@ def army(a):
 
 with ThreadPoolExecutor(4) as ex:
     files = [f for ids in ex.map(army, range(4)) for f in ids]
+files += sorted(f'ses/{f.name}' for f in out.glob('c-*.mp3'))
 (out / 'liste.json').write_text(json.dumps(files, indent=0) + '\n')  # hizmet çalışanı internetsiz oyun için bunları saklar
 print(len(files), 'kayıt')

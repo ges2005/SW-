@@ -271,8 +271,8 @@ console.log('asker değeri, dev, tecrübe ve ordu gücü testleri tamam');
 
 // Sesler: her ordunun her durum için sözü ve kaydı var, internetsiz listesi güncel
 {
-  const { VOICES } = await import('../src/voices.js'), { existsSync, readFileSync } = await import('node:fs'), root = new URL('../', import.meta.url);
-  const files = VOICES.flatMap((v, a) => Object.entries(v).flatMap(([k, l]) => l.map((_, i) => `ses/${a}-${k}-${i}.mp3`)));
+  const { VOICES, CRIES } = await import('../src/voices.js'), { existsSync, readFileSync } = await import('node:fs'), root = new URL('../', import.meta.url);
+  const files = VOICES.flatMap((v, a) => Object.entries(v).flatMap(([k, l]) => l.map((_, i) => `ses/${a}-${k}-${i}.mp3`))).concat(Object.entries(CRIES).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => `ses/c-${k}-${i}.mp3`)));
   for (const v of VOICES) assert.deepEqual(Object.keys(v), ['sec', 'git', 'saldir', 'cekil', 'olum', 'seviye', 'kidemli', 'guc', 'dev', 'zafer', 'devsec', 'devgit', 'devsaldir', 'devcekil', 'devolum', 'us']);
   for (const f of files) assert.ok(existsSync(new URL(f, root)), f + ' kaydı yok: scripts/voices.py çalıştır');
   assert.deepEqual(JSON.parse(readFileSync(new URL('ses/liste.json', root), 'utf8')).sort(), files.sort());
