@@ -1,12 +1,12 @@
-// Askerlerin sözleri: [ordu no][durum] = seçenekler. dev… anahtarları devin ağır ve kalın sesidir. Değiştirince scripts/voices.py ile kayıtlar yeniden üretilir.
+// Askerlerin sözleri: [ordu no][durum] = seçenekler. seviye üç sözlüyse yıldız sırasıyla, ötekiler rastgele çalınır. dev… anahtarları devin ağır ve kalın sesidir. Değiştirince scripts/voices.py ile kayıtlar yeniden üretilir.
 export const VOICES = [
   { // Yeniçeri: Türkçe
     sec: ['Emret reis!', 'Buyur ağam!', 'Bıyığım emrinde!', 'Pala hazır!'],
     git: ['Haydi bre!', 'Yürüyün yiğitler!', 'Baş üstüne!'],
     saldir: ['Hücum!', 'Vurun aslanlarım!', 'Şunun bıyığını yolun!'],
     cekil: ['Geri çekilin!', 'Çaya gidiyoruz!'],
-    olum: ['Bıyığıma iyi bakın!', 'Vay anam!', 'Ah, palam!'],
-    seviye: ['Bıyık bir karış daha uzadı!', 'Artık usta oldum!'],
+    olum: ['Bıyıklarım koptu!', 'Bıyıklarım uçtu!', 'Bıyıklarımı kestiler!'],
+    seviye: ['Bıyıklarım uzadı!', 'Bıyıkların fenasal!', 'Bıyık çıldırdııı!'], // sırayla 1., 2. ve 3. yıldız
     kidemli: ['Reisi kaybediyoruuuz!', 'Reis gidiyor, yetişin!'],
     guc: ['Vur davula!'], dev: ['Pehlivan geldi, hoş geldi!'], zafer: ['Zafer bizim! Bıyıklar şahit!'],
     devsec: ['Söyle, yiğidim.', 'Dağ gibi buradayım.'], devgit: ['Yol açın, geliyorum.', 'Ağır ağır gidiyorum.'],

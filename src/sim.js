@@ -43,12 +43,12 @@ function hurt(g, foe, dmg, src) {
   if (foe.kalkan > 0) dmg *= S.kalkan.takenMult;
   const dealt = Math.min(foe.hp, dmg);
   foe.hp -= dmg; foe.calm = 0;
-  if (foe.lvl === 3 && foe.hp > 0 && foe.hp < 0.3 * foe.maxHp && !foe.warned) { foe.warned = true; g.events.push({ type: 'vet', x: foe.x, y: foe.y, team: foe.team, id: foe.id }); }
+  if (foe.lvl >= 3 && foe.hp > 0 && foe.hp < 0.3 * foe.maxHp && !foe.warned) { foe.warned = true; g.events.push({ type: 'vet', x: foe.x, y: foe.y, team: foe.team, id: foe.id }); }
   if (!src) return;
   src.calm = 0;
   if (src.ofke > 0) src.hp = Math.min(src.maxHp, src.hp + dealt * S.ofke.leech);
   src.xp += dealt / foe.maxHp * CFG.types[foe.type].slots + (foe.hp <= 0 ? (foe.type === 'dev' ? 3 : 1) : 0);
-  while (src.lvl < 3 && src.xp >= LV.xp[src.lvl]) {
+  while (src.lvl < LV.xp.length && src.xp >= LV.xp[src.lvl]) {
     src.lvl++;
     const hp = src.base * LV.mult[src.lvl - 1];
     src.hp = Math.min(hp, src.hp + (hp - src.maxHp) + LV.heal * hp); src.maxHp = hp;

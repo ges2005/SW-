@@ -16,14 +16,14 @@ if (isMainThread) {
   const avg = f => (all.reduce((s, r) => s + f(r), 0) / N).toFixed(1);
   console.log(`${N} oyun (${diff}); biten ${all.filter(r => r.done).length}; ortalama süre ${avg(r => r.t)} sn`);
   CFG.armies.forEach((a, i) => console.log(a.ad.padEnd(9), 'kazanma', (all.filter(r => r.win === i).length / N * 100).toFixed(0).padStart(3) + '%', ' güç kullanımı', avg(r => r.cast[i])));
-  console.log('oyun başına: ölen', avg(r => r.dead), ' 2.seviye', avg(r => r.l2), ' 3.seviye', avg(r => r.l3), ' dev', avg(r => r.dev), ' ort. asker', avg(r => r.army));
+  console.log('oyun başına: ölen', avg(r => r.dead), ' 2.seviye', avg(r => r.l2), ' 3.seviye', avg(r => r.l3), ' 4.seviye', avg(r => r.l4), ' dev', avg(r => r.dev), ' ort. asker', avg(r => r.army));
 } else {
   tune(workerData.tune); const out = [];
   for (let k = workerData.w; k < workerData.maps * 4; k += workerData.n) {
     const rot = k % 4, armies = [0, 1, 2, 3].map(i => (i + rot) % 4), g = createGame({ seed: (k >> 2) * 13, armies });
     if ((k >> 2) % 2) g.teams.forEach((t, i) => { t.army = armies[3 - i]; }); // komşuluk sırası da değişsin
     g.teams.forEach(t => { t.skills = Object.fromEntries(['sifa', 'yagmur', CFG.armies[t.army].guc].map(x => [x, CFG.skillStartCd])); });
-    const ais = [0, 1, 2, 3].map(t => createAI(t, workerData.diff)), r = { dead: 0, l2: 0, l3: 0, dev: 0, army: 0, cast: [0, 0, 0, 0] };
+    const ais = [0, 1, 2, 3].map(t => createAI(t, workerData.diff)), r = { dead: 0, l2: 0, l3: 0, l4: 0, dev: 0, army: 0, cast: [0, 0, 0, 0] };
     let i = 0;
     for (; i < 20 * 1200 && g.teams.filter(t => t.alive).length > 1; i++) {
       ais.forEach(a => stepAI(g, a, 0.05)); step(g, 0.05); if (g.winner === -2) g.winner = -1;

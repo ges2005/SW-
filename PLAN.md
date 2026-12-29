@@ -155,7 +155,7 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 - **Köşe ≠ ordu:** `CFG.armies` ordunun renk, güç, dev ve adını tutar; `createGame({ armies })` köşelere dağıtır. Hızlı oyunda oyuncu ordusunu seçer (kalan ordular rakiplere), bölümlerde Yeniçeri'dir. Yeniçeri artık **kırmızı**: ak börk, dolama, burma bıyık.
 - **Değerli asker:** 2 askerle başlanır; yer 4 + nokta başına 1, **en çok 12**; üretim 15 sn'den nokta başına 1 sn kısalır (en az 8). Can 2,5 kat.
 - **Dev** (Dev Pehlivan, Demir Golyat, Kum Devi, Buz Devi): 2 yer, takımda bir tane, en az 3 nokta, üretimi 5 kat uzun, vuruşu çevreye sıçrar, en yavaş.
-- **Tecrübe:** verilen hasar + öldürme; 2. seviye ×1,2, 3. seviye ×1,4 can ve hasar. Üstünde yıldız, omuzluk ve pelerin. 3. seviye askerin canı %30 altına inince esprili uyarı ("Reisi kaybediyoruuuz!").
+- **Tecrübe:** verilen hasar + öldürme; 2. seviye ×1,2, 3. seviye ×1,4, 4. seviye (üçüncü yıldız) ×1,55 can ve hasar. Üstünde yıldız, omuzluk ve pelerin. 3. ve 4. seviye askerin canı %30 altına inince esprili uyarı ("Reisi kaybediyoruuuz!").
 - **Dinlenme:** kendi noktasında 4 sn çatışmasız duran yaralı saniyede %3 iyileşir. **Hedef seçme:** birlik seçiliyken düşmana dokun, hepsi ona odaklanır.
 - **Ordu güçleri** (Hız kaldırıldı): Mehter (+%30 hasar, 8 sn), Kutsal Kalkan (yarı hasar, 5 sn), Kum Fırtınası (düşman yavaşlar, menzili kısalır, 6 sn), Öfke (verilen hasarın yarısı can olur, 7 sn).
 - **Sesler:** `src/voices.js` sözleri, `scripts/voices.py` kayıtları (`ses/`), `src/voice.js` çalmayı yönetir. Modeller Piper: tr fahrettin ve fettah, no talesyntese (CC0), en norman (kamu malı). Lisansı belirsiz Arapça ve ticari kullanıma kapalı modeller bilerek kullanılmadı; Çöl, okunuşuyla yazılmış Arapçayı ikinci Türkçe sesle söyler.
