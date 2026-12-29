@@ -279,6 +279,21 @@ console.log('asker değeri, dev, tecrübe ve ordu gücü testleri tamam');
 }
 console.log('ses testleri tamam');
 
+// Asker modları: saldırı peşini bırakmaz, savunma karşılayıp yerine döner
+{
+  const { commandStance } = await import('../src/sim.js');
+  const mk = stance => { const g = createGame({ humans: [0] }); assert.ok(g.units.every(u => u.stance === (u.team === 0 ? 'sal' : ''))); g.units = []; g.teams.forEach(t => { t.spawnT = -1e9; }); g.points = g.points.filter(p => p.base); g.points.forEach(p => { p.cd = 1e9; });
+    const u = spawnUnit(g, 0, 'piyon', 12, 12), e = spawnUnit(g, 1, 'piyon', 16.5, 12); if (stance) commandStance(g, [u.id], stance); e.hold = true; e.cd = 1e9; return { g, u, e }; };
+  const run = (g, n, f) => { for (let i = 0; i < n * 20; i++) { if (f) f(i); step(g, 0.05); } };
+  { const { g, u, e } = mk(); run(g, 14, () => { if (e.x < 21.5) e.x += 0.07; e.cd = 9; }); assert.ok(u.x > 19, 'saldırı modu kaçanı uzağa kadar kovalar: ' + u.x); }
+  { const { g, u, e } = mk(); run(g, 1); e.x = u.x + 8; const x = u.x; run(g, 3, () => { e.cd = 9; }); assert.ok(Math.abs(u.x - x) < 0.3, 'görüşten çıkanı bırakır'); }
+  { const { g, u, e } = mk('sav'); let far = 0; run(g, 14, () => { if (e.x < 22) e.x += 0.07; e.cd = 9; far = Math.max(far, u.x - 12); }); assert.ok(far > 0.5 && far < 6 && Math.hypot(u.x - 12, u.y - 12) < 0.4, `savunma yaklaşanı karşılar, uzağa gitmez, döner: ${far} ${u.x}`); }
+  { const { g, u, e } = mk('sav'); e.hp = 15; run(g, 10); assert.ok(e.hp <= 0 && Math.hypot(u.x - 12, u.y - 12) < 0.4 && !u.moving, 'düşmanı öldürüp yerine döner'); }
+  { const { g, u, e } = mk('sav'); e.x = 22; commandMove(g, [u.id], 9, 12); run(g, 4); assert.equal(u.stance, 'sav'); e.x = 13; e.hp = 15; run(g, 8); assert.ok(e.hp <= 0 && Math.hypot(u.x - 9, u.y - 12) < 0.4, 'yeni emirden sonra nöbet yeri vardığı yerdir'); }
+  { const { g, e } = mk('sav'); const us = [0, 1, 2, 3, 4].map(k => spawnUnit(g, 0, 'piyon', 12 + (k % 2) * 0.6, 13 + k * 0.6)); commandStance(g, us.map(u => u.id), 'sav'); e.hp = 40; run(g, 15); assert.ok(e.hp <= 0 && g.units.filter(u => u.team === 0).every(u => !u.moving && Math.hypot(u.x - 12.2, u.y - 13.5) < 2.6), 'kalabalık nöbetçiler de yerleşir, itişip durmaz'); }
+}
+console.log('asker modu testleri tamam');
+
 // Çevrimiçi: durum paketi yalnızca görüleni taşır, misafir kendini 0 numara görür, hileli emirler reddedilir
 {
   const { encode, createRemote, apply } = await import('../src/netstate.js'), { applyOrder } = await import('../src/orders.js');
