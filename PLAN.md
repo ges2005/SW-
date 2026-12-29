@@ -41,6 +41,7 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 
 - **Aşama 3 — Komutlar (düğmeleri sonradan harekete çevrildi, aşağıdaki "Dokunmatik-öncelikli kontrol" maddesine bak):**
   - Kipler (önceden sağdaki buton, şimdi dokun=saldır / basılı tut=koş): **⚔️ Saldır** (varsayılan; yolda gördüğü düşmanı kovalar, sonra yoluna devam eder) ve **🏃 Yürü** (düşmanı yok sayıp koşar, geri çekilme için).
+  - **Asker modu (seçiliyken iki resimli düğme):** Saldırı (elde kılıç, varsayılan): boştayken türünün görüş yarıçapındaki düşmanı kovalar, görüşünden çıkınca bırakır. Savunma (kında kılıç): durduğu noktanın görüş yarıçapına giren düşmana gider, sonra yerine döner; başında küçük kın simgesi. Yolda her iki mod da eskisi gibi. Yapay zekanın askerlerinde mod yoktur (`stance: ''`).
   - **✋ Dur:** hedefi iptal eder, mevzi tutar (yalnızca menzildeki düşmana vurur, kovalamaz).
   - **Gruplar 1-3:** yalnızca klavye kısayoluyla (Ctrl+1-3 kaydet, 1-3 seç); düğmeler kaldırıldı.
   - **Çift dokunma:** bir birime iki kez dokununca ekrandaki aynı türden tüm birimler seçilir.

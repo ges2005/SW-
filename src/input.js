@@ -77,7 +77,7 @@ export function bindInput(canvas, cam, getGame, ui) {
     return true;
   };
   const undoOrder = () => { // son emri geri al
-    for (const b of lastOrder.before) { b.u.tx = b.tx; b.u.ty = b.ty; b.u.mode = b.mode; b.u.hold = b.hold; b.u.retreat = b.retreat; b.u.focus = b.focus; }
+    for (const b of lastOrder.before) { b.u.tx = b.tx; b.u.ty = b.ty; b.u.mode = b.mode; b.u.hold = b.hold; b.u.retreat = b.retreat; b.u.focus = b.focus; b.u.post = null; b.u.away = false; }
     orderRestore(lastOrder.before.map(b => [b.u.id, b.tx, b.ty, b.mode, b.hold, b.retreat, b.focus]));
     lastOrder = null; ui.selected.clear();
     ui.toast = { text: '↩ Emir geri alındı, seçim bırakıldı', t: performance.now() };

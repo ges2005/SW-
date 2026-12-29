@@ -196,6 +196,7 @@ export function render(ctx, cam, g, ui) {
     ctx.fillStyle = '#0006'; ctx.fillRect(s.x - hw, top, hw * 2, 4 * z);
     ctx.fillStyle = f > 0.4 ? '#5bd400' : '#e11'; ctx.fillRect(s.x - hw, top, hw * 2 * f, 4 * z);
     for (let k = 1; k < u.lvl; k++) star(ctx, s.x + (k - u.lvl / 2) * 10 * z, top - 6 * z, 5.2 * z); // seviye yıldızları
+    if (u.team === 0 && u.stance === 'sav') sheathBadge(ctx, s.x - hw - 7 * z, top + 1 * z, z);
     if (u.resting) { const k = (ui.time * 0.8 + u.id * 0.3) % 1; ctx.globalAlpha = 1 - k; ctx.fillStyle = '#35c759'; const y = s.y - (40 + k * 22) * z, x = s.x + 14 * z; ctx.fillRect(x - 4 * z, y - 1.3 * z, 8 * z, 2.6 * z); ctx.fillRect(x - 1.3 * z, y - 4 * z, 2.6 * z, 8 * z); ctx.globalAlpha = 1; }
     if (focus.has(u.id)) { ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = 2.5; for (const a of [0, 1, 2, 3]) { ctx.beginPath(); ctx.ellipse(s0.x, s0.y, 21 * z, 10.5 * z, 0, a * 1.571 + ui.time * 2, a * 1.571 + ui.time * 2 + 0.9); ctx.stroke(); } }
   }
@@ -247,4 +248,12 @@ export function render(ctx, cam, g, ui) {
   for (const u of g.units) { if (u.team !== 0 && !isVisible(V, u.x, u.y)) continue; const q = mp(u.x, u.y); ctx.fillStyle = u.team === 0 ? '#ff8a8a' : teamColor(u.team); ctx.fillRect(q.x - 1, q.y - 1, 2.5, 2.5); }
   const vc = fromWorld(cam.x, cam.y), q = mp(vc.i, vc.j);
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(q.x - 18, q.y - 10, 36, 20);
+}
+
+// Savunma modundaki askerin can çubuğu yanında küçük kınlı kılıç
+function sheathBadge(ctx, x, y, z) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(z, z); ctx.lineCap = 'round';
+  ctx.fillStyle = '#12325c'; ctx.strokeStyle = '#8fc6ff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.rotate(0.7); ctx.lineWidth = 2.8; ctx.strokeStyle = '#c98a4b'; ctx.beginPath(); ctx.moveTo(0, -0.5); ctx.lineTo(0, 4); ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffd24a'; ctx.beginPath(); ctx.moveTo(-2.4, -1.6); ctx.lineTo(2.4, -1.6); ctx.moveTo(0, -1.6); ctx.lineTo(0, -4.4); ctx.stroke(); ctx.restore();
 }

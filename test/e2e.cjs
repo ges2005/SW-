@@ -42,7 +42,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   ok(!(await p.isVisible('#menu')) && await p.isVisible('#tut'), 'bölüm başladı, öğretici bandı görünüyor');
   const u0 = await unitXY(0);
   await p.touchscreen.tap(u0.x, u0.y); await wait(1500);
-  ok((await p.textContent('#tut-n')) === '2/8', 'öğretici birime dokununca 2. adıma geçti');
+  ok((await p.textContent('#tut-n')) === '2/9', 'öğretici birime dokununca 2. adıma geçti');
 
   // Kazanma / kaybetme akışı
   await p.evaluate(() => { const { game } = window.__game(); game.teams.forEach(t => { if (t.id !== 0) t.alive = false; }); game.winner = 0; });
@@ -115,6 +115,11 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await p.touchscreen.tap(bxy2.x, bxy2.y); await wait(450);
   await p.tap('#stop'); await wait(150);
   ok(await p.evaluate(() => (() => { const { game, ui } = window.__game(); const sel = game.units.filter(u => ui.selected.has(u.id)); return sel.length > 0 && sel.every(u => u.tx === null && u.hold); })()), '✋ Dur hedefi iptal edip mevzi tutturuyor');
+  // asker modu: varsayılan saldırı; savunmaya geçince düğme yanar, seçim kalır
+  const mod = () => p.evaluate(() => { const { game, ui } = window.__game(), sel = game.units.filter(u => ui.selected.has(u.id)); return { n: sel.length, sav: sel.every(u => u.stance === 'sav'), sal: sel.every(u => u.stance === 'sal'), hold: sel.some(u => u.hold), on: [...document.querySelectorAll('[data-stance].on')].map(b => b.dataset.stance).join() }; });
+  await p.tap('[data-stance="sav"]'); await wait(200); { const m = await mod(); ok(m.n > 0 && m.sav && m.on === 'sav', 'Savunma düğmesi seçili askerleri savunma moduna alıyor, seçim kalıyor'); }
+  await p.tap('[data-stance="sal"]'); await wait(200); { const m = await mod(); ok(m.n > 0 && m.sal && !m.hold && m.on === 'sal', 'Saldırı düğmesi geri alıyor ve beklemeyi bitiriyor'); }
+  await p.tap('#stop'); await wait(100);
 
   // birimden sürükle = ok çizip gönder (tek hareketle seç + gönder)
   await freeze(); await wait(100);
@@ -303,7 +308,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   // nokta renkleri: tarafsız silik gri, ele geçirilince takımın rengi (çizilen piksellerden ölçülür)
   await freeze(); await wait(100);
   // sahneyi kur: üsse en yakın tarafsız ekonomi noktasını seç, birimleri ondan 3 kare uzağa (görüş içinde, ele geçirmeden uzak) koy
-  const pid = await p.evaluate(() => { const { game, cam } = window.__game(); const b0 = game.points.find(x => x.base && x.team === 0); const q = game.points.filter(x => !x.base && x.kind === 'eko' && x.owner === -1).sort((m, n) => Math.hypot(m.x - b0.x, m.y - b0.y) - Math.hypot(n.x - b0.x, n.y - b0.y))[0]; game.teams.forEach(t => { t.spawnT = -1e9; }); game.units.filter(u => u.team === 0).forEach((u, k) => { u.tx = u.ty = null; u.hold = true; u.x = Math.min(23, q.x + 3 + k * 0.4); u.y = q.y; }); q.prog = 0; q.capTeam = -1; cam.zoom = 0.7; cam.x = (q.x - q.y) * 32; cam.y = (q.x + q.y) * 16; return q.id; });
+  const pid = await p.evaluate(() => { const { game, cam } = window.__game(); const b0 = game.points.find(x => x.base && x.team === 0); const q = game.points.filter(x => !x.base && x.kind === 'eko' && x.owner === -1).sort((m, n) => Math.hypot(m.x - b0.x, m.y - b0.y) - Math.hypot(n.x - b0.x, n.y - b0.y))[0]; game.teams.forEach(t => { t.spawnT = -1e9; }); game.units.filter(u => u.team === 0).forEach((u, k) => { u.tx = u.ty = null; u.hold = true; u.x = q.x + (q.x > 12 ? -1 : 1) * (3 + k * 0.4); u.y = q.y; }); /* ölçülen pikselin önünde kimse durmasın */ game.units = game.units.filter(u => u.team === 0 || Math.hypot(u.x - q.x, u.y - q.y) > 5); q.prog = 0; q.capTeam = -1; cam.zoom = 0.7; cam.x = (q.x - q.y) * 32; cam.y = (q.x + q.y) * 16; return q.id; });
   await wait(150);
   const px = () => p.evaluate(id => { const { game, ui } = window.__game(); const pt = game.points[id]; const s = ui.project(pt.x, pt.y); const dpr = window.devicePixelRatio || 1; const d = document.getElementById('c').getContext('2d').getImageData(Math.round((s.x + 16) * dpr), Math.round(s.y * dpr), 1, 1).data; return { id, rgb: [d[0], d[1], d[2]], owner: pt.owner }; }, pid);
   const neutral = await px();

@@ -3,12 +3,12 @@ import { CFG } from './config.js';
 import { buildPoints } from './mapgen.js';
 
 const N = CFG.mapSize;
-// opts: { seed: 0 = klasik harita, seats: oyundaki takımlar, armies: köşe -> ordu no, startUnits: başlangıç birimi }
+// opts: { seed: 0 = klasik harita, seats: oyundaki takımlar, armies: köşe -> ordu no, startUnits: başlangıç birimi, humans: insan oyuncuların köşeleri }
 export function createGame(opts = {}) {
-  const { seed = 0, seats = [0, 1, 2, 3], armies = [0, 1, 2, 3], startUnits = CFG.economy.start } = opts;
+  const { seed = 0, seats = [0, 1, 2, 3], armies = [0, 1, 2, 3], startUnits = CFG.economy.start, humans = [] } = opts;
   const g = {
     t: 0, nextId: 1, units: [], points: buildPoints(seed, seats), seed, seats,
-    teams: armies.map((army, i) => ({ id: i, army, alive: seats.includes(i), spawnT: 0, prod: 'piyon', lastProd: 'piyon', onDev: false, devT: 0, skills: Object.fromEntries(['sifa', 'yagmur', CFG.armies[army].guc].map(k => [k, CFG.skillStartCd])) })),
+    teams: armies.map((army, i) => ({ id: i, army, human: humans.includes(i), alive: seats.includes(i), spawnT: 0, prod: 'piyon', lastProd: 'piyon', onDev: false, devT: 0, skills: Object.fromEntries(['sifa', 'yagmur', CFG.armies[army].guc].map(k => [k, CFG.skillStartCd])) })),
     winner: -1, zones: [], events: [], // çizim/ses katmanının tükettiği olaylar
   };
   for (const t of seats) for (let k = 0; k < startUnits; k++) spawn(g, t, k, 'piyon');
@@ -60,7 +60,7 @@ function basePoint(g, t) { return g.points.find(p => p.base && p.team === t); }
 
 export function spawnUnit(g, t, type, x, y) {
   const hp = CFG.types[type].hp * buff(g, t);
-  const u = { id: g.nextId++, team: t, type, x, y, hp, maxHp: hp, tx: null, ty: null, mode: 'attack', hold: false, retreat: false, focus: 0, lvl: 1, xp: 0, base: hp, calm: 0, warned: false, mehter: 0, kalkan: 0, kum: 0, ofke: 0, cd: 0, atk: 0, moving: false, fx: 0, fy: 0 };
+  const u = { id: g.nextId++, team: t, type, x, y, hp, maxHp: hp, tx: null, ty: null, mode: 'attack', hold: false, stance: g.teams[t].human ? 'sal' : '', post: null, away: false, retreat: false, focus: 0, lvl: 1, xp: 0, base: hp, calm: 0, warned: false, mehter: 0, kalkan: 0, kum: 0, ofke: 0, cd: 0, atk: 0, moving: false, fx: 0, fy: 0 };
   g.units.push(u);
   return u;
 }
@@ -72,6 +72,16 @@ function spawn(g, t, k = 0, type = g.teams[t].prod) {
   g.events.push({ type: 'spawn', x: b.x, y: b.y, team: t, unit: type });
 }
 
+// Asker modu (yalnızca insan oyuncuların askerlerinde; yapay zekanınki '' kalır, kararı kendisi verir):
+//   'sal' saldırı: dururken görüşüne giren düşmanın peşine düşer, görüşünden çıkana dek bırakmaz
+//   'sav' savunma: durduğu yeri (post) bekler; oranın görüş alanına giren düşmana gider, iş bitince geri döner
+export function commandStance(g, ids, stance) {
+  if (stance !== 'sal' && stance !== 'sav') return false;
+  for (const u of g.units) if (ids.includes(u.id)) { u.stance = stance; u.post = null; u.away = false; if (!u.retreat) u.hold = false; }
+  return true;
+}
+const guardRadius = u => Math.max(CFG.sight, CFG.types[u.type].vision);
+
 // Komut kipleri:
 //   'attack' (varsayılan): yolda gördüğü düşmana saldırır, bitince yoluna devam eder
 //   'move': düşmanı yok sayıp gider; varınca mevzi tutar (menzildekine vurur, kovalayıp geri dönmez)
@@ -79,7 +89,7 @@ export function commandMove(g, ids, x, y, mode = 'attack') {
   const set = new Set(ids);
   const us = g.units.filter(u => set.has(u.id));
   us.forEach((u, i) => { // hedef çevresinde dağıt
-    u.mode = mode; u.hold = false; u.retreat = false; u.focus = 0; u.form = 0;
+    u.mode = mode; u.hold = false; u.retreat = false; u.focus = 0; u.form = 0; u.post = null; u.away = false;
     const a = i * 2.4, r = Math.sqrt(i) * 0.45;
     u.tx = Math.min(N - .5, Math.max(.5, x + Math.cos(a) * r));
     u.ty = Math.min(N - .5, Math.max(.5, y + Math.sin(a) * r));
@@ -126,7 +136,9 @@ function lineUp(g, us, x, y) {
 export function commandAttack(g, ids, targetId) {
   const foe = g.units.find(v => v.id === targetId);
   if (!foe) return false;
+  const posts = new Map(g.units.filter(u => u.stance === 'sav' && u.post && u.tx === null && ids.includes(u.id) && Math.hypot(u.x - foe.x, u.y - foe.y) < 9).map(u => [u, u.post]));
   commandMove(g, ids, foe.x, foe.y, 'attack');
+  for (const [u, post] of posts) { u.tx = u.ty = null; u.post = post; u.away = true; } // nöbetçi hedefini vurup yerine döner
   for (const u of g.units) if (ids.includes(u.id) && u.team !== foe.team) u.focus = targetId;
   return true;
 }
@@ -232,17 +244,20 @@ export function step(g, dt) {
     u.cd = Math.max(0, u.cd - dt * (slowed ? S.kum.atkMult : 1)); u.calm += dt;
     u.atk = Math.max(0, u.atk - dt);
     u.moving = false;
+    const idle = u.stance && u.tx === null, reach = idle ? guardRadius(u) : CFG.sight; // boşta duran askerin modu geçerlidir
+    const guard = idle && u.stance === 'sav'; if (guard && !u.post) u.post = { x: u.x, y: u.y };
     let foe = null, fd = Infinity;
     for (const v of g.units) {
       if (v.team === u.team || v.hp <= 0) continue;
       const d = Math.hypot(v.x - u.x, v.y - u.y);
       if (v.id === u.focus && d < 9) { fd = d; foe = v; break; } // seçilmiş hedef
+      if (guard && d > CFG.types[u.type].range && Math.hypot(v.x - u.post.x, v.y - u.post.y) > reach) continue; // nöbet yerinden uzaktakini kovalamaz
       if (d < fd) { fd = d; foe = v; }
     }
     if (u.focus && (!foe || foe.id !== u.focus)) u.focus = 0;
     const U = CFG.types[u.type], range = slowed && U.range > 2 ? U.range * S.kum.rangeMult : U.range;
     const marching = u.tx !== null && u.mode === 'move'; // koşarken savaşmaz
-    u.busy = !marching && !!foe && (fd <= range || fd <= CFG.sight);
+    u.busy = !marching && !!foe && (fd <= range || fd <= reach);
     if (!marching && foe && fd <= range) {
       u.fx = (foe.x - u.x) / (fd || 1); u.fy = (foe.y - u.y) / (fd || 1);
       if (u.cd === 0) {
@@ -254,11 +269,17 @@ export function step(g, dt) {
       continue; // dövüşürken yerinde durur
     }
     let gx = null, gy = null, chase = false;
-    if (!marching && foe && (fd <= CFG.sight || u.focus) && !(u.hold && u.tx === null)) { gx = foe.x; gy = foe.y; chase = true; } // yakındaki düşmanı kovala
+    if (!marching && foe && (fd <= reach || guard || u.focus) && !(u.hold && u.tx === null && !guard)) { gx = foe.x; gy = foe.y; chase = true; if (guard) u.away = true; } // yakındaki düşmanı kovala
     else if (u.tx !== null) { gx = u.tx; gy = u.ty; }
+    else if (guard) {
+      const d = Math.hypot(u.post.x - u.x, u.post.y - u.y);
+      // yerine vardı ya da yerinde başka bir arkadaşı duruyor: nöbet yeri artık burası
+      if (!u.away || d < 0.25 || (d < 1 && g.units.some(v => v !== u && v.team === u.team && !v.moving && Math.hypot(v.x - u.post.x, v.y - u.post.y) < 0.55))) { u.away = false; u.post = { x: u.x, y: u.y }; }
+      else { gx = u.post.x; gy = u.post.y; chase = true; }
+    }
     if (gx !== null) {
       const dx = gx - u.x, dy = gy - u.y, d = Math.hypot(dx, dy);
-      if (d < 0.1) { if (!chase) { u.tx = u.ty = null; if (u.mode === 'move') u.hold = true; u.mode = 'attack'; u.retreat = false; u.form = 0; } }
+      if (d < 0.1) { if (!chase) { u.tx = u.ty = null; if (u.mode === 'move' && (!u.stance || u.retreat)) u.hold = true; u.mode = 'attack'; u.retreat = false; u.form = 0; } }
       else {
         const pace = !chase && u.form && u.mode === 'attack' && left.has(u.form) ? Math.min(1, Math.max(0.05, 1 - (left.get(u.form) - d) * 1.6)) : 1;
         const s = Math.min(d, U.speed * (slowed ? S.kum.speedMult : 1) * (u.retreat ? CFG.retreatSpeed : 1) * pace * dt); u.x += dx / d * s; u.y += dy / d * s; u.moving = true; u.fx = dx / d; u.fy = dy / d; }

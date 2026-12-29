@@ -6,7 +6,7 @@ import { drawSoldier } from './soldiers.js';
 import { say, loadVoices, loadCries, playVoiceEvent } from './voice.js';
 import { bindInput } from './input.js';
 import { createFx } from './fx.js';
-import { orderStop, orderSkill, orderProd, setOrderSink } from './orders.js';
+import { orderStop, orderStance, orderSkill, orderProd, setOrderSink } from './orders.js';
 import { createVision, updateVision, isVisible, isSeen } from './vision.js';
 import { seeAll } from './netstate.js';
 import { hostRoom, joinRoom } from './online.js';
@@ -116,6 +116,13 @@ const showSkills = () => skillBtns.forEach(b => {
 // Seçim varken: ✋ Dur ve ↩ Çekil çubuğu; yeteneklerin üstünde kimlerin seçili olduğunu gösteren yuvarlak (dokununca seçim bırakılır)
 const selBar = document.getElementById('sel'), selClear = document.getElementById('selclear');
 document.getElementById('stop').onclick = () => { orderStop(game, [...ui.selected]); clickSound(); };
+// Asker modu: seçililerin hepsi aynı moddaysa o düğme yanar. Seçim bırakılmaz, ardından emir verilebilir.
+const stanceBtns = [...document.querySelectorAll('[data-stance]')];
+stanceBtns.forEach(b => b.onclick = () => {
+  orderStance(game, [...ui.selected], b.dataset.stance); ui.usedStance = true; clickSound();
+  toast(b.dataset.stance === 'sal' ? 'Saldırı: gördüğünün peşine düşer' : 'Savunma: yerini korur, geri döner');
+});
+const showStance = () => { const us = game.units.filter(u => ui.selected.has(u.id)); for (const b of stanceBtns) { const on = us.length > 0 && us.every(u => (u.stance || 'sal') === b.dataset.stance); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } };
 selClear.onclick = () => { ui.selected.clear(); clickSound(); };
 let selKey = '';
 const groupBtns = [...document.querySelectorAll('[data-group]')];
@@ -225,7 +232,7 @@ $('play').onclick = () => {
 function startGame(cfg) {
   current = cfg;
   const mine = cfg.army || 0, armies = [0, 1, 2, 3]; armies[mine] = 0; armies[0] = mine; // seçilen ordu oyuncunun köşesine geçer
-  enter(createGame({ seed: cfg.seed, seats: [0, ...cfg.enemies], armies }));
+  enter(createGame({ seed: cfg.seed, seats: [0, ...cfg.enemies], armies, humans: [0] }));
   ais = cfg.enemies.map(t => createAI(t, cfg.diff, cfg.aiDelay || 0));
   tut = cfg.tutorial ? createTutorial(game, cam, ui) : null;
 }
@@ -288,7 +295,7 @@ function frame(now) {
   if (online && started) drawNames();
   const t = 0; showProd(); showSkills();
   const tt = document.getElementById('toast'); tt.hidden = !(ui.toast && performance.now() - ui.toast.t < 1400); if (!tt.hidden) tt.textContent = ui.toast.text;
-  selBar.hidden = ui.selected.size === 0; showSelected(); checkAlarm(now);
+  selBar.hidden = ui.selected.size === 0; showSelected(); showStance(); checkAlarm(now);
   for (const pg of ui.pings.splice(0)) fx.add({ type: 'ping', ...pg });
   hud.textContent = `Nokta ${ownedCount(game, t)} · Asker ${unitCount(game, t)}/${capacity(game, t)} · Üretim ${(spawnInterval(game, t) * CFG.types[game.teams[0].prod].cost).toFixed(1)}sn · Güç x${buff(game, t).toFixed(2)}`;
   const sd = $('seed'); sd.hidden = !(started && current && current.seed); if (!sd.hidden) sd.textContent = 'Harita #' + current.seed;

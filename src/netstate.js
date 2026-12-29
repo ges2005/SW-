@@ -19,7 +19,7 @@ export function encode(g, seat, vision, events) {
     u: g.units.filter(u => u.team === seat || see(u.x, u.y)).map(u => {
       const own = u.team === seat;
       return [u.id, u.team, TYPES.indexOf(u.type), r2(u.x), r2(u.y), Math.ceil(u.hp), Math.round(u.maxHp), u.lvl, r2(u.cd), r2(u.fx), r2(u.fy),
-        (u.moving ? 1 : 0) | (u.hold ? 2 : 0) | (u.retreat ? 4 : 0) | (u.resting ? 8 : 0) | (u.mode === 'move' ? 16 : 0),
+        (u.moving ? 1 : 0) | (u.hold ? 2 : 0) | (u.retreat ? 4 : 0) | (u.resting ? 8 : 0) | (u.mode === 'move' ? 16 : 0) | (own && u.stance === 'sav' ? 32 : 0),
         BUFFS.map(k => r2(u[k])), own && u.tx !== null ? [r2(u.tx), r2(u.ty)] : 0, own ? u.focus : 0];
     }),
     e: events.filter(e => e.team === seat || (e.type !== 'vet' && see(e.x, e.y))).map(e => ({ ...e, x: r2(e.x), y: r2(e.y) })),
@@ -43,7 +43,7 @@ export function apply(g, s, me) {
   g.units = s.u.map(([id, team, type, x, y, hp, maxHp, lvl, cd, fx, fy, f, buffs, to, focus]) => {
     const u = old.get(id) || { id, x, y, atk: 0 }; // nesne korunur: seçim, yüz yönü ve yumuşatma sürsün
     if (Math.hypot(u.x - x, u.y - y) > 3) { u.x = x; u.y = y; }
-    Object.assign(u, { team: toLocal(team, me), type: TYPES[type], nx: x, ny: y, hp, maxHp, lvl, cd, fx, fy, moving: !!(f & 1), hold: !!(f & 2), retreat: !!(f & 4), resting: !!(f & 8), mode: f & 16 ? 'move' : 'attack', tx: to ? to[0] : null, ty: to ? to[1] : null, focus });
+    Object.assign(u, { team: toLocal(team, me), type: TYPES[type], nx: x, ny: y, hp, maxHp, lvl, cd, fx, fy, moving: !!(f & 1), hold: !!(f & 2), retreat: !!(f & 4), resting: !!(f & 8), mode: f & 16 ? 'move' : 'attack', stance: f & 32 ? 'sav' : 'sal', tx: to ? to[0] : null, ty: to ? to[1] : null, focus });
     BUFFS.forEach((k, i) => { u[k] = buffs[i]; });
     return u;
   });

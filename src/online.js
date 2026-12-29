@@ -65,7 +65,7 @@ export async function hostRoom({ name, army, ai = true, diff = 'normal' }, cb) {
       guests.forEach((g, i) => { armies[order[i]] = g.army; names[order[i]] = g.name; });
       const left = [0, 1, 2, 3].filter(a => !armies.includes(a)); armies.forEach((a, i) => { if (a < 0) armies[i] = left.shift(); });
       start = { seed: 1 + Math.floor(Math.random() * 999999), seats: [0, ...spots], armies, names };
-      o.game = createGame(start); o.game.multi = true; o.names = names; o.playing = true; match++;
+      o.game = createGame({ ...start, humans: [0, ...seatOf.values()] }); o.game.multi = true; o.names = names; o.playing = true; match++;
       ais = spots.map(s => ({ seat: s, ai: createAI(s, o.diff) }));
       vis = Object.fromEntries(spots.map(s => [s, createVision()])); evs = Object.fromEntries(spots.map(s => [s, []])); acc = {};
       for (const g of guests) { updateVision(vis[seatOf.get(g.id)], o.game, seatOf.get(g.id)); room.send(g.id, begin(g)); }

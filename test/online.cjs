@@ -66,6 +66,11 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   const hz = await Promise.all([gap(guests[0]), gap(guests[2])]); console.log(`  · güncelleme: doğrudan ${hz[0].toFixed(1)}/sn, aktarma ${hz[1].toFixed(1)}/sn`); ok(hz.every(h => h > 2.5), 'durum düzenli geliyor');
   if (process.env.SS) await guests[0].screenshot({ path: process.env.SS + '/misafir.png' });
 
+  // asker modu: misafirin seçimi kurucuya ulaşır, misafirin ekranında da kalır
+  const mid = await guests[2].evaluate(() => { const { game, ui } = window.__game(), u = game.units.find(v => v.team === 0); ui.selected.clear(); ui.selected.add(u.id); return u.id; }); await guests[2].waitForTimeout(150);
+  await guests[2].tap('[data-stance="sav"]'); await until(host, id => window.__game().game.units.find(u => u.id === id)?.stance === 'sav', 'savunma modu kurucuya ulaştı', mid, 4000);
+  await guests[2].waitForTimeout(700); ok(await guests[2].evaluate(id => { const { game, ui } = window.__game(); ui.selected.clear(); return game.units.find(u => u.id === id)?.stance === 'sav'; }, mid), 'savunma modu misafirin ekranında kalıyor');
+
   // geçersiz/hileli emir: başkasının askerine komut verilemez
   const foe = await host.evaluate(() => window.__game().game.units.find(u => u.team === 0).id);
   await guests[0].evaluate(id => window.__game().online.order(['git', [id], 20, 20, 'attack']), foe); await host.waitForTimeout(500);
