@@ -18,9 +18,9 @@ async function buffer(ac, id) {
 
 let busyUntil = 0, prevLine = '';
 // Aynı anda tek ses: oyuncunun emir/uyarı sesleri (urgent) öncekini beklemez, düşman sesleri daha kısıktır
-// rate < 1: devlerin kalın ve ağır sesi
-export const DEV_RATE = 0.72;
-export async function say(army, key, urgent = false, vol = 0.9, rate = 1) {
+// giant: aynı durumun dev sözü (dev… anahtarları) çalınır
+export async function say(army, key, urgent = false, vol = 0.9, giant = false) {
+  if (giant && VOICES[army]['dev' + key]) key = 'dev' + key;
   const ac = audioContext(), lines = VOICES[army][key], now = performance.now();
   if (!ac || !lines || (!urgent && now < busyUntil)) return;
   busyUntil = now + 900;
@@ -28,16 +28,16 @@ export async function say(army, key, urgent = false, vol = 0.9, rate = 1) {
   prevLine = `${army}-${key}-${i}`;
   loadVoices([army]);
   const d = await buffer(ac, prevLine); if (!d) return;
-  busyUntil = performance.now() + d.duration * 1000 / rate + (urgent ? 0 : 500);
-  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(ac.destination); s.start();
+  busyUntil = performance.now() + d.duration * 1000 + (urgent ? 0 : 500);
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; g.gain.value = vol; s.connect(g).connect(ac.destination); s.start();
 }
 
 export function playVoiceEvent(e, game) {
   if (e.team === undefined || !game.teams[e.team]) return;
   const a = game.teams[e.team].army, mine = e.team === 0, vol = mine ? 0.9 : 0.45;
   if (e.type === 'vet' && mine) say(a, 'kidemli', true);
-  else if (e.type === 'death' && (mine || Math.random() < 0.4)) say(a, 'olum', false, vol, e.unit === 'dev' ? DEV_RATE : 1);
+  else if (e.type === 'death' && (mine || Math.random() < 0.4)) say(a, 'olum', false, vol, e.unit === 'dev');
   else if (e.type === 'level' && mine) say(a, 'seviye');
-  else if (e.type === 'spawn' && e.unit === 'dev') say(a, 'dev', mine, vol, DEV_RATE);
+  else if (e.type === 'spawn' && e.unit === 'dev') say(a, 'dev', mine, vol);
   else if (e.type === 'skill' && !['sifa', 'yagmur'].includes(e.skill)) say(a, 'guc', mine, vol);
 }

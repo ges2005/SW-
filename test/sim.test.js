@@ -270,7 +270,7 @@ console.log('asker değeri, dev, tecrübe ve ordu gücü testleri tamam');
 {
   const { VOICES } = await import('../src/voices.js'), { existsSync, readFileSync } = await import('node:fs'), root = new URL('../', import.meta.url);
   const files = VOICES.flatMap((v, a) => Object.entries(v).flatMap(([k, l]) => l.map((_, i) => `ses/${a}-${k}-${i}.mp3`)));
-  for (const v of VOICES) assert.deepEqual(Object.keys(v), ['sec', 'git', 'saldir', 'cekil', 'olum', 'seviye', 'kidemli', 'guc', 'dev', 'zafer', 'us']);
+  for (const v of VOICES) assert.deepEqual(Object.keys(v), ['sec', 'git', 'saldir', 'cekil', 'olum', 'seviye', 'kidemli', 'guc', 'dev', 'zafer', 'devsec', 'devgit', 'devsaldir', 'devcekil', 'devolum', 'us']);
   for (const f of files) assert.ok(existsSync(new URL(f, root)), f + ' kaydı yok: scripts/voices.py çalıştır');
   assert.deepEqual(JSON.parse(readFileSync(new URL('ses/liste.json', root), 'utf8')).sort(), files.sort());
 }
@@ -320,3 +320,17 @@ console.log('çevrimiçi durum ve emir testleri tamam');
   c.units = []; run2(c, 3); assert.ok(p.prog < k && p.prog > 0, 'boş kalınca yavaşça söner');
 }
 console.log('Emir ve ele geçirme testleri geçti');
+
+// Sıra düzeni: önde kalkanlı, sonra dev, kılıçlı, en arkada okçu; yolda da vardıklarında da; kenarda harita dışına taşmaz
+{
+  const { orderMove } = await import('../src/orders.js');
+  const f = createGame({}); f.points = f.points.filter(p => p.base); f.teams.forEach(t => { t.spawnT = -1e9; }); f.units = [];
+  const types = ['okcu', 'zirh', 'piyon', 'dev', 'okcu', 'piyon', 'zirh', 'piyon']; const us = types.map((t, i) => spawnUnit(f, 0, t, 5 + (i % 3) * 0.7, 10 + Math.floor(i / 3) * 0.7));
+  const order = () => { const m = k => { const l = us.filter(u => u.type === k); return l.reduce((s, u) => s + u.x, 0) / l.length; }; return m('zirh') > m('dev') + 0.4 && m('dev') > m('piyon') + 0.4 && m('piyon') > m('okcu') + 0.4; };
+  orderMove(f, us.map(u => u.id), 17, 10.7, 'attack');
+  for (let i = 0; i < 20 * 6; i++) step(f, 0.05); assert.ok(order() && us.some(u => u.tx !== null), 'yürürken sıradalar');
+  for (let i = 0; i < 20 * 14; i++) step(f, 0.05); assert.ok(order() && us.every(u => u.tx === null), 'varınca sıradalar');
+  assert.ok(us.every(u => Math.hypot(u.x - 17, u.y - 10.7) < 2.6), 'hedefin çevresinde dururlar');
+  orderMove(f, us.map(u => u.id), 23.9, 23.9, 'attack'); assert.ok(us.every(u => u.tx <= 23.5 && u.ty <= 23.5)); assert.ok(new Set(us.map(u => u.tx.toFixed(1) + u.ty.toFixed(1))).size === 8, 'kenarda üst üste binmezler');
+}
+console.log('Sıra düzeni testleri geçti');
