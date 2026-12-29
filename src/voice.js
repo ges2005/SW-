@@ -19,12 +19,12 @@ async function buffer(ac, id) {
 let busyUntil = 0, prevLine = '';
 // Aynı anda tek ses: oyuncunun emir/uyarı sesleri (urgent) öncekini beklemez, düşman sesleri daha kısıktır
 // giant: aynı durumun dev sözü (dev… anahtarları) çalınır
-export async function say(army, key, urgent = false, vol = 0.9, giant = false) {
+export async function say(army, key, urgent = false, vol = 0.9, giant = false, pick = -1) {
   if (giant && VOICES[army]['dev' + key]) key = 'dev' + key;
   const ac = audioContext(), lines = VOICES[army][key], now = performance.now();
   if (!ac || !lines || (!urgent && now < busyUntil)) return;
   busyUntil = now + 900;
-  let i = Math.floor(Math.random() * lines.length); if (lines.length > 1 && `${army}-${key}-${i}` === prevLine) i = (i + 1) % lines.length;
+  let i = pick >= 0 ? pick : Math.floor(Math.random() * lines.length); if (pick < 0 && lines.length > 1 && `${army}-${key}-${i}` === prevLine) i = (i + 1) % lines.length;
   prevLine = `${army}-${key}-${i}`;
   loadVoices([army]);
   const d = await buffer(ac, prevLine); if (!d) return;
@@ -37,7 +37,7 @@ export function playVoiceEvent(e, game) {
   const a = game.teams[e.team].army, mine = e.team === 0, vol = mine ? 0.9 : 0.45;
   if (e.type === 'vet' && mine) say(a, 'kidemli', true);
   else if (e.type === 'death' && (mine || Math.random() < 0.4)) say(a, 'olum', false, vol, e.unit === 'dev');
-  else if (e.type === 'level' && mine) say(a, 'seviye');
+  else if (e.type === 'level' && mine) say(a, 'seviye', true, vol, false, VOICES[a].seviye.length === 3 ? e.lvl - 2 : -1); // yıldızın kendi sözü
   else if (e.type === 'spawn' && e.unit === 'dev') say(a, 'dev', mine, vol);
   else if (e.type === 'skill' && !['sifa', 'yagmur'].includes(e.skill)) say(a, 'guc', mine, vol);
 }

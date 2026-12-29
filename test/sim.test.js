@@ -240,11 +240,11 @@ console.log('geri çekilme ve üretim ilerlemesi testleri tamam');
   // sıçrama hasarı
   const sp = arena(), dv = spawnUnit(sp, 0, 'dev', 12, 12), v1 = spawnUnit(sp, 1, 'zirh', 13, 12), v2 = spawnUnit(sp, 1, 'zirh', 13, 12.7); void dv;
   step(sp, 0.05); assert.ok(v1.hp < v1.maxHp && v2.hp < v2.maxHp && v2.hp > v1.hp, 'dev vuruşu çevreye de sıçrar');
-  // tecrübe: öldürünce seviye atlar, güçlenir, en fazla 3
+  // tecrübe: öldürünce seviye atlar, güçlenir, en fazla 4 (üç yıldız)
   const x = arena(), hero = spawnUnit(x, 0, 'piyon', 12, 12);
   for (let k = 0; k < 8; k++) { hero.hp = hero.maxHp; const e = spawnUnit(x, 1, 'okcu', hero.x + 1, hero.y); run(x, 14); assert.ok(e.hp <= 0); }
-  assert.equal(hero.lvl, 3, 'savaşan asker 3. seviyeye ulaşır'); assert.ok(hero.maxHp > 1.39 * hero.base, 'seviye canı artırır');
-  assert.equal(x.events.filter(e => e.type === 'level').length, 2);
+  assert.equal(hero.lvl, 4, 'savaşan asker üç yıldıza ulaşır'); assert.ok(hero.maxHp > 1.54 * hero.base, 'seviye canı artırır');
+  assert.deepEqual(x.events.filter(e => e.type === 'level').map(e => e.lvl), [2, 3, 4]); assert.equal((await import('../src/voices.js')).VOICES[0].seviye.length, 3, 'her yıldızın kendi sözü var');
   hero.hp = 0.31 * hero.maxHp; const killer = spawnUnit(x, 1, 'zirh', hero.x + 1, hero.y); run(x, 3); void killer;
   assert.equal(x.events.filter(e => e.type === 'vet').length, 1, 'kıdemli uyarısı bir kez gelir');
   // dinlenme: kendi noktasında iyileşir, uzakta iyileşmez

@@ -1,7 +1,7 @@
 import { CFG } from './config.js';
 
 // Asker çizimi: 0 Yeniçeri, 1 Haçlı, 2 Sahrani, 3 Viking. Her ordunun üç türü ve devi ayrı kıyafet ve silah taşır.
-// Seviye 2 gümüş, seviye 3 altın omuzluk ve pelerin takar.
+// Seviye 2 gümüş, seviye 3 ve üstü altın omuzluk ve pelerin takar.
 // Hepsi vektör: yerel koordinatta sağa bakan küçük bir iskelet (ayak hizası y=0, yukarısı eksi), sola dönünce aynalanır.
 // Yalnızca görüntü; menzil, hasar gibi değerler config.js'te ve bütün ordularda aynıdır.
 const SCALE = 1.15, INK = '#1c1522', STEEL = '#cfd8e2', STEEL2 = '#93a0b0', GOLD = '#f0bd4e', WOOD = '#8a5a2b';
@@ -57,7 +57,7 @@ export function drawSoldier(ctx, o) {
 
   ctx.translate(0, -bob); if (o.moving) ctx.rotate(5 * D);
 
-  const cape = K.cape || (o.lvl === 3 ? A.dark : null);
+  const cape = K.cape || (o.lvl >= 3 ? A.dark : null);
   if (cape) shape(`M-4 -29 Q-11 -20 ${-11 - wave * 1.5} ${-5 + wave * 0.4} L-2 -6 L3 -28 Z`, cape);
   if (o.type === 'okcu' && K.arm !== 'firlatma') { shape('M-9 -30 l4 -2 l4 13 l-4 1.5 z', WOOD); line('M-8 -31 l-1.5 -4 M-6 -32 l-.8 -4', '#fff', 1.3); }
 
@@ -78,7 +78,7 @@ export function drawSoldier(ctx, o) {
   if (!o.back) { ctx.fillStyle = INK; ctx.fillRect(1.6, -37.6, 1.5, 2.1); ctx.fillRect(4.6, -37.6, 1.4, 2.1); face(); }
   else if (o.army === 3) shape('M-5.6 -38 Q-7 -29 0 -28 Q7 -29 6.6 -38 Z', '#d9822b');
   headgear();
-  if (o.lvl > 1) for (const x of [-6, 5.6]) { shape(`M${x - 3.4} -25.5 Q${x} -31.5 ${x + 3.4} -25.5 Z`, o.lvl === 3 ? GOLD : '#e8eef5'); }
+  if (o.lvl > 1) for (const x of [-6, 5.6]) { shape(`M${x - 3.4} -25.5 Q${x} -31.5 ${x + 3.4} -25.5 Z`, o.lvl >= 3 ? GOLD : '#e8eef5'); }
 
   weapon();
   if (K.shield) shield(); // kalkan silahın ve kolun önünde
@@ -124,7 +124,7 @@ export function drawSoldier(ctx, o) {
       shape(`M-7 -38 Q-10 -50 1 -50 Q10 -50 9 -38 Z`, '#dff3fb'); disc(1.4, -38.4, 6.8, o.back ? '#dff3fb' : skin); eyes(INK, 1.8);
       if (!o.back) { line('M.4 -42.8 L3.2 -42 M5.4 -42 L8 -42.8', '#dff3fb', 1.8); shape('M-5.4 -37.6 Q-6 -24 3 -21 Q10.6 -25 8.6 -37.6 Q6 -34.6 4 -35.4 Q-1 -36 -5.4 -37.6 Z', '#dff3fb', 0.9); line('M2 -32.2 Q4 -31 6 -32.2 M0 -28 L1 -24.6 M5 -28 L4.4 -25', '#7fb0c4', 1.2); } // buz devi: ak sakal
     }
-    if (o.lvl > 1) line('M-10.6 -28 Q-8 -32 -4 -32.6 M10.6 -28 Q8 -32 4 -32.6', o.lvl === 3 ? GOLD : '#fff', 2.4);
+    if (o.lvl > 1) line('M-10.6 -28 Q-8 -32 -4 -32.6 M10.6 -28 Q8 -32 4 -32.6', o.lvl >= 3 ? GOLD : '#fff', 2.4);
     if (el < 0.2) { ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - el / 0.2)})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(3, -26, 30, -115 * D, w[2] * D); ctx.stroke(); }
     ctx.save(); ctx.translate(w[0], w[1]); ctx.rotate(w[2] * D);
     if (o.army === 0) { limb(-6, 0, 17, 0, 2.4, WOOD); shape('M16 -3 L18 -8 L20.6 -5.6 L25 -8 L25 -3 L30 0 L25 3 L25 8 L20.6 5.6 L18 8 L16 3 Z', STEEL2); disc(21.5, 0, 5, STEEL); }

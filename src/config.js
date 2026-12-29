@@ -19,7 +19,7 @@ export const CFG = {
   },
   counter: { advantage: 1.5, disadvantage: 0.75 },
   // Tecrübe: verilen hasar (düşmanın canına oranı) + öldürme başına 1 (dev 3). Eşik geçilince seviye atlar.
-  levels: { xp: [0, 2.5, 6.5], mult: [1, 1.2, 1.4], heal: 0.25 },
+  levels: { xp: [0, 2.5, 6.5, 13], mult: [1, 1.2, 1.4, 1.55], heal: 0.25 },
   // Dinlenme: kendi noktasının yanında, son çatışmadan `calm` sn sonra saniyede canının `rate` kadarı iyileşir.
   rest: { radius: 2, calm: 4, rate: 0.03 },
   // Yetenekler: şifa ve ok yağmuru herkeste, üçüncüsü ordunun kendi gücü. Alan etkili, bekleme süreli. Başlangıçta beklenir.
