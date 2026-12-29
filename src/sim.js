@@ -9,7 +9,7 @@ export function createGame(opts = {}) {
   const g = {
     t: 0, nextId: 1, units: [], points: buildPoints(seed, seats), seed, seats,
     teams: armies.map((army, i) => ({ id: i, army, alive: seats.includes(i), spawnT: 0, prod: 'piyon', lastProd: 'piyon', onDev: false, devT: 0, skills: Object.fromEntries(['sifa', 'yagmur', CFG.armies[army].guc].map(k => [k, CFG.skillStartCd])) })),
-    winner: -1, events: [], // çizim/ses katmanının tükettiği olaylar
+    winner: -1, zones: [], events: [], // çizim/ses katmanının tükettiği olaylar
   };
   for (const t of seats) for (let k = 0; k < startUnits; k++) spawn(g, t, k, 'piyon');
   return g;
@@ -131,6 +131,13 @@ export function commandAttack(g, ids, targetId) {
   return true;
 }
 
+// Alan yeteneğinin toplam etkisinin `share` kadarı (şifa ya da canın yüzdesi kadar hasar)
+function zoneHit(g, u, K, share) {
+  if (!share || u.hp <= 0) return;
+  if (K.heal) u.hp = Math.min(u.maxHp, u.hp + K.heal * share * u.maxHp);
+  else hurt(g, u, (u.type === 'dev' ? K.dmgDev : K.dmg) * share * u.maxHp, null);
+}
+
 // Özel yetenek: alana etki eder. Başarılıysa true (bekleme yoksa ve takım hayattaysa).
 export function castSkill(g, team, id, x, y) {
   const K = CFG.skills[id], tm = g.teams[team];
@@ -139,12 +146,11 @@ export function castSkill(g, team, id, x, y) {
   const inArea = u => Math.hypot(u.x - x, u.y - y) <= K.radius;
   for (const u of g.units) {
     if (!inArea(u) || (u.team === team) === !!(K.foe || K.dmg)) continue; // dost gücü dostlara, düşman gücü düşmanlara
-    if (id === 'sifa') u.hp = Math.min(u.maxHp, u.hp + K.heal * u.maxHp);
-    else if (id === 'yagmur') hurt(g, u, K.dmg, null);
-    else u[id] = K.dur; // ordu gücü: birimin üstünde süreli etki
+    if (K.over) zoneHit(g, u, K, K.burst || 0); else u[id] = K.dur; // ordu gücü: birimin üstünde süreli etki
   }
+  if (K.over) g.zones.push({ id, x, y, team, left: K.over });
   tm.skills[id] = K.cd;
-  g.events.push({ type: 'skill', skill: id, x, y, team, r: K.radius });
+  g.events.push({ type: 'skill', skill: id, x, y, team, r: K.radius, over: K.over || 0 });
   return true;
 }
 
@@ -206,6 +212,13 @@ export function step(g, dt) {
       if (tm.prod === 'dev') { tm.prod = tm.lastProd; tm.onDev = false; tm.devT = 0; }
     }
   }
+
+  // yerde süren şifa ve ok yağmuru
+  for (const z of g.zones) {
+    const K = S[z.id], s = Math.min(dt, z.left) / K.over * (1 - (K.burst || 0)); z.left -= dt;
+    for (const u of g.units) if ((u.team === z.team) === !!K.heal && Math.hypot(u.x - z.x, u.y - z.y) <= K.radius) zoneHit(g, u, K, s);
+  }
+  g.zones = g.zones.filter(z => z.left > 1e-6);
 
   // birlikte yürüyenler: öndekiler geridekini bekler. Dövüşen, savaştan kaçan ve çok geride kalan beklenmez.
   const left = new Map();

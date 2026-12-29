@@ -11,7 +11,7 @@ export function createFx() {
       if (e.type === 'hit') for (let k = 0; k < 5; k++) list.push({ k: 'spark', x: e.x, y: e.y, a: Math.random() * 6.28, v: 1 + Math.random() * 2, t: 0, life: 0.35, c: teamColor(e.team) });
       if (e.type === 'death') list.push({ k: 'ghost', x: e.x, y: e.y, army: armyOf(e.team), unit: e.unit, lvl: e.lvl, dir: e.dir, t: 0, life: 0.9 });
       if (e.type === 'capture') list.push({ k: 'ring', x: e.x, y: e.y, t: 0, life: 0.9, c: teamColor(e.team) });
-      if (e.type === 'skill') list.push({ k: 'skill', id: e.skill, x: e.x, y: e.y, r: e.r, t: 0, life: 1.1, c: CFG.skills[e.skill].renk });
+      if (e.type === 'skill') list.push({ k: 'skill', id: e.skill, x: e.x, y: e.y, r: e.r, over: !!e.over, t: 0, life: e.over || 1.1, c: CFG.skills[e.skill].renk });
       if (e.type === 'level') list.push({ k: 'level', x: e.x, y: e.y, n: e.lvl, t: 0, life: 1.3 });
       if (e.type === 'ping') list.push({ k: 'ping', x: e.x, y: e.y, t: 0, life: 0.6, c: e.mode === 'move' ? '#6cf' : '#fd5' });
       if (e.type === 'spawn') list.push({ k: 'puff', x: e.x, y: e.y, t: 0, life: 0.4, c: teamColor(e.team) });
@@ -34,13 +34,15 @@ export function createFx() {
           ctx.globalAlpha = Math.min(1, (1 - r) * 2);
           drawSoldier(ctx, { x: s.x, y: s.y, z, army: f.army, type: f.unit, lvl: f.lvl, id: 0, dir: f.dir, back: false, moving: false, cd: 0, t: 0, fall: r });
         } else if (f.k === 'skill') { // alan etkili yetenek: yayılan dolgulu elips + türe özel parçacıklar
-          const grow = Math.min(1, r * 3.5);
-          ctx.globalAlpha = (1 - r) * 0.28; ctx.fillStyle = f.c;
+          // süren alan (şifa, yağmur): bitene kadar yerinde durur, parçacıklar tekrar tekrar iner/yükselir
+          const grow = Math.min(1, f.over ? f.t * 4 : r * 3.5), fade = f.over ? Math.min(1, (f.life - f.t) * 2) : 1 - r;
+          ctx.globalAlpha = fade * 0.24; ctx.fillStyle = f.c;
           ctx.beginPath(); ctx.ellipse(s.x, s.y, ringRx(f.r, z) * grow, ringRy(f.r, z) * grow, 0, 0, 7); ctx.fill();
-          ctx.globalAlpha = 1 - r; ctx.strokeStyle = f.c; ctx.lineWidth = 3;
+          ctx.globalAlpha = fade; ctx.strokeStyle = f.c; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.ellipse(s.x, s.y, ringRx(f.r, z) * grow, ringRy(f.r, z) * grow, 0, 0, 7); ctx.stroke();
           for (let n = 0; n < 14; n++) { // parçacıklar (sabit rastgele konumlar)
-            const a = n * 2.399, d = (0.25 + ((n * 37) % 70) / 100) * f.r;
+            const wave = f.t * 1.1 + n * 0.31, r = f.over ? wave % 1 : f.t / f.life; // her parçacığın kendi turu, her turda yeni yer
+            const a = n * 2.399 + (f.over ? Math.floor(wave) * 1.7 : 0), d = (0.25 + ((n * 37) % 70) / 100) * f.r; if (f.over) ctx.globalAlpha = fade * (1 - r * r);
             const q = toScreen(cam, f.x + Math.cos(a) * d, f.y + Math.sin(a) * d);
             if (f.id === 'sifa') { ctx.fillStyle = '#fff'; ctx.font = `${16 * z}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('✚', q.x, q.y - 10 * z - r * 46 * z); }
             else if (f.id === 'yagmur') { const fall = Math.min(1, Math.max(0, r * 2 - (n % 5) * 0.12)); ctx.strokeStyle = '#ffd7a8'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(q.x - 6 * z, q.y - (1 - fall) * 90 * z - 24 * z); ctx.lineTo(q.x, q.y - (1 - fall) * 90 * z); ctx.stroke(); }
