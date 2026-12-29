@@ -151,15 +151,18 @@ console.log('ana nokta kulesi testi tamam');
   const near = spawnUnit(g, 0, 'piyon', 12, 12), far = spawnUnit(g, 0, 'piyon', 20, 20), foe = spawnUnit(g, 1, 'piyon', 12.5, 12);
   for (const u of [near, far, foe]) { u.maxHp = 100; u.hp = 40; }
   assert.equal(castSkill(g, 0, 'sifa', 12, 12), true, 'şifa kullanılabilir');
-  assert.equal(Math.round(near.hp), 70, 'şifa en yüksek canın %30\'unu basar (40 -> 70)');
+  const over = () => { for (let i = 0; i < 101; i++) { for (const u of g.units) { u.cd = 9; u.calm = 0; u.hold = true; u.tx = null; } g.points.forEach(p => { p.cd = 9; }); step(g, 0.05); } };
+  const v0 = near.hp; assert.equal(v0, 40, 'şifa anında basmaz'); for (let i = 0; i < 50; i++) { near.cd = foe.cd = 9; near.calm = foe.calm = far.calm = 0; g.points.forEach(p => { p.cd = 9; }); step(g, 0.05); } assert.ok(Math.abs(near.hp - 55) < 1, `2,5 sn sonra yarısı (${near.hp})`); over();
+  assert.equal(Math.round(near.hp), 70, 'şifa 5 sn sonunda en yüksek canın %30\'unu basar (40 -> 70)');
   assert.equal(far.hp, 40, 'alan dışındaki birlik iyileşmez'); assert.equal(foe.hp, 40, 'düşman iyileşmez');
   assert.equal(castSkill(g, 0, 'sifa', 12, 12), false, 'şifa bekleme süresinde');
-  near.hp = 90; g.teams[0].skills.sifa = 0; castSkill(g, 0, 'sifa', 12, 12);
+  near.hp = 90; g.teams[0].skills.sifa = 0; castSkill(g, 0, 'sifa', 12, 12); over();
   assert.equal(near.hp, 100, 'şifa en yüksek canı aşmaz');
   // ok yağmuru: yalnızca düşman ve alan içi
-  const friend = spawnUnit(g, 0, 'piyon', 12, 12.5); const farFoe = spawnUnit(g, 1, 'piyon', 22, 22); for (const u of [farFoe, friend, foe]) u.hp = 100;
+  const friend = spawnUnit(g, 0, 'piyon', 12, 12.5); const farFoe = spawnUnit(g, 1, 'piyon', 22, 22); for (const u of [farFoe, friend, foe]) u.hp = u.maxHp = 100; const giant = spawnUnit(g, 1, 'dev', 12, 13.5), runner = spawnUnit(g, 1, 'okcu', 13, 12.5);
   assert.equal(castSkill(g, 0, 'yagmur', 12, 12), true);
-  assert.equal(foe.hp, 10, 'ok yağmuru alandaki düşmana 90 hasar'); assert.equal(friend.hp, 100, 'dostlara zarar vermez'); assert.equal(farFoe.hp, 100, 'alan dışına etkisi yok');
+  assert.ok(Math.abs(foe.hp - 90) < 0.01, 'ilk anda %10'); runner.x = runner.y = 20; over();
+  assert.ok(Math.abs(foe.hp - 75) < 0.01, 'ok yağmuru alanda kalana 5 sn\'de %25'); assert.ok(Math.abs(giant.hp / giant.maxHp - 0.85) < 0.001, 'deve %15'); assert.ok(Math.abs(runner.hp / runner.maxHp - 0.9) < 0.001, 'alandan çıkan yalnızca ilk vuruşu alır'); assert.equal(g.zones.length, 0); assert.equal(friend.hp, 100, 'dostlara zarar vermez'); assert.equal(farFoe.hp, 100, 'alan dışına etkisi yok');
   // başka ordunun gücü kullanılamaz
   assert.equal(castSkill(g, 0, 'kum', 3, 3), false, 'takım yalnızca kendi ordusunun gücünü kullanır');
   // elenen takım kullanamaz

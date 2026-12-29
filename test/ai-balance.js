@@ -1,4 +1,5 @@
 // Zorlukları farklı koltuklarda döndürerek karşılaştırır (denge ölçümü, birim testi değildir).
+// Dizilişe dikkat: zayıf rakibin komşusu olan büyür. İki zorluğu karşılaştırmak için ikişerli diz: zor,normal,zor,normal
 import { createGame, step, ownedCount } from '../src/sim.js';
 import { createAI, stepAI, DIFFICULTY } from '../src/ai.js';
 import { CFG } from '../src/config.js';

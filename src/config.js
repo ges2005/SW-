@@ -22,10 +22,12 @@ export const CFG = {
   levels: { xp: [0, 2.5, 6.5, 13], mult: [1, 1.2, 1.4, 1.55], heal: 0.25 },
   // Dinlenme: kendi noktasının yanında, son çatışmadan `calm` sn sonra saniyede canının `rate` kadarı iyileşir.
   rest: { radius: 2, calm: 4, rate: 0.03 },
+  // Şifa ve yağmur yere bağlı kalır: `over` sn boyunca o an alanda olanlara işler. Oranlar en yüksek cana göredir ve bütün süre alanda
+  // kalana toplam etkidir; burst: ilk anda inen pay (yağmurdan hemen çıkan bile bu kadarını alır).
   // Yetenekler: şifa ve ok yağmuru herkeste, üçüncüsü ordunun kendi gücü. Alan etkili, bekleme süreli. Başlangıçta beklenir.
   skills: {
-    sifa:   { ad: 'Şifa', kisa: 'Şifa', ikon: '💚', radius: 3.2, heal: 0.3, cd: 45, renk: '#4cd964' },
-    yagmur: { ad: 'Ok Yağmuru', kisa: 'Yağmur', ikon: '☄️', radius: 2.6, dmg: 90, cd: 40, renk: '#ff7a3d' },
+    sifa:   { ad: 'Şifa', kisa: 'Şifa', ikon: '💚', radius: 3.2, heal: 0.3, over: 5, cd: 45, renk: '#4cd964' },
+    yagmur: { ad: 'Ok Yağmuru', kisa: 'Yağmur', ikon: '☄️', radius: 2.6, dmg: 0.25, dmgDev: 0.15, burst: 0.4, over: 5, cd: 40, renk: '#ff7a3d' },
     mehter: { ad: 'Mehter', kisa: 'Mehter', ikon: '🥁', radius: 3.4, dur: 8, cd: 45, dmgMult: 1.3, renk: '#e8323c', ipucu: 'dostlar daha sert vurur' },
     kalkan: { ad: 'Kutsal Kalkan', kisa: 'Kalkan', ikon: '✝️', radius: 3.4, dur: 5, cd: 45, takenMult: 0.5, renk: '#dfe8ff', ipucu: 'dostlar yarı hasar alır' },
     kum:    { ad: 'Kum Fırtınası', kisa: 'Fırtına', ikon: '🌪️', radius: 3.4, dur: 6, cd: 45, foe: true, speedMult: 0.55, rangeMult: 0.65, atkMult: 0.8, renk: '#e6b655', ipucu: 'düşman yavaşlar, menzili kısalır' },
