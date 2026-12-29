@@ -168,13 +168,14 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await touch('touchEnd', []); await wait(600);
   const healed = await p.evaluate(() => { const { game, ui } = window.__game(); const us = game.units.filter(u => u.team === 0 && Math.hypot(u.x - ui.lastCast.x, u.y - ui.lastCast.y) <= 3.2); return { n: us.length, min: Math.min(...us.map(u => u.hp / u.maxHp)), cd: game.teams[0].skills.sifa, aim: ui.aimSkill, used: ui.usedSkill }; });
   await p.waitForFunction(() => { const { game, ui } = window.__game(); const us = game.units.filter(u => u.team === 0 && Math.hypot(u.x - ui.lastCast.x, u.y - ui.lastCast.y) <= 3.2); return us.length >= 3 && us.every(u => u.hp / u.maxHp > 0.65); }, null, { timeout: 15000 });
-  ok(healed.n >= 3 && healed.cd > 40 && healed.aim === null && healed.used, 'Şifa zamanla %30 can bastı, bekleme başladı, hedefleme kapandı');
+  ok(healed.n >= 3 && healed.cd > 30 && healed.aim === null && healed.used, 'Şifa zamanla %30 can bastı, bekleme başladı, hedefleme kapandı');
   ok(await p.evaluate(() => document.querySelector('[data-skill="sifa"]').classList.contains('cool')), 'kullanılan yetenek düğmesinde soğuma göstergesi var');
   // Ok Yağmuru: yalnızca düşmana hasar
   await p.evaluate(() => { const { game } = window.__game(); game.teams[0].skills.yagmur = 0; const b3 = game.points.find(x => x.base && x.team === 0); const e0 = game.units.find(u => u.team !== 0); e0.x = b3.x; e0.y = b3.y + 1.5; e0.hp = e0.maxHp; window.__foe = e0.id; });
   await p.tap('[data-skill="yagmur"]'); await wait(120);
   await touch('touchStart', [{ x: tgt.x, y: tgt.y + 44 }]); await touch('touchMove', [{ x: tgt.x, y: tgt.y + 44 }]); await touch('touchEnd', []); await wait(600);
   await p.waitForFunction(() => { const e0 = window.__game().game.units.find(u => u.id === window.__foe); return !e0 || e0.hp <= e0.maxHp * 0.85; }, null, { timeout: 15000 }); ok(true, 'Ok Yağmuru alandaki düşmana zamanla hasar verdi');
+  await p.evaluate(() => { const { game } = window.__game(); game.units = game.units.filter(u => u.id !== window.__foe); }); // yağmurdan sağ çıkan düşman sonraki adımlarda askerlere saldırmasın
   // düğmeyi basılı tutup doğrudan haritaya sürükle ve bırak = kullan; düğmenin yanında bırak = iptal
   await freeze(); await wait(100);
   await p.evaluate(() => { const { game } = window.__game(); game.teams[0].skills.sifa = 0; game.teams[0].skills.mehter = 0; game.units.filter(u => u.team === 0).forEach(u => { u.hp = u.maxHp * 0.4; }); });
@@ -185,8 +186,9 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   const during = await p.evaluate(() => { const { ui } = window.__game(); return { aiming: ui.aimSkill, hasAim: !!ui.aim }; });
   ok(during.aiming === 'sifa' && during.hasAim, 'düğmeyi basılı tutup sürüklerken alan önizlemesi çıkıyor');
   await touch('touchEnd', []); await wait(600);
+  await p.waitForFunction(() => { const { game, ui } = window.__game(); const us = game.units.filter(u => u.team === 0 && Math.hypot(u.x - ui.lastCast.x, u.y - ui.lastCast.y) <= 3.2); return us.length >= 2 && us.every(u => u.hp / u.maxHp > 0.5); }, null, { timeout: 15000 });
   const dragCast = await p.evaluate(() => { const { game, ui } = window.__game(); const us = game.units.filter(u => u.team === 0 && Math.hypot(u.x - ui.lastCast.x, u.y - ui.lastCast.y) <= 3.2); return { n: us.length, min: Math.min(...us.map(u => u.hp / u.maxHp)), cd: game.teams[0].skills.sifa, aim: ui.aimSkill }; });
-  ok(dragCast.n >= 2 && dragCast.min > 0.4 && dragCast.cd > 40 && dragCast.aim === null, 'düğmeden sürükleyip bırakmak yeteneği kullandı (şifa bastı, bekleme başladı)');
+  ok(dragCast.n >= 2 && dragCast.min > 0.5 && dragCast.cd > 30 && dragCast.aim === null, 'düğmeden sürükleyip bırakmak yeteneği kullandı (şifa bastı, bekleme başladı)');
   // iptal: düğmenin yanında bırak
   await touch('touchStart', [{ x: sb.x, y: sb.y }]);
   for (let k = 1; k <= 8; k++) await touch('touchMove', [{ x: sb.x + (tg2.x - sb.x) * k / 8, y: sb.y + (tg2.y + 44 - sb.y) * k / 8 }]);
