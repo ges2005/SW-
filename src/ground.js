@@ -2,6 +2,7 @@
 // Bir kez ayrı bir tuvale çizilir, her karede yalnızca kopyalanır. Tamamen görüntüdür; oynanışa etkisi yoktur.
 import { CFG } from './config.js';
 import { mulberry32 } from './mapgen.js';
+import { treeType } from './trees.js';
 
 const N = CFG.mapSize, S = 2, TW = 64, TH = 32, EDGE = 26, TOP = 80; // S: çözünürlük, TOP: kenardaki ağaçların taşma payı
 // 0 Yeniçeri: yemyeşil çayır, 1 Haçlı: taşlı güz kırı, 2 Sahrani: kum, 3 Viking: karlı ve buzlu kuzey, 4 orta alan
@@ -69,8 +70,12 @@ function build(points, bases) {
   }
   list.sort((a, b) => a.i + a.j - b.i - b.j);
   const flat = d => !d.rim && d.kind < 0.05; // su, buz, kum dalgası gibi yere yapışık olanlar önce
-  for (const d of [...list.filter(flat), ...list.filter(d => !flat(d))]) { x.save(); x.translate(...W(d.i, d.j)); x.scale(d.s, d.s); deco(x, d, flat(d)); x.restore(); }
-  return { canvas: c, tiles };
+  const big = d => (d.rim ? d.kind < 0.5 : d.kind < 0.085) && !flat(d) && !(d.b === 4 && d.r >= 0.5); // ağaçlar ayrı çizilir (trees.js), yere yalnızca gölgesi düşer
+  for (const d of list.filter(big)) { const [px, py] = W(d.i, d.j); x.fillStyle = 'rgba(0,0,0,.2)'; x.beginPath(); x.ellipse(px + 4, py + 1, 15 * d.s, 5.6 * d.s, 0, 0, 7); x.fill(); }
+  for (const d of [...list.filter(flat), ...list.filter(d => !flat(d) && !big(d))]) { x.save(); x.translate(...W(d.i, d.j)); x.scale(d.s, d.s); deco(x, d, flat(d)); x.restore(); }
+  const biome = new Uint8Array(N * N); for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const w = weights(i + 0.5, j + 0.5); biome[i * N + j] = w.indexOf(Math.max(...w)); }
+  const trees = list.filter(big).map(d => ({ i: d.i, j: d.j, s: d.s * 0.95, type: treeType(d.b, d.r) })), ponds = list.filter(d => flat(d) && (d.b === 0 || d.b === 3)).map(d => ({ i: d.i, j: d.j, s: d.s, b: d.b }));
+  return { canvas: c, tiles, biome, trees, ponds };
 }
 
 function deco(x, { b, rim, kind, r }, flat) {
@@ -79,7 +84,6 @@ function deco(x, { b, rim, kind, r }, flat) {
   const line = (s, w, ...p) => { x.strokeStyle = s; x.lineWidth = w; x.beginPath(); for (let k = 0; k < p.length; k += 2) k ? x.lineTo(p[k], p[k + 1]) : x.moveTo(p[k], p[k + 1]); x.stroke(); };
   const rock = (a, c) => { el(1, 1, 9, 3.6, 'rgba(0,0,0,.18)'); poly(c, -8, 0, -6, -6, 0, -9, 7, -5, 8, 1, 0, 3); poly(a, -6, -6, 0, -9, 7, -5, 1, -4); };
   const tuft = (...cs) => cs.forEach((c, k) => { const o = (k - 1) * 4; line(c, 1.5, o, 0, o - 2.5, -6); line(c, 1.5, o, 0, o + 0.5, -8); line(c, 1.5, o, 0, o + 3, -5.5); });
-  const tree = (a, c, h) => { el(0, 0, 13, 5, 'rgba(0,0,0,.22)'); line('#6b4426', 4.5, 0, 0, 0, -16); el(0, -25, 14, 13, c); el(-3, -29, 9, 8, a); el(4, -22, 5, 4, h); };
   if (flat) {
     if (b === 2 || b === 4 || b === 1) { const c = b === 2 ? 'rgba(176,132,66,.45)' : 'rgba(120,96,56,.28)'; for (const k of [-1, 0, 1]) { x.strokeStyle = c; x.lineWidth = 1.8; x.beginPath(); x.moveTo(-22 + k * 5, k * 7); x.quadraticCurveTo(-8 + k * 5, k * 7 - 6, 4 + k * 5, k * 7); x.quadraticCurveTo(14 + k * 5, k * 7 + 4, 24 + k * 5, k * 7 - 1); x.stroke(); } return; }
     const [a, c, h] = b === 3 ? ['#e9f5fa', '#86bfdc', '#c4e4f1'] : ['#5f8f3a', '#4a9fce', '#9ad4ee']; // buz tutmuş göl / gölcük
@@ -88,15 +92,7 @@ function deco(x, { b, rim, kind, r }, flat) {
     return;
   }
   if (rim ? kind < 0.5 : kind < 0.085) { // büyükler
-    if (b === 2) { // palmiye ya da kaktüs
-      if (r < 0.5) { el(0, 0, 12, 4.5, 'rgba(0,0,0,.2)'); x.strokeStyle = '#8c6239'; x.lineWidth = 4.5; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(3, -18, -2, -34); x.stroke(); for (const [px, py] of [[-20, -30], [-15, -44], [2, -50], [16, -42], [17, -28]]) { x.strokeStyle = '#4e8f3a'; x.lineWidth = 4; x.beginPath(); x.moveTo(-2, -34); x.quadraticCurveTo((px - 2) / 2, py - 5, px, py); x.stroke(); } el(-2, -33, 3, 3, '#7a4a22'); }
-      else { el(0, 0, 9, 3.6, 'rgba(0,0,0,.2)'); line('#3f7d3c', 7, 0, -1, 0, -24); line('#3f7d3c', 4.5, 0, -10, -8, -11, -8, -19); line('#3f7d3c', 4.5, 0, -14, 8, -15, 8, -22); line('#6fae5c', 1.4, -1, -3, -1, -23); }
-    } else if (b === 3) { // karlı çam
-      el(0, 0, 13, 5, 'rgba(30,60,90,.25)'); line('#5a4030', 4, 0, 0, 0, -8);
-      for (const [y, w] of [[-6, 14], [-17, 11], [-28, 8]]) { poly('#2f6a5e', -w, y, 0, y - 18, w, y); poly('#eef7fb', -w * 0.55, y - 8, 0, y - 18, w * 0.55, y - 8, w * 0.2, y - 6, -w * 0.1, y - 9); }
-    } else if (b === 1) tree('#e09a3c', '#b8652a', '#f0bd5a'); // güz ağacı
-    else if (b === 0) tree('#6fb545', '#3f8431', '#9ad05f');
-    else if (r < 0.5) tree('#8fae4a', '#64863a', '#b4c866'); else rock('#b7ad98', '#857c6a');
+    rock('#b7ad98', '#857c6a'); // buraya yalnızca orta alanın kayaları düşer
     return;
   }
   if (kind < 0.2) { if (b === 2) rock('#d9a767', '#a8743c'); else if (b === 3) { rock('#a9bac8', '#6f8496'); poly('#f4fafd', -6, -6, 0, -9.4, 7, -5, 3, -6, 0, -4.6, -3, -6.4); } else rock('#b9b7ae', '#85847c'); return; }

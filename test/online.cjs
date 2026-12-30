@@ -25,7 +25,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   const browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }), errs = [];
   // rtc: doğrudan bağlantı açık mı (kapalıysa yalnızca aktarma sunucusu)
   const phone = async (rtc, q = '') => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
     if (!process.env.GERCEK) await ctx.routeWebSocket(/^wss:/, broker);
     if (!rtc) await ctx.addInitScript(() => { delete window.RTCPeerConnection; });
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept()); await p.goto(url + q); return p;

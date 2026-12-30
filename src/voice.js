@@ -1,19 +1,11 @@
-import { audioContext } from './audio.js';
+import { audioContext, channel, duck, loadSound as load, soundBuffer } from './audio.js';
 import { VOICES, CRIES } from './voices.js';
 
 // Ordu sesleri: her ordu kendi dilinde konuşur. Kayıtlar ses/<ordu>-<anahtar>-<sıra>.mp3 dosyalarındadır (scripts/voices.py üretir).
-const raw = new Map(), decoded = new Map();
 export function loadVoices(armies) {
   for (const a of armies) for (const [key, lines] of Object.entries(VOICES[a])) lines.forEach((_, i) => load(`${a}-${key}-${i}`));
 }
 export function loadCries() { for (const [kind, n] of Object.entries(CRIES)) for (let i = 0; i < n; i++) load(`c-${kind}-${i}`); }
-function load(id) { if (!raw.has(id)) raw.set(id, fetch(`ses/${id}.mp3`).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); }
-async function buffer(ac, id) {
-  if (decoded.has(id)) return decoded.get(id);
-  const b = await raw.get(id); if (!b) return null;
-  const d = await new Promise((ok, no) => ac.decodeAudioData(b.slice(0), ok, no)).catch(() => null);
-  decoded.set(id, d); return d;
-}
 
 let busyUntil = 0, prevLine = '';
 // Aynı anda tek ses: oyuncunun emir/uyarı sesleri (urgent) öncekini beklemez
@@ -26,9 +18,9 @@ export async function say(army, key, urgent = false, vol = 0.9, giant = false, p
   let i = pick >= 0 ? pick : Math.floor(Math.random() * lines.length); if (pick < 0 && lines.length > 1 && `${army}-${key}-${i}` === prevLine) i = (i + 1) % lines.length;
   prevLine = `${army}-${key}-${i}`;
   loadVoices([army]);
-  const d = await buffer(ac, prevLine); if (!d) return;
+  const d = await soundBuffer(prevLine); if (!d) return;
   busyUntil = performance.now() + d.duration * 1000 + (urgent ? 0 : 500);
-  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; g.gain.value = vol; s.connect(g).connect(ac.destination); s.start();
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; g.gain.value = vol; s.connect(g).connect(channel('voice')); s.start(); duck(d.duration);
 }
 
 // Sözsüz düşman sesi: kendi sırası vardır, oyuncunun askerlerinin konuşmasını kesmez ve bekletmez
@@ -36,8 +28,8 @@ let cryUntil = 0;
 async function cry(kind, vol, rest = 700) {
   const ac = audioContext(), now = performance.now(); if (!ac || now < cryUntil) return;
   cryUntil = now + rest; loadCries();
-  const d = await buffer(ac, `c-${kind}-${Math.floor(Math.random() * CRIES[kind])}`); if (!d) return;
-  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; s.playbackRate.value = 0.94 + Math.random() * 0.12; g.gain.value = vol; s.connect(g).connect(ac.destination); s.start();
+  const d = await soundBuffer(`c-${kind}-${Math.floor(Math.random() * CRIES[kind])}`); if (!d) return;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; s.playbackRate.value = 0.94 + Math.random() * 0.12; g.gain.value = vol; s.connect(g).connect(channel('voice')); s.start();
 }
 
 // Oyuncu yalnızca kendi askerlerinin sözlerini duyar; düşmandan bağırma, ölme ve kükreme gelir

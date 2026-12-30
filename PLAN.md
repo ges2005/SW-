@@ -164,6 +164,16 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 - **Yapay zeka:** yaralıyı geri çeker (normal, zor); zor ayrıca sayıca ezilince çekilir, zayıf savunulan hedefi seçer, zayıf düşmana odaklanır.
 - **Denge ölçümü:** `npm run armies` (ordular köşelerde döndürülür), `test/ai-balance.js` (zorluk sırası), `test/arena.js` (dört komutanın emirle yönettiği maç). Son ölçüm: zor, 240 oyun: Yeniçeri %23, Haçlı %26, Çöl %21, Viking %30; normal, 100 oyun: 25/26/23/26. Zorluk sırası (128'er oyun): zor–normal %33–%15, normal–kolay %45–%4 (koltuk başına kazanma). Ajan komutanlarla iki maç: birini Çöl kazandı, diğeri Haçlı–Çöl 12–12 nokta (Haçlı 10, Çöl 3 asker); iki maç denge için kanıt değildir, ama harita dışına itilme hatasını ve dev ilerlemesinin kaybolmasını ortaya çıkardı.
 
+## Cila paketi (10 maddelik istek)
+- [x] Vuruş hissi: beyaz parlama, geri yaylanma, hasar sayıları, dev vuruşunda titreme, toz, yere devrilme (`src/fx.js`, `src/soldiers.js`). Sim `hit` olayı hedefi ve hasarı taşır (`id, ft, d, k`), eski kurucuda alan yoksa efekt sade kalır.
+- [x] Hareketler: 20 Hz sim adımları arası konumlar ekran hızında akar (`u.ox/oy`, `ui.alpha`); boşta bıyık burma, silah çevirme, gerinme; zafer sevinci.
+- [x] Binalar: `src/buildings.js` (4 ordu + sahipsiz harabe), direkte dalgalanan sancak `src/banner.js`; ağaçlar `src/trees.js` zeminden ayrı, derinliğe göre sıralı, arkasında asker varken saydam.
+- [x] Harita: yumuşak sis `src/fogview.js`, su, bulut, kuş, bölge havası `src/ambient.js`.
+- [x] Ses: `scripts/sfx.py` sentezler (savaş sesleri + 4 ordu müziği, sakin/savaş katmanı); `src/audio.js` kanallar, konuşurken müzik kısılır, müzik ayrı kapatılır. Kulakla dinlenmedi, yalnızca sayısal denetlendi (perde, dikiş, seviye).
+- [x] Yetenek gösterileri `src/fx.js` SKILL; kamera `src/camera.js` (tur, savurma, süzülme).
+- [x] Yavaş cihaz: kare süresi 27 ms üstündeyse `ui.quality` düşer (çözünürlük, bulut, hava). "Hareketi azalt" açıksa titreme, tur ve savurma kapalıdır; testler çoğunlukla bu hâlde koşar.
+- Oynadıkça açılan içerik YOK (istek): görünüm seçenekleri baştan serbest.
+
 ## Doğrulanmadı / açık işler
 - Gerçek telefonda dokunma hissi, performans (çok birimli savaşlar), ses.
 - Android APK derlemesi ve cihaza kurulumu; Pages yayını.

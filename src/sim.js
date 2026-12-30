@@ -39,13 +39,13 @@ const mult = (a, d) => (a === d ? 1 : CFG.types[a].beats === d ? CFG.counter.adv
 const LV = CFG.levels, S = CFG.skills;
 // Hasar tek yerden geçer: ordu güçleri, tecrübe ve seviye atlama burada işlenir. src: vuran birim (kule/yetenekte null)
 function hurt(g, foe, dmg, src) {
-  if (foe.hp <= 0) return;
+  if (foe.hp <= 0) return 0;
   if (foe.kalkan > 0) dmg *= S.kalkan.takenMult;
   const dealt = Math.min(foe.hp, dmg);
   foe.hp -= dmg; foe.calm = 0;
   if (foe.lvl >= 3 && foe.hp > 0 && foe.hp < 0.3 * foe.maxHp && !foe.warned) { foe.warned = true; g.events.push({ type: 'vet', x: foe.x, y: foe.y, team: foe.team, id: foe.id }); }
-  if (!src) return;
-  src.calm = 0;
+  if (!src) return dealt;
+  src.calm = 0; foe.by = src.team;
   if (src.ofke > 0) src.hp = Math.min(src.maxHp, src.hp + dealt * S.ofke.leech);
   src.xp += dealt / foe.maxHp * CFG.types[foe.type].slots + (foe.hp <= 0 ? (foe.type === 'dev' ? 3 : 1) : 0);
   while (src.lvl < LV.xp.length && src.xp >= LV.xp[src.lvl]) {
@@ -54,6 +54,7 @@ function hurt(g, foe, dmg, src) {
     src.hp = Math.min(hp, src.hp + (hp - src.maxHp) + LV.heal * hp); src.maxHp = hp;
     g.events.push({ type: 'level', x: src.x, y: src.y, team: src.team, lvl: src.lvl, id: src.id });
   }
+  return dealt;
 }
 
 function basePoint(g, t) { return g.points.find(p => p.base && p.team === t); }
@@ -263,8 +264,8 @@ export function step(g, dt) {
       if (u.cd === 0) {
         const dmg = U.dmg * buff(g, u.team) * LV.mult[u.lvl - 1] * (u.mehter > 0 ? S.mehter.dmgMult : 1);
         if (U.splash) for (const v of g.units) if (v !== foe && v.team !== u.team && v.hp > 0 && Math.hypot(v.x - foe.x, v.y - foe.y) <= U.splash) hurt(g, v, dmg * U.splashMult, u);
-        hurt(g, foe, dmg * mult(u.type, foe.type), u); u.cd = U.cooldown; u.atk = 0.25;
-        g.events.push({ type: 'hit', x: foe.x, y: foe.y, team: u.team, unit: u.type, from: U.range > 2 ? { x: u.x, y: u.y, unit: true } : null });
+        const k = mult(u.type, foe.type), d = hurt(g, foe, dmg * k, u); u.cd = U.cooldown; u.atk = 0.25;
+        g.events.push({ type: 'hit', x: foe.x, y: foe.y, team: u.team, unit: u.type, id: foe.id, ft: foe.team, d: Math.round(d), k: k > 1 ? 1 : 0, from: U.range > 2 ? { x: u.x, y: u.y, unit: true } : null });
       }
       continue; // dövüşürken yerinde durur
     }
@@ -300,9 +301,9 @@ export function step(g, dt) {
     if (p.cd > 0) continue;
     let foe = null, fd = CFG.tower.range;
     for (const v of g.units) { if (v.team === p.owner || v.hp <= 0) continue; const d = Math.hypot(v.x - p.x, v.y - p.y); if (d < fd) { fd = d; foe = v; } }
-    if (foe) { hurt(g, foe, CFG.tower.dmg * buff(g, p.owner), null); p.cd = CFG.tower.cooldown; g.events.push({ type: 'hit', x: foe.x, y: foe.y, team: p.owner, from: { x: p.x, y: p.y } }); }
+    if (foe) { const d = hurt(g, foe, CFG.tower.dmg * buff(g, p.owner), null); p.cd = CFG.tower.cooldown; g.events.push({ type: 'hit', x: foe.x, y: foe.y, team: p.owner, id: foe.id, ft: foe.team, d: Math.round(d), from: { x: p.x, y: p.y } }); }
   }
-  for (const u of g.units) if (u.hp <= 0) g.events.push({ type: 'death', x: u.x, y: u.y, team: u.team, unit: u.type, lvl: u.lvl, dir: u.fx < u.fy ? -1 : 1 });
+  for (const u of g.units) if (u.hp <= 0) g.events.push({ type: 'death', x: u.x, y: u.y, team: u.team, unit: u.type, lvl: u.lvl, dir: u.fx < u.fy ? -1 : 1, by: u.by ?? -1 });
   g.units = g.units.filter(u => u.hp > 0);
   // dinlenme: çatışmadan uzak kalan yaralılar kendi noktalarında iyileşir
   for (const u of g.units) {
@@ -323,7 +324,7 @@ export function step(g, dt) {
     if (p.prog >= 1) {
       const prev = p.owner;
       p.owner = t; p.prog = 0; p.capTeam = -1;
-      g.events.push({ type: 'capture', x: p.x, y: p.y, team: t });
+      g.events.push({ type: 'capture', x: p.x, y: p.y, team: t, big: p.base ? 1 : 0 });
       if (p.base && prev >= 0) eliminate(g, prev);
     }
   }
