@@ -209,3 +209,14 @@ export function bindInput(canvas, cam, getGame, ui) {
     cam.x += k[0] * 60 / cam.zoom; cam.y += k[1] * 40 / cam.zoom; clampCam(cam); ui.camMoved = true; e.preventDefault();
   });
 }
+
+// Telefonun kendi hareketleri oyunu kaydırmasın: iPhone, çift dokunulan yeri ortalamak için sayfayı yukarı iter (klavye kapanınca da kaymış bırakabilir).
+// Tuvalde dokunuşun varsayılan işi kapatılır, düğmelerde CSS touch-action aynı işi görür; sayfa yine de kayarsa yerine döner.
+export function lockPage(canvas) {
+  for (const t of ['touchstart', 'touchend']) canvas.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  for (const t of ['dblclick', 'gesturestart']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+  const typing = () => /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || ''); // yazarken klavye için kayması doğrudur
+  const back = () => { if (!typing() && (window.scrollX || window.scrollY)) window.scrollTo(0, 0); };
+  window.addEventListener('scroll', back, { passive: true }); document.addEventListener('focusout', () => setTimeout(back, 60));
+  if (window.visualViewport) window.visualViewport.addEventListener('scroll', back);
+}

@@ -160,7 +160,7 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 - **Tecrübe:** verilen hasar + öldürme; 2. seviye ×1,2, 3. seviye ×1,4, 4. seviye (üçüncü yıldız) ×1,55 can ve hasar. Üstünde yıldız, omuzluk ve pelerin. 3. ve 4. seviye askerin canı %30 altına inince esprili uyarı ("Reisi kaybediyoruuuz!").
 - **Dinlenme:** kendi noktasında 4 sn çatışmasız duran yaralı saniyede %3 iyileşir. **Hedef seçme:** birlik seçiliyken düşmana dokun, hepsi ona odaklanır.
 - **Ordu güçleri** (Hız kaldırıldı): Mehter (+%30 hasar, 8 sn), Kutsal Kalkan (yarı hasar, 5 sn), Kum Fırtınası (düşman yavaşlar, menzili kısalır, 6 sn), Öfke (verilen hasarın yarısı can olur, 7 sn).
-- **Sesler:** `src/voices.js` sözleri, `scripts/voices.py` kayıtları (`ses/`), `src/voice.js` çalmayı yönetir. Modeller Piper: tr fahrettin ve fettah, no talesyntese (CC0), en norman (kamu malı). Lisansı belirsiz Arapça ve ticari kullanıma kapalı modeller bilerek kullanılmadı; Çöl, okunuşuyla yazılmış Arapçayı ikinci Türkçe sesle söyler.
+- **Sesler:** `src/voices.js` sözleri, `scripts/voices.py` kayıtları (`ses/`), `src/voice.js` çalmayı yönetir. Modeller Piper: tr fahrettin, no talesyntese, en joe (CC0), en norman (kamu malı). Lisansı belirsiz Arapça ve ticari kullanıma kapalı modeller bilerek kullanılmadı; Sahrani, okunuşuyla yazılmış Arapçayı fahrettin'in biraz daha tiz ve hızlı haliyle söyler (118 Hz; Yeniçeri 94 Hz). tr fettah 205 Hz ile kadın sesi gibi duyulduğu için bırakıldı.
 - **Yapay zeka:** yaralıyı geri çeker (normal, zor); zor ayrıca sayıca ezilince çekilir, zayıf savunulan hedefi seçer, zayıf düşmana odaklanır.
 - **Denge ölçümü:** `npm run armies` (ordular köşelerde döndürülür), `test/ai-balance.js` (zorluk sırası), `test/arena.js` (dört komutanın emirle yönettiği maç). Son ölçüm: zor, 240 oyun: Yeniçeri %23, Haçlı %26, Çöl %21, Viking %30; normal, 100 oyun: 25/26/23/26. Zorluk sırası (128'er oyun): zor–normal %33–%15, normal–kolay %45–%4 (koltuk başına kazanma). Ajan komutanlarla iki maç: birini Çöl kazandı, diğeri Haçlı–Çöl 12–12 nokta (Haçlı 10, Çöl 3 asker); iki maç denge için kanıt değildir, ama harita dışına itilme hatasını ve dev ilerlemesinin kaybolmasını ortaya çıkardı.
 
@@ -177,6 +177,9 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 - [x] Öğretici `src/tutorial.js`: komutan balonu, aydınlatma, el işareti, 11 kısa adım; rakip öğretici bitene kadar bekler. `test/ogretici.cjs` gösterilen hareketleri gerçek dokunuşla yapıp baştan sona oynar.
 - [x] Bölümler: hepsi baştan açık; hedefli bölümler (`goal`: dayan + akın dalgaları, reis). Yapay zeka (normal) dayanmada 10'da 6, reis avında 10'da 7 kazandı.
 - Oynadıkça açılan içerik YOK (istek).
+- [x] Ses: her düğme tık sesi çıkarır; `src/volume.js` müzik ve ses efektleri için ayrı seviye çubuğu (duraklatma ekranı + menüdeki hoparlör), 70 = ayarlanan seviye.
+- [x] Sade harita: kelebek yok, ağaç ve yer süslerinin %40'ı ayıklandı (`src/ground.js`).
+- [x] iPhone'da çift dokununca sayfanın yukarı kayması: `lockPage` (`src/input.js`) ve her öğede `touch-action`.
 
 ## Doğrulanmadı / açık işler
 - Gerçek telefonda dokunma hissi, performans (çok birimli savaşlar), ses.

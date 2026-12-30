@@ -1,4 +1,4 @@
-// Haritanın canlılığı: su parıltısı, bulut gölgeleri, gökyüzü bulutları, kuşlar ve bölgeye göre kar, yaprak, kum, kelebek. Yalnızca görüntüdür.
+// Haritanın canlılığı: su parıltısı, bulut gölgeleri, gökyüzü bulutları, kuşlar ve bölgeye göre kar, yaprak, kum. Yalnızca görüntüdür.
 import { toScreen, toWorld, fromWorld, TW, TH } from './iso.js';
 import { CFG } from './config.js';
 const N = CFG.mapSize;
@@ -31,13 +31,12 @@ export function drawShadows(ctx, cam, t) { // ada üstünde gezen bulut gölgele
 const bits = []; let lastT = 0;
 export function drawAir(ctx, cam, t, biome, see) {
   const z = cam.zoom, dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
-  for (let n = 0; n < 3 && bits.length < 26; n++) { const w = fromWorld((Math.random() * cam.w - cam.w / 2) / z + cam.x, (Math.random() * cam.h - cam.h / 2) / z + cam.y), i = Math.floor(w.i), j = Math.floor(w.j); if (i < 0 || j < 0 || i >= N || j >= N || !see(i, j)) continue; const b = biome[i * N + j]; if (b === 4 || (b === 0 && Math.random() < 0.94)) continue; bits.push({ x: w.i, y: w.j, b, t: 0, life: b === 0 ? 6 : 3.4, h: b === 0 ? 14 : b === 2 ? 10 : 90, s: Math.random() * 7 }); }
+  for (let n = 0; n < 3 && bits.length < 26; n++) { const w = fromWorld((Math.random() * cam.w - cam.w / 2) / z + cam.x, (Math.random() * cam.h - cam.h / 2) / z + cam.y), i = Math.floor(w.i), j = Math.floor(w.j); if (i < 0 || j < 0 || i >= N || j >= N || !see(i, j)) continue; const b = biome[i * N + j]; if (b === 4 || b === 0) continue; bits.push({ x: w.i, y: w.j, b, t: 0, life: 3.4, h: b === 2 ? 10 : 90, s: Math.random() * 7 }); }
   for (let k = bits.length - 1; k >= 0; k--) {
     const q = bits[k]; q.t += dt; if (q.t > q.life) { bits.splice(k, 1); continue; } const r = q.t / q.life, s = toScreen(cam, q.x, q.y); ctx.globalAlpha = Math.min(1, r * 6, (1 - r) * 4);
     if (q.b === 3) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x + Math.sin(q.t * 2 + q.s) * 9 * z, s.y - q.h * (1 - r) * z, 1.9 * z, 0, 7); ctx.fill(); }
     else if (q.b === 1) { ctx.save(); ctx.translate(s.x + Math.sin(q.t * 2 + q.s) * 16 * z, s.y - q.h * (1 - r) * z); ctx.rotate(q.t * 2.4 + q.s); ctx.scale(z, z * Math.cos(q.t * 3)); ctx.fillStyle = q.s > 3.5 ? '#e07a2a' : '#f0b63e'; ctx.beginPath(); ctx.ellipse(0, 0, 4, 2.2, 0, 0, 7); ctx.fill(); ctx.restore(); }
     else if (q.b === 2) { ctx.strokeStyle = 'rgba(255,240,205,.8)'; ctx.lineWidth = 1.5 * z; const x = s.x + r * 70 * z; ctx.beginPath(); ctx.moveTo(x, s.y - 6 * z); ctx.quadraticCurveTo(x + 14 * z, s.y - 12 * z, x + 30 * z, s.y - 5 * z); ctx.stroke(); }
-    else { const x = s.x + Math.sin(q.t * 0.9 + q.s) * 34 * z, y = s.y - (q.h + Math.sin(q.t * 3.1) * 7) * z, f = Math.abs(Math.sin(q.t * 13)); ctx.fillStyle = ['#ff8ab8', '#ffd84a', '#9ad8ff'][Math.floor(q.s) % 3]; for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(x + d * 2.6 * f * z, y, 2.8 * f * z + 0.4, 3.2 * z, d * 0.5, 0, 7); ctx.fill(); } ctx.fillStyle = '#2a1c16'; ctx.fillRect(x - 0.6 * z, y - 3 * z, 1.2 * z, 6 * z); }
   }
   ctx.globalAlpha = 1;
   const cyc = t % 22; if (cyc < 11) { // kuş sürüsü
