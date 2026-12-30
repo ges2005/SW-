@@ -2,7 +2,7 @@ import { CFG } from './config.js';
 import { isVisible, isSeen } from './vision.js';
 import { drawSoldier } from './soldiers.js';
 import { ground, GROUND } from './ground.js';
-import { drawBuilding, kindOf, poleOf, smokeOf, HEIGHT } from './buildings.js';
+import { drawBuilding, kindOf, wide, poleOf, smokeOf, HEIGHT } from './buildings.js';
 import { drawFlag, markOf } from './banner.js';
 import { drawIcon } from './icons.js';
 import { drawTree } from './trees.js';
@@ -105,7 +105,7 @@ export function render(ctx, cam, g, ui) {
   const NEUTRAL = '#cdd2d6', seen = g.points.filter(p => isSeen(V, p.x, p.y));
   for (const p of seen) {
     const own = ownerOf(p), live = isVisible(V, p.x, p.y), capturing = live && p.capTeam >= 0 && p.prog > 0;
-    const baseCol = own < 0 ? NEUTRAL : teamColor(own), tile = capturing ? mixHex(baseCol, teamColor(p.capTeam), p.prog) : baseCol, r = p.base ? 1.1 : 0.8, s = toScreen(cam, p.x, p.y);
+    const baseCol = own < 0 ? NEUTRAL : teamColor(own), tile = capturing ? mixHex(baseCol, teamColor(p.capTeam), p.prog) : baseCol, r = wide(p) ? 1.1 : 0.8, s = toScreen(cam, p.x, p.y);
     ctx.lineJoin = 'round'; ctx.lineWidth = 1.4 * z;
     poly(ctx, diamond(cam, p.x, p.y, r + 0.22).map(q => ({ x: q.x, y: q.y + 6 * z })), '#5d5648', '#1c152288'); poly(ctx, diamond(cam, p.x, p.y, r + 0.22), '#b9b09a', '#1c152288');
     poly(ctx, diamond(cam, p.x, p.y, r), tile, null); poly(ctx, diamond(cam, p.x, p.y, r - 0.12), null, 'rgba(255,255,255,.55)'); ctx.lineJoin = 'miter';
@@ -162,12 +162,12 @@ export function render(ctx, cam, g, ui) {
     const own = ownerOf(p), live = isVisible(V, p.x, p.y), L = lightAt(V, p.x, p.y), army = own < 0 ? -1 : armyOf(own), capturing = live && p.capTeam >= 0 && p.prog > 0;
     let st = points.get(p); if (!st) points.set(p, st = { own, t: -9, f: 1 }); if (st.own !== own) { st.own = own; st.t = live ? T : -9; }
     const e = T - st.t, pop = e < 0.9 ? 1 - Math.exp(-e * 6) * Math.cos(e * 17) * 0.55 : 1; // yeni yapı yaylanarak yükselir
-    const by = s.y - 20 * z; st.f += ((hides(p.x + p.y - 0.68, s.x, by, p.base ? 56 : 34, H - 26) ? 0.5 : 1) - st.f) * 0.15; const dim = L < 0.75;
+    const by = s.y - 20 * z; st.f += ((hides(p.x + p.y - 0.68, s.x, by, wide(p) ? 56 : 34, H - 26) ? 0.5 : 1) - st.f) * 0.15; const dim = L < 0.75;
     drawBuilding(ctx, kind, army, s.x, s.y, z, { dim, pop, alpha: st.f });
     const q = poleOf(kind), light1 = dim ? 0.55 : 1; let col = own < 0 ? null : teamColor(own), who = own, lift = 1;
     if (capturing) { if (own < 0) { who = p.capTeam; lift = p.prog; } else if (p.prog < 0.5) lift = 1 - p.prog * 2; else { who = p.capTeam; lift = p.prog * 2 - 1; } col = teamColor(who); }
     if (dim && col) col = mixHex(col, '#0a1a33', 0.5); ctx.globalAlpha = light1;
-    drawFlag(ctx, s.x + q.x * z, s.y + q.y * z * pop, q.len, z, T + p.id, col, col ? markOf(armyOf(who), lookOf(who)) : null, lift, p.base ? 1.25 : 1); ctx.globalAlpha = 1;
+    drawFlag(ctx, s.x + q.x * z, s.y + q.y * z * pop, q.len, z, T + p.id, col, col ? markOf(armyOf(who), lookOf(who)) : null, lift, wide(p) ? 1.25 : 1); ctx.globalAlpha = 1;
     const sm = !dim && smokeOf(kind, army); if (sm) for (let k = 0; k < 4; k++) { const r = (T * 0.32 + k / 4 + p.id * 0.13) % 1; ctx.globalAlpha = 0.42 * (1 - r) * Math.min(1, r * 6); ctx.fillStyle = kind === 'demirci' ? '#5b5a63' : '#d5d9de'; ctx.beginPath(); ctx.arc(s.x + (sm.x + Math.sin(r * 5 + k) * 4 + r * 13) * z, s.y + (sm.y - r * 42) * z, (3 + r * 8) * z, 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1;
   }
@@ -234,7 +234,7 @@ export function render(ctx, cam, g, ui) {
   if (CFG.fog.enabled) {
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (V.seen[i * N + j]) { const q = mp(i + 0.5, j + 0.5); ctx.fillStyle = land.tiles[i * N + j]; ctx.fillRect(q.x - m.w / N / 2 * 0.92 - 0.3, q.y - m.h / N / 2 * 0.92 - 0.3, m.w / N * 0.92 + 0.6, m.h / N * 0.92 + 0.6); }
   }
-  for (const p of g.points) { if (!isSeen(V, p.x, p.y)) continue; const q = mp(p.x, p.y); ctx.fillStyle = teamColor(ownerOf(p)); ctx.fillRect(q.x - 2, q.y - 2, 4, 4); }
+  for (const p of g.points) { if (!isSeen(V, p.x, p.y)) continue; const q = mp(p.x, p.y); const r = p.kind === 'saray' ? 4 : p.base || p.kind === 'kisla' ? 2.8 : 2; if (r > 2) { ctx.fillStyle = p.kind === 'saray' ? '#ffd24a' : '#0a1730'; ctx.fillRect(q.x - r - 1, q.y - r - 1, r * 2 + 2, r * 2 + 2); } ctx.fillStyle = teamColor(ownerOf(p)); ctx.fillRect(q.x - r, q.y - r, r * 2, r * 2); }
   if (ui.alarm) { const b = g.points.find(p => p.base && p.team === 0), q = mp(b.x, b.y), k = (performance.now() / 700) % 1; ctx.strokeStyle = `rgba(255,60,50,${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q.x, q.y, 4 + 14 * k, 0, 7); ctx.stroke(); } // üs saldırı altında
   for (const u of g.units) { if (u.team !== 0 && !isVisible(V, u.x, u.y)) continue; const q = mp(u.x, u.y); ctx.fillStyle = u.team === 0 ? '#ff8a8a' : teamColor(u.team); ctx.fillRect(q.x - 1, q.y - 1, 2.5, 2.5); }
   const vc = fromWorld(cam.x, cam.y), q = mp(vc.i, vc.j);

@@ -42,7 +42,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   ok(!(await p.isVisible('#menu')) && await p.isVisible('#tut'), 'bölüm başladı, öğretici bandı görünüyor');
   const u0 = await unitXY(0);
   await p.touchscreen.tap(u0.x, u0.y); await wait(1500);
-  ok((await p.textContent('#tut-n')) === '2/11', 'öğretici birime dokununca 2. adıma geçti');
+  ok((await p.textContent('#tut-n')) === '2/13', 'öğretici birime dokununca 2. adıma geçti');
 
   // Kazanma / kaybetme akışı
   await p.evaluate(() => { const { game } = window.__game(); game.teams.forEach(t => { if (t.id !== 0) t.alive = false; }); game.winner = 0; });
@@ -68,7 +68,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
 
   // ses: her düğme tık sesi çıkarır; müzik ve efekt seviyesi ayrı ayarlanır, saklanır, iki yerde aynı görünür
   await p.evaluate(() => { window.__cal = 0; const f = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer && this.buffer.duration < 0.4) window.__cal++; return f.apply(this, a); }; });
-  { const sessiz = []; for (const q of ['[data-tab="look"]', '[data-tab="quick"]', '[data-diff="kolay"]', '[data-diff="normal"]', '[data-en="2"]', '[data-map="classic"]', '[data-map="rand"]', '[data-tab="net"]', '[data-tab="camp"]', '#m-sound']) { const n = await p.evaluate(() => window.__cal); await p.tap(q); await wait(130); if (await p.evaluate(() => window.__cal) <= n) sessiz.push(q); } ok(sessiz.length === 0, 'menüdeki bütün düğmeler ses çıkarıyor ' + sessiz.join()); }
+  { const sessiz = []; for (const q of ['[data-tab="look"]', '[data-tab="quick"]', '[data-ayar="diff"]', '[data-diff="kolay"]', '[data-ayar="en"]', '[data-en="2"]', '[data-ayar="map"]', '[data-map="classic"]', '[data-tab="net"]', '[data-tab="camp"]', '#m-sound']) { const n = await p.evaluate(() => window.__cal); await p.tap(q); await wait(130); if (await p.evaluate(() => window.__cal) <= n) sessiz.push(q); } ok(sessiz.length === 0, 'menüdeki bütün düğmeler ses çıkarıyor ' + sessiz.join()); }
   const slide = async (box, k, f) => { const r = await p.locator(`${box} [data-vol="${k}"] .ray`).boundingBox(); await p.touchscreen.tap(r.x + 14 + (r.width - 28) * f, r.y + r.height / 2); await wait(60); };
   const seviye = () => p.evaluate(() => ['sw-muzik-seviye', 'sw-ses-seviye', 'sw-muzik'].map(k => localStorage.getItem(k)).join()), yazan = b => p.evaluate(b => [...document.querySelectorAll(b + ' .ad b')].map(e => e.textContent).join(), b);
   ok((await yazan('#a-vol')) === '70,70', 'ses penceresi açılıyor, başlangıç seviyesi 70'); await slide('#a-vol', 'muzik', 0.3); await slide('#a-vol', 'ses', 1);
@@ -86,7 +86,13 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await p.evaluate(() => localStorage.removeItem('sw-gorunum'));
 
   // Hızlı oyun
-  await p.tap('[data-tab="quick"]'); await p.tap('[data-diff="zor"]'); await p.tap('[data-en="2"]'); await p.tap('#play'); await wait(2500);
+  const sec = async (k, v) => { await p.tap(`[data-ayar="${k}"]`); await wait(250); await p.tap(`#secim [data-${k}="${v}"]`); await wait(80); };
+  await p.tap('[data-tab="quick"]'); await sec('map', 'rand');
+  ok((await p.locator('#tab-quick button:visible').count()) === 8 && !(await p.isVisible('[data-diff], [data-en], [data-map]')), 'hızlı oyunda ordu dışında ayar başına tek düğme var, seçenekler kapalı');
+  await p.tap('[data-ayar="diff"]'); await wait(250); ok((await p.locator('#secim button:visible').count()) === 3 && (await p.locator('#secim button.on').count()) === 1, 'düğmeye basınca seçenekler açılıyor, seçili olan belli');
+  await p.touchscreen.tap(190, 40); await wait(80); ok(!(await p.isVisible('#secim')), 'dışına dokununca kapanıyor');
+  await sec('diff', 'zor'); await sec('en', 2); ok(!(await p.isVisible('#secim')) && /Zor/.test(await p.textContent('[data-ayar="diff"]')) && /2 rakip/.test(await p.textContent('[data-ayar="en"]')) && (await p.evaluate(() => localStorage.getItem('sw-diff'))) === 'zor', 'seçince pencere kapanıyor, düğme seçimi gösteriyor');
+  await p.tap('#play'); await wait(2500);
   const q = await p.evaluate(() => { const { game } = window.__game(); return { seats: game.seats.join(), t: game.t }; });
   ok(q.seats === '0,1,3' && q.t > 1, 'hızlı oyun 2 rakiple çalışıyor ve zaman ilerliyor');
   ok((await p.locator('button:visible').count()) <= 8, 'oyun ekranında en fazla 8 düğme görünüyor (seçim yokken 5)');
@@ -94,6 +100,15 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   // --- Dokunmatik hareketler ---
   await freeze(); await wait(100);
   ok(!(await st()).selBar, 'seçim yokken ✋/✕ çubuğu gizli');
+
+  // binaya dokun = ne işe yaradığını anlatan kart; emir vermeye engel olmaz
+  { const bina = k => p.evaluate(async k => { const { game, cam, ui, rig } = window.__game(), q = game.points.find(o => o.kind === k && !(o.base && o.team)); rig.stop(); cam.x = (q.x - q.y) * 32; cam.y = (q.x + q.y) * 16; ui.selected.clear(); await new Promise(r => requestAnimationFrame(r)); const s = ui.project(q.x, q.y); return { x: s.x, y: s.y - 22 * cam.zoom, id: q.id }; }, k), eski = await p.evaluate(() => { const { cam } = window.__game(); return [cam.x, cam.y]; });
+    const oku = async k => { const q = await bina(k); await p.touchscreen.tap(q.x, q.y); await wait(200); const r = (await p.isVisible('#bina')) ? await p.evaluate(() => { const b = document.getElementById('bina').getBoundingClientRect(); return { t: document.getElementById('bina').innerText, sig: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight }; }) : { t: '', sig: false }; return { ...r, q }; };
+    const s = await oku('saray'), k = await oku('kisla'); ok(/Saray/.test(s.t) && /Boş/.test(s.t) && /\+4 asker/.test(s.t) && /%30/.test(s.t) && s.sig, 'saraya dokununca kart ne kattığını anlatıyor'); ok(/Kışla/.test(k.t) && /\+3 asker/.test(k.t) && k.sig, 'kışlanın kartı ayrı');
+    await p.touchscreen.tap(k.q.x, k.q.y); await wait(120); ok(!(await p.isVisible('#bina')), 'aynı binaya ikinci dokunuş kartı kapatıyor');
+    await p.evaluate(id => { window.__game().game.points[id].owner = 0; }, k.q.id); const m = await oku('kisla'); ok(/Senin/.test(m.t) && !/gönder/.test(m.t), 'benim binamda sahibi "Senin" yazıyor');
+    const u = await oku('ana'); ok(/Kale/.test(u.t) && /7 asker/.test(u.t) && (await st()).sel === (await st()).units, 'kaleye dokunmak hem hepsini seçiyor hem toplam asker yerini gösteriyor');
+    await p.evaluate(([id, x, y]) => { const { game, ui, cam } = window.__game(); game.points[id].owner = -1; ui.selected.clear(); ui.info = null; ui.toast = null; cam.x = x; cam.y = y; }, [k.q.id, ...eski]); await wait(120); }
 
   // birime dokun = seç; seçiliyken BAŞKA birime dokun = seçimi onun yanına gönder (onu seçime katmaz)
   const a = await unitXY(0), b = await unitXY(1), c = await unitXY(2);
@@ -322,6 +337,9 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   { const w2 = await unitXY(0); await p.touchscreen.tap(w2.x, w2.y); await wait(450); }
   await p.touchscreen.tap(empty.x, empty.y); await wait(120); await p.touchscreen.tap(empty.x + 8, empty.y + 5); await wait(250);
   ok(await p.evaluate(() => window.__game().game.units.some(u => u.team === 0 && u.tx !== null)), 'boşa çift dokunmak emri iptal etmiyor');
+  { const kip = () => p.evaluate(() => window.__game().game.units.filter(u => u.team === 0 && u.tx !== null).map(u => u.mode).join()), sec = async () => { await freeze(); await wait(500); const w = await unitXY(0); await p.touchscreen.tap(w.x, w.y); await wait(450); };
+    await sec(); await p.touchscreen.tap(empty.x, empty.y); await wait(120); const tek = await kip(); await p.touchscreen.tap(empty.x + 6, empty.y - 5); await wait(120); const cift = await kip(); ok(tek === 'attack' && cift === 'move', `tek dokunuş yolda savaşır, çift dokunuş dümdüz gider (${tek} -> ${cift})`);
+    await sec(); await p.touchscreen.tap(empty.x, empty.y); await wait(700); await p.touchscreen.tap(empty.x, empty.y); await wait(120); ok((await kip()) === 'attack', 'geç gelen ikinci dokunuş çift dokunuş sayılmıyor'); await freeze(); }
 
   // ana üs uyarısı
   await freeze(); await wait(100);
@@ -401,7 +419,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
 
   // --- Canlandırmalı hâl: yukarıdaki sınamalar "hareketi azalt" ile koşar; burada açılış turu, savurma, vuruş tepkisi ve zafer sevinci denenir ---
   { const c2 = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, serviceWorkers: 'block' }), q = await c2.newPage(); q.on('pageerror', e => errs.push(e.message)); q.on('console', m => m.type() === 'error' && errs.push(m.text()));
-    await q.goto(url); await q.waitForSelector('.level'); await q.tap('[data-tab="quick"]'); await q.tap('[data-en="1"]'); await q.tap('#play');
+    await q.goto(url); await q.waitForSelector('.level'); await q.tap('[data-tab="quick"]'); await q.tap('[data-ayar="en"]'); await q.waitForTimeout(400); await q.tap('#secim [data-en="1"]'); await q.tap('#play');
     const at = () => q.evaluate(() => { const { game, cam, rig } = window.__game(), b = game.points.find(k => k.base && k.team === 0); return { d: Math.hypot(cam.x - (b.x - b.y) * 32, cam.y - (b.x + b.y) * 16), z: cam.zoom, x: cam.x, busy: rig.busy }; });
     const tour = await at(); await q.waitForFunction(() => !window.__game().rig.busy, null, { timeout: 8000 }); const home = await at();
     ok(tour.d > 100 && tour.z < 0.5 && home.d < 1 && Math.abs(home.z - 0.7) < 0.01, 'açılışta kamera haritanın tepesinden üsse süzülüyor');

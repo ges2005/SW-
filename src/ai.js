@@ -14,6 +14,7 @@ export function createAI(teamId, diff = 'normal', delay = 0) {
   return { teamId, delay, D: DIFFICULTY[diff] || DIFFICULTY.normal, t: Math.random(), vision: createVision(), claimed: {}, scoutT: 20, prodT: 0 };
 }
 
+const WORTH = { saray: 7, kisla: 4 }, worth = p => WORTH[p.kind] || 0; // ortadaki değerli binalar için göze alınan fazladan yol (kare)
 const power = u => u.hp * CFG.types[u.type].dmg / CFG.types[u.type].cooldown;
 const sum = us => us.reduce((s, u) => s + power(u), 0);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -93,7 +94,7 @@ function think(g, ai) {
     let best = null, bs = Infinity;
     for (const p of g.points) {
       if (p.base || believedOwner(p) !== -1 || (ai.claimed[p.id] ?? 0) > g.t) continue;
-      const d = dist(p, myBase) + Math.random() * (2 + (D.sloppy || 0) * 20);
+      const d = dist(p, myBase) - worth(p) + Math.random() * (2 + (D.sloppy || 0) * 20);
       if (d < bs && d < 14) { bs = d; best = p; }
     }
     if (best) {
@@ -118,7 +119,7 @@ function think(g, ai) {
       const o = believedOwner(p);
       if (o === T) continue;
       if (p.base && idle.length < D.baseArmy) continue;
-      const d = dist(p, c) + (p.base ? 6 : 0) + (o >= 0 ? 2 : 0) + Math.random() * (2 + (D.sloppy || 0) * 20);
+      const d = dist(p, c) - worth(p) + (p.base ? 6 : 0) + (o >= 0 ? 2 : 0) + Math.random() * (2 + (D.sloppy || 0) * 20);
       const guard = D.smart ? sum(enemies.filter(e => dist(e, p) < 5)) / sum(idle) : 0; // gördüğü savunma bizimkine göre ne kadar güçlü
       if (guard > 1.1) continue;
       if (d + guard * 8 < bs) { bs = d + guard * 8; best = p; }

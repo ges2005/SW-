@@ -90,7 +90,7 @@ assert.ok(!isVisible(vv, foeBase.x, foeBase.y) && isSeen(vv, foeBase.x, foeBase.
 const g2 = createGame();
 const ais = [0, 1, 2, 3].map(t => createAI(t));
 for (let i = 0; i < 20 * 600; i++) { ais.forEach(a => stepAI(g2, a, 0.05)); step(g2, 0.05); if (g2.events.length > 400) g2.events.splice(0, 200); }
-for (const t of g2.teams) assert.ok(unitCount(g2, t.id) <= 12, 'hiçbir takım 12 asker yerini aşamaz');
+for (const t of g2.teams) assert.ok(unitCount(g2, t.id) <= CFG.economy.capMax, 'hiçbir takım asker sınırını aşamaz');
 console.log('ok; kazanan:', g2.winner, 'sahip olunan:', [0, 1, 2, 3].map(t => ownedCount(g2, t)));
 
 // Harita üretimi: tekrarlanabilir, adil (4 köşe birebir aynı), geçerli
@@ -106,7 +106,11 @@ for (const seed of [0, 11, 23, 37, 42, 77, 123, 999, 31337]) {
   for (const p of a) assert.ok(p.x >= 0.5 && p.x <= 23.5 && p.y >= 0.5 && p.y <= 23.5, 'harita içinde');
   for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) assert.ok(Math.hypot(a[i].x - a[j].x, a[i].y - a[j].y) >= 2.7, `seed ${seed}: noktalar çok yakın`);
   const kinds = a.map(p => p.kind);
-  assert.ok(kinds.includes('kule') && kinds.includes('demirci') && kinds.filter(k => k === 'eko').length >= 8, 'tür dağılımı');
+  for (const [k, n] of Object.entries({ ana: 4, eko: 8, demirci: 4, kule: 4, kisla: 4, saray: 1 })) assert.equal(kinds.filter(x => x === k).length, n, `seed ${seed}: ${k} sayısı`);
+  // ortası boş kalmaz: saray tam merkezde, her kışla iki komşu kalenin arasında (hiçbirinin yanı başında değil) ve kaleden çok ortaya yakın
+  const palace = a.find(p => p.kind === 'saray'), bases = a.filter(p => p.base), to = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+  assert.ok(palace.x === 12 && palace.y === 12);
+  for (const p of a) if (p.kind === 'kisla') { const d = bases.map(b => to(p, b)).sort((x, y) => x - y); assert.ok(d[1] - d[0] < 2.2 && d[0] > 7 && to(p, palace) < d[0], `seed ${seed}: kışla çekişmeli yerde değil ${d}`); }
 }
 assert.notDeepEqual(buildPoints(11).map(p => [p.x, p.y]), buildPoints(23).map(p => [p.x, p.y]), 'farklı seed farklı harita');
 
@@ -221,13 +225,13 @@ console.log('yetenek testleri tamam');
 }
 console.log('geri çekilme ve üretim ilerlemesi testleri tamam');
 
-// Asker değeri: 12 sınırı, dev kuralları, tecrübe, dinlenme, hedef seçme, ordu güçleri
+// Asker değeri: asker sınırı, dev kuralları, tecrübe, dinlenme, hedef seçme, ordu güçleri
 {
   const arena = (armies) => { const d = createGame({ armies }); d.units = []; d.teams.forEach(t => { t.spawnT = -1e9; for (const k in t.skills) t.skills[k] = 0; }); d.points.forEach(p => { p.cd = 1e9; }); return d; };
   const run = (d, sec) => { for (let i = 0; i < 20 * sec; i++) step(d, 0.05); };
-  // kapasite: bütün noktalar alınsa da 12
+  // kapasite üst sınırı: bütün noktalar alınsa da capMax
   const c = arena(); c.points.forEach(p => { if (!p.base) p.owner = 0; });
-  assert.equal(capacity(c, 0), 12);
+  assert.equal(capacity(c, 0), CFG.economy.capMax);
   // dev: en az 3 nokta, tek tane, 2 yer; üretilince eski türe döner
   const d = arena(); assert.equal(prodBlock(d, 0, 'dev'), 'nokta');
   d.points.filter(p => !p.base).slice(0, 3).forEach(p => { p.owner = 0; });
@@ -251,7 +255,7 @@ console.log('geri çekilme ve üretim ilerlemesi testleri tamam');
   hero.hp = 0.31 * hero.maxHp; const killer = spawnUnit(x, 1, 'zirh', hero.x + 1, hero.y); run(x, 3); void killer;
   assert.equal(x.events.filter(e => e.type === 'vet').length, 1, 'kıdemli uyarısı bir kez gelir');
   // dinlenme: kendi noktasında iyileşir, uzakta iyileşmez
-  const r = arena(), b = r.points.find(p => p.base && p.team === 0), near = spawnUnit(r, 0, 'piyon', b.x + 1, b.y), away = spawnUnit(r, 0, 'piyon', 12, 8); near.hp = away.hp = 50; run(r, 10);
+  const r = arena(), b = r.points.find(p => p.base && p.team === 0), near = spawnUnit(r, 0, 'piyon', b.x + 1, b.y), away = spawnUnit(r, 0, 'piyon', 9.5, 9.5); near.hp = away.hp = 50; run(r, 10);
   assert.ok(near.hp > 80 && away.hp === 50, 'yalnızca kendi noktasında dinlenen iyileşir');
   // kalabalık birimi harita dışına itemez, harita dışı hedefe takılmaz
   const o1 = arena(); for (let i = 0; i < 12; i++) spawnUnit(o1, 0, i ? 'piyon' : 'dev', 12 + i * 0.01, 0.1 + i * 0.01);
@@ -267,6 +271,21 @@ console.log('geri çekilme ve üretim ilerlemesi testleri tamam');
   assert.ok(m.dealt > base.dealt * 1.25, 'mehter hasarı artırır'); assert.ok(k.taken < base.taken * 0.55, 'kalkan alınan hasarı yarılar');
   assert.ok(q.taken < base.taken, 'kum fırtınası düşmanı yavaşlatır'); assert.ok(o.taken < base.taken * 0.7, 'öfke vurdukça iyileştirir');
 }
+  // vuran da yara alan da öğrenir: öldürmek en çok, vurmak orta, yara almak en az kazandırır; ölen ve uzaktan yanan boşa öğrenmez
+  { const y = arena(), a = spawnUnit(y, 0, 'piyon', 6, 6), b = spawnUnit(y, 1, 'piyon', 6.8, 6); while (a.hp > 125 && b.hp > 125) step(y, 0.05);
+    const verilen = 1 - b.hp / b.maxHp, alinan = 1 - a.hp / a.maxHp;
+    assert.ok(Math.abs(a.xp - verilen - alinan * CFG.levels.wound) < 0.02, `vuruş ve yara tecrübesi ${a.xp}`); assert.ok(b.xp > 0 && CFG.levels.wound < 0.5);
+    b.hp = 1; const once = a.xp; a.cd = 0; step(y, 0.05); assert.ok(a.xp > once + 1, 'öldürmek en çok kazandırır'); }
+  { const y = arena(), a = spawnUnit(y, 0, 'piyon', 6, 6), t = y.points.find(p => p.kind === 'kule'); t.owner = 1; t.cd = 0; a.x = t.x + 3; a.y = t.y; a.hold = true; for (let i = 0; i < 20 * 4; i++) step(y, 0.05); assert.ok(a.hp < a.maxHp && a.xp > 0, 'kulenin yaraladığı asker de öğrenir'); }
+  // binaların katkısı: ortadaki saray ve kışlalar köyden çok asker verir; her alan asker sayısını artırır
+  { const y = arena(), al = k => { const q = y.points.find(p => p.kind === k && p.owner < 0), c = capacity(y, 0), h = spawnProgress(y, 0).total; q.owner = 0; return [capacity(y, 0) - c, h - spawnProgress(y, 0).total]; };
+    const koy = al('eko'), dem = al('demirci'), kule = al('kule'), kis = al('kisla'), sar = al('saray');
+    assert.deepEqual([koy[0], dem[0], kule[0], kis[0], sar[0]], [1, 1, 1, 3, 4], 'asker yerleri'); assert.ok(koy[1] > 0 && sar[1] > koy[1] && kis[1] === 0, 'köy ve saray üretimi hızlandırır'); assert.equal(capacity(y, 0), 14);
+    y.points.forEach(p => { if (!p.base) p.owner = 1; }); assert.equal(capacity(y, 0), 4, 'kaybedince asker yeri de gider'); }
+  // saray geç alınır; sancağı ve ortadaki binaların yeri sisin altından bilinir, içindeki asker bilinmez
+  { const y = arena(), q = y.points.find(p => p.kind === 'saray'), v = createVision(); updateVision(v, y, 0); assert.ok(isSeen(v, 12, 12) && !isVisible(v, 12, 12) && y.points.filter(p => p.kind === 'kisla').every(p => isSeen(v, p.x, p.y)));
+    const u = spawnUnit(y, 2, 'piyon', 12, 12); u.hold = true; let t = 0; while (q.owner < 0 && t < 60) { step(y, 0.05); t += 0.05; } assert.ok(Math.abs(t - CFG.capture.saray[0]) < 0.2, 'saray süresi ' + t);
+    assert.ok(y.events.some(e => e.type === 'capture' && e.kind === 'saray')); updateVision(v, y, 0); assert.equal(v.known[q.id], 2); assert.ok(!isVisible(v, 12, 12)); }
 console.log('asker değeri, dev, tecrübe ve ordu gücü testleri tamam');
 
 // Sesler: her ordunun her durum için sözü ve kaydı var, internetsiz listesi güncel
@@ -341,6 +360,11 @@ console.log('çevrimiçi durum ve emir testleri tamam');
   const gone = Math.hypot(u.x - x0, u.y - y0) / 2 / CFG.types.piyon.speed;
   assert.ok(gone > 1.15 && gone < 1.3, `1,25 hızla koşar (${gone.toFixed(2)})`); assert.equal(foe.hp, hp, 'çekilirken vurmaz');
   assert.ok(Math.hypot(u.tx - h.x, u.ty - h.y) < 2.5, 'ana üsse koşar');
+  // tek dokunuş ('attack'): yolda düşman görünce ona saldırır; çift dokunuş ('move'): yanından geçer, varana kadar durmaz ve vurmaz
+  const yol = mode => { const f = createGame({}); f.points = f.points.filter(p => p.base); f.teams.forEach(t => { t.spawnT = -1e9; }); f.units = [mk(1, 0, 6, 12), mk(2, 1, 11, 12.8)]; const e = f.units[1]; e.hold = true; const can = e.hp; orderMove(f, [1], 17, 12, mode); let durdu = 0; for (let i = 0; i < 20 * 5.2; i++) { step(f, 0.05); const m = f.units.find(q => q.id === 1); if (m && m.tx !== null && !m.moving) durdu++; } const m = f.units.find(q => q.id === 1); return { x: m && m.x, vurdu: e.hp < can, durdu }; };
+  const tek = yol('attack'), cift = yol('move'); assert.ok(tek.vurdu && tek.x < 12, 'tek dokunuşta yoldaki düşmana saldırır'); assert.ok(!cift.vurdu && cift.x > 16.5 && cift.durdu === 0, 'çift dokunuşta dümdüz gider ' + JSON.stringify(cift));
+  // savaştan geri gönderilen asker peşindekinden kurtulunca yolda gördüğü yeni düşmana yine saldırır
+  const c = fight(); c.units[1].hold = true; c.units.push(mk(3, 2, 4.5, 12)); c.units[2].hold = true; const yeni = c.units[2], can = yeni.hp; orderMove(c, [1], 2, 12, 'attack'); assert.equal(c.units[0].mode, 'move'); for (let i = 0; i < 20 * 5; i++) step(c, 0.05); assert.ok(yeni.hp < can, 'kurtulunca yine savaşır');
 }
 // Ele geçirme: boş nokta 6 sn, rakibin noktası 12 sn; içeride rakip varken durur, kimse kalmayınca söner
 {

@@ -86,6 +86,31 @@ const DRAW = {
     2: (d, m) => { const t = (a, b, c, h0, h1, k) => { const q = 0.045 * k; d.poly([P(a, c, h0), P(c, c, h0), P(c - q, c - q, h1), P(a + q, c - q, h1)], m.duvar); d.poly([P(c, a, h0), P(c, c, h0), P(c - q, c - q, h1), P(c - q, a + q, h1)], shade(m.duvar, 0.78)); }; t(-0.66, 0, 0.08, 0, 64, 2.4); for (const h of [22, 42]) for (let k = 0; k < 3; k++) { const [px, py] = P(-0.48 + k * 0.17, 0.02 - h * 0.0014, h); d.x.fillStyle = m.ahsap; d.x.fillRect(px - 2, py - 1.5, 5, 3); } d.win('L', [-0.29, 0], 0.1, 48, 58); d.box(-0.6, -0.6, 0.02, 0.02, 64, 71, m.tas); d.teeth(-0.6, -0.6, 0.02, 0.02, 71, m.duvar, 3, 7); d.box(-0.46, -0.46, -0.12, -0.12, 71, 84, m.duvar); d.dome(-0.29, -0.29, 0.2, 84, 19, m.kubbe, true); },
     3: (d, m) => { const post = (a, b, h0, h1) => { d.line([P(a, b, h0), P(a, b, h1)], INK, 5); d.line([P(a, b, h0), P(a, b, h1)], m.ahsap, 3); }; post(-0.6, -0.6, 0, 52); post(0, -0.6, 0, 52); post(-0.6, 0, 0, 52); for (const [p, q] of [[P(-0.6, 0, 4), P(0, 0, 40)], [P(0, 0, 4), P(-0.6, 0, 40)], [P(0, 0, 4), P(0, -0.6, 40)], [P(0, -0.6, 4), P(0, 0, 40)]]) { d.line([p, q], INK, 3.6); d.line([p, q], shade(m.ahsap, 0.9), 2); } post(0, 0, 0, 52); d.box(-0.72, -0.72, 0.12, 0.12, 50, 55, m.ahsap); d.box(-0.68, -0.68, 0.08, 0.08, 55, 66, m.duvar); for (let a = -0.6; a < 0.05; a += 0.13) d.line([P(a, 0.08, 55), P(a, 0.08, 66)], shade(m.duvar, 0.7), 1); for (const [a, b] of [[0.06, 0.06], [-0.64, 0.06], [0.06, -0.64]]) post(a, b, 66, 80); d.hip(-0.72, -0.72, 0.12, 0.12, 78, 108, m.cati, 0.12); const T = P(-0.3, -0.3, 108); d.poly([T, [T[0] - 13, T[1] + 13], [T[0] - 7, T[1] + 12], [T[0] - 2, T[1] + 19], [T[0] + 4, T[1] + 13], [T[0] + 11, T[1] + 12]], '#f1f8fc', 1); },
   },
+  // ---- kışla: çok asker yeri veren uzun koğuş; cephesinde kocaman kılıç kalkan arması ----
+  kisla: Object.fromEntries([-1, 0, 1, 2, 3].map(k => [k, (d, m) => {
+    const a0 = -1.02, b0 = -0.72, a1 = 0.26, b1 = 0.08, H = k === 2 ? 30 : 22, bos = k < 0; d.box(a0, b0, a1, b1, 0, H, m.duvar); d.box(a0 - 0.03, b0 - 0.03, a1 + 0.03, b1 + 0.03, 0, 5, m.tas); d.courses(a0, b0, a1, b1, 5, H, 8, shade(m.duvar, 0.84));
+    for (const a of [-0.8, 0.04]) d.arch('L', [a, b1 + 0.03], 0.24, 0, 18, bos ? '#3d3934' : k === 3 ? '#3f2a1a' : '#5b3a22', bos ? null : m.vurgu); for (const b of [-0.55, -0.32, -0.09]) d.win('R', [a1, b], 0.13, 9, H - 5, bos ? '#3d3934' : '#2c3a52');
+    if (k === 2) { d.teeth(a0, b0, a1, b1, H, m.duvar, 6, 6); for (const a of [-0.8, -0.38, 0.04]) d.dome(a, -0.32, 0.17, H, 15, m.kubbe); }
+    else if (k === 0) { d.hip(a0, b0, a1, b1, H, 50, m.cati, 0.13); for (const a of [-0.72, -0.04]) d.dome(a, -0.32, 0.08, 40, 8, GOLD); }
+    else { d.gable(a0, b0, a1, b1, H, k === 3 ? 58 : 52, m.cati, 0.12); if (bos) d.poly([P(-0.75, 0.04, 31), P(-0.5, 0.04, 32), P(-0.55, -0.1, 40), P(-0.74, -0.12, 41)], '#3a3733', 1); }
+    if (k === 1) for (const a of [-0.9, -0.38, 0.14]) { d.box(a - 0.07, -0.34, a + 0.07, -0.2, 44, 60, m.tas); d.teeth(a - 0.09, -0.36, a + 0.09, -0.18, 60, m.tas, 2, 4); }
+    if (k === 3) d.poly([P(a0 - 0.12, -0.32, 58), P(a1 + 0.12, -0.32, 58), P(a1 + 0.12, -0.16, 43), P(0.1, -0.2, 47), P(-0.2, -0.12, 40), P(-0.5, -0.2, 47), P(-0.8, -0.13, 41), P(a0 - 0.12, -0.17, 44)], '#f1f8fc', 1);
+    const [cx, cy] = P(-0.38, b1 + 0.02, k === 2 ? 19 : 17), x = d.x; x.save(); x.translate(cx, cy); x.scale(1.3, 1.3); x.translate(-cx, -cy); for (const q of [-1, 1]) { d.line([[cx - q * 13, cy + 11], [cx + q * 13, cy - 13]], INK, 4.6); d.line([[cx - q * 13, cy + 11], [cx + q * 13, cy - 13]], bos ? '#b9bcc0' : '#eef3f8', 2.4); d.line([[cx - q * 12, cy + 5], [cx - q * 6, cy + 10]], bos ? '#7a7267' : GOLD, 2.4); }
+    x.beginPath(); x.moveTo(cx - 9, cy - 9); x.quadraticCurveTo(cx, cy - 12, cx + 9, cy - 9); x.quadraticCurveTo(cx + 9, cy + 5, cx, cy + 11); x.quadraticCurveTo(cx - 9, cy + 5, cx - 9, cy - 9); x.fillStyle = bos ? '#8d8a82' : m.vurgu; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke(); x.strokeStyle = bos ? '#c9c6be' : GOLD; x.lineWidth = 1.6; x.beginPath(); x.moveTo(cx, cy - 9); x.lineTo(cx, cy + 8); x.moveTo(cx - 7, cy - 3); x.lineTo(cx + 7, cy - 3); x.stroke(); x.restore();
+  }])),
+  // ---- saray: haritanın ortasındaki altın kubbeli yapı; boşken de altını parlar ----
+  saray: Object.fromEntries([-1, 0, 1, 2, 3].map(k => [k, (d, m) => {
+    const G = k < 0 ? '#d9b867' : '#ffc83d', bos = k < 0, dark = bos ? '#4a453d' : '#2c3a52', rim = bos ? '#c4bfb2' : '#fff6df';
+    d.box(-1.12, -1.12, 0.42, 0.42, 0, 8, m.tas); for (let i = 0; i < 3; i++) d.box(-0.68 + i * 0.03, 0.42, -0.04 - i * 0.03, 0.66 - i * 0.08, 0, 2.7 * (i + 1), shade(m.tas, 1.08)); // merdiven
+    d.box(-0.98, -0.98, 0.26, 0.26, 8, 36, m.duvar); for (const u of [-0.78, 0.06]) d.arch('L', [u, 0.26], 0.2, 13, 30, dark, rim); d.arch('L', [-0.36, 0.26], 0.36, 8, 32, bos ? '#3d3934' : '#6b3d20', G); for (const u of [-0.78, -0.36, 0.06]) d.arch('R', [0.26, u], 0.22, 13, 30, dark, rim);
+    const band1 = (r, h) => { d.line([P(-0.36 - r, -0.36 + r, h), P(-0.36 + r, -0.36 + r, h), P(-0.36 + r, -0.36 - r, h)], INK, 4.6); d.line([P(-0.36 - r, -0.36 + r, h), P(-0.36 + r, -0.36 + r, h), P(-0.36 + r, -0.36 - r, h)], G, 3); }; band1(0.63, 35);
+    const cap = (a, b, r, h, hh) => (k === 1 ? d.cone(a, b, r, h, h + hh * 1.5, G) : k === 3 ? (d.box(a - r, b - r, a + r, b + r, h, h + 7, m.duvar), d.hip(a - r, b - r, a + r, b + r, h + 7, h + hh * 1.5 + 4, G, 0.05)) : d.dome(a, b, r, h, hh, G, k === 2));
+    cap(-0.86, -0.86, 0.12, 36, 14); d.box(-0.74, -0.74, 0.02, 0.02, 36, 54, m.duvar); for (const u of [-0.58, -0.36, -0.14]) { d.win('L', [u, 0.02], 0.1, 41, 50, bos ? '#4a453d' : '#ffd98a'); d.win('R', [0.02, u], 0.1, 41, 50, bos ? '#4a453d' : '#ffd98a'); } band1(0.38, 53);
+    if (k === 3) { d.gable(-0.8, -0.74, 0.08, 0.02, 54, 92, G, 0.14); for (const q of [1, -1]) { const [px, py] = P(0.22, -0.36, 90); d.line([[px, py + 3], [px + q * 8, py - 10], [px + q * 14, py - 9]], INK, 4.8); d.line([[px, py + 3], [px + q * 8, py - 10], [px + q * 14, py - 9]], '#fff1b8', 2.7); } }
+    else if (k === 1) { d.gable(-0.76, -0.7, 0.04, -0.02, 54, 82, m.cati, 0.08); d.box(-0.52, -0.52, -0.2, -0.2, 62, 86, m.tas); d.win('L', [-0.36, -0.2], 0.1, 70, 82, '#ffd98a'); d.win('R', [-0.2, -0.36], 0.1, 70, 82, '#ffd98a'); d.cone(-0.36, -0.36, 0.25, 86, 122, G); }
+    else { d.cyl(-0.36, -0.36, 0.37, 54, 62, m.duvar); d.dome(-0.36, -0.36, 0.37, 62, k === 2 ? 42 : 36, G, k === 2); }
+    cap(0.14, -0.86, 0.12, 36, 14); cap(-0.86, 0.14, 0.12, 36, 14); cap(0.14, 0.14, 0.12, 36, 14);
+  }])),
   // ---- kale: ana üs ----
   kale: {
     '-1': (d, m) => { d.box(-1.1, -1.1, 0.4, 0.4, 0, 30, m.duvar); d.courses(-1.1, -1.1, 0.4, 0.4, 0, 30, 8, '#8a877e'); d.teeth(-1.1, -1.1, 0.4, 0.4, 30, m.duvar, 4, 7); d.box(-0.8, -0.8, 0.0, 0.0, 30, 56, m.duvar); d.arch('L', [-0.35, 0.4], 0.44, 0, 25, '#3d3934'); },
@@ -113,21 +138,22 @@ function forge(d, m, roof, glow) { // önü açık atölye: içeride ocak yanar
 }
 
 // Bayrak direğinin dibi (yerel piksel) ve duman çıkan baca
-const POLE = { koy: [0.45, -0.6, 0, 74], demirci: [0.45, -0.6, 0, 74], kule: [0.42, -0.5, 0, 78], kale: [-0.4, -0.4, 94, 46] };
+const POLE = { kisla: [0.45, -0.62, 0, 76], saray: [0.62, -0.5, 0, 104], koy: [0.45, -0.6, 0, 74], demirci: [0.45, -0.6, 0, 74], kule: [0.42, -0.5, 0, 78], kale: [-0.4, -0.4, 94, 46] };
 const SMOKE = { demirci: [-0.62, -0.68, 74], koy: [0.07, -0.68, 78] };
 export function poleOf(kind) { const [a, b, h, len] = POLE[kind], [x, y] = P(a, b, h); return { x, y, len }; }
 export const smokeOf = (kind, army) => { if (kind === 'demirci' ? army < 0 : kind !== 'koy' || army !== 1) return null; const [a, b, h] = SMOKE[kind], q = P(a, b, h); return { x: q[0], y: q[1] }; };
-export const kindOf = p => (p.base ? 'kale' : p.kind === 'demirci' ? 'demirci' : p.kind === 'kule' ? 'kule' : 'koy');
-export const HEIGHT = { koy: 74, demirci: 74, kule: 112, kale: 104 };
+export const kindOf = p => (p.base ? 'kale' : DRAW[p.kind] ? p.kind : 'koy');
+export const wide = p => p.base || p.kind === 'saray'; // geniş kaideli büyük yapılar
+export const HEIGHT = { koy: 74, demirci: 74, kisla: 62, saray: 112, kule: 112, kale: 104 };
 
 const made = new Map();
 // dim: keşfedilmiş ama şu an görünmeyen yerdeki koyu hâli
 export function building(kind, army, dim = false) {
   const key = `${kind}${army}${dim}`; let s = made.get(key); if (s) return s;
   const c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.scale(S, S); x.translate(OX, OY); x.lineCap = x.lineJoin = 'round';
-  const d = painter(x); d.style = army; const q = kind === 'kale' ? 1.15 : 0.95; x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); [[-q, -q + 0.1], [0.55, -q + 0.1], [0.75, 0.2], [0.3, 0.5], [-q, 0.5]].forEach(p => x.lineTo(...P(...p))); x.fill();
+  const d = painter(x); d.style = army; const q = kind === 'kale' || kind === 'saray' ? 1.15 : 0.95; x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); [[-q, -q + 0.1], [0.55, -q + 0.1], [0.75, 0.2], [0.3, 0.5], [-q, 0.5]].forEach(p => x.lineTo(...P(...p))); x.fill();
   DRAW[kind][army](d, MAT[army]);
-  if (dim) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(8,22,46,.55)'; x.fillRect(0, 0, c.width, c.height); }
+  if (dim) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = kind === 'saray' ? 'rgba(8,22,46,.36)' : 'rgba(8,22,46,.55)'; x.fillRect(0, 0, c.width, c.height); }
   s = { canvas: c }; made.set(key, s); return s;
 }
 export function drawBuilding(ctx, kind, army, sx, sy, z, o = {}) {

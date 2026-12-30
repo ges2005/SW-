@@ -22,11 +22,10 @@ export function createGame(opts = {}) {
 export const ownedCount = (g, t) => g.points.filter(p => p.owner === t).length;
 // Kapasitede kaplanan yer (dev 2 sayılır)
 export const unitCount = (g, t) => g.units.reduce((n, u) => n + (u.team === t ? CFG.types[u.type].slots : 0), 0);
-export const spawnInterval = (g, t) => {
-  const e = CFG.economy;
-  return Math.max(e.spawnMin, e.spawnBase - e.spawnPerPoint * (ownedCount(g, t) - 1));
-};
-export const capacity = (g, t) => Math.min(CFG.economy.capMax, CFG.economy.capBase + CFG.economy.capPerPoint * (ownedCount(g, t) - 1));
+// Takımın binalarının toplam katkısı: 'yer' | 'hiz' | 'guc' (CFG.buildings)
+export const gains = (g, t, what) => g.points.reduce((n, p) => n + (p.owner === t ? CFG.buildings[p.kind][what] || 0 : 0), 0);
+export const spawnInterval = (g, t) => Math.max(CFG.economy.spawnMin, CFG.economy.spawnBase / (1 + gains(g, t, 'hiz')));
+export const capacity = (g, t) => Math.min(CFG.economy.capMax, gains(g, t, 'yer'));
 // Bu tür şu an üretilebilir mi: null = evet, yoksa neden ('dolu' | 'nokta' | 'var')
 export function prodBlock(g, t, type) {
   const U = CFG.types[type];
@@ -34,32 +33,37 @@ export function prodBlock(g, t, type) {
   if (U.max && g.units.filter(u => u.team === t && u.type === type).length >= U.max) return 'var';
   return unitCount(g, t) + U.slots > capacity(g, t) ? 'dolu' : null;
 }
-export const buff = (g, t) => {
-  const forges = g.points.filter(p => p.owner === t && p.kind === 'demirci').length;
-  return 1 + CFG.economy.buffPerPoint * (ownedCount(g, t) - 1 + forges);
-};
+export const buff = (g, t) => 1 + gains(g, t, 'guc');
 const mult = (a, d) => (a === d ? 1 : CFG.types[a].beats === d ? CFG.counter.advantage : CFG.types[d].beats === a ? CFG.counter.disadvantage : 1);
 
 const LV = CFG.levels, S = CFG.skills;
-// Hasar tek yerden geçer: ordu güçleri, tecrübe ve seviye atlama burada işlenir. src: vuran birim (kule/yetenekte null)
+// Tecrübe kazandırır; eşik geçildiyse seviye atlatır (can artar, bir kısmı da iyileşir)
+function learn(g, u, xp) {
+  u.xp += xp;
+  while (u.lvl < LV.xp.length && u.xp >= LV.xp[u.lvl]) {
+    u.lvl++;
+    const hp = u.base * LV.mult[u.lvl - 1];
+    u.hp = Math.min(hp, u.hp + (hp - u.maxHp) + LV.heal * hp); u.maxHp = hp;
+    g.events.push({ type: 'level', x: u.x, y: u.y, team: u.team, lvl: u.lvl, id: u.id });
+  }
+}
+// Hasar tek yerden geçer: ordu güçleri ve tecrübe burada işlenir. src: vuran birim (kule/yetenekte null)
 function hurt(g, foe, dmg, src) {
   if (foe.hp <= 0) return 0;
   if (foe.kalkan > 0) dmg *= S.kalkan.takenMult;
-  const dealt = Math.min(foe.hp, dmg);
+  const dealt = Math.min(foe.hp, dmg), worth = dealt / foe.maxHp * CFG.types[foe.type].slots;
   foe.hp -= dmg; foe.calm = 0;
   if (foe.lvl >= 3 && foe.hp > 0 && foe.hp < 0.3 * foe.maxHp && !foe.warned) { foe.warned = true; g.events.push({ type: 'vet', x: foe.x, y: foe.y, team: foe.team, id: foe.id }); }
+  if (foe.hp > 0) learn(g, foe, dealt / foe.maxHp * LV.wound); // yara alan da biraz öğrenir
   if (!src) return dealt;
   src.calm = 0; foe.by = src.team;
   if (src.ofke > 0) src.hp = Math.min(src.maxHp, src.hp + dealt * S.ofke.leech);
-  src.xp += dealt / foe.maxHp * CFG.types[foe.type].slots + (foe.hp <= 0 ? (foe.type === 'dev' ? 3 : 1) : 0);
-  while (src.lvl < LV.xp.length && src.xp >= LV.xp[src.lvl]) {
-    src.lvl++;
-    const hp = src.base * LV.mult[src.lvl - 1];
-    src.hp = Math.min(hp, src.hp + (hp - src.maxHp) + LV.heal * hp); src.maxHp = hp;
-    g.events.push({ type: 'level', x: src.x, y: src.y, team: src.team, lvl: src.lvl, id: src.id });
-  }
+  learn(g, src, worth + (foe.hp <= 0 ? (foe.type === 'dev' ? 3 : 1) : 0)); // her vuruş kazandırır, öldürmek en çok
   return dealt;
 }
+
+// Bu noktayı almak kaç saniye sürer (şimdiki sahibine göre)
+export const captureTime = p => (p.base ? CFG.capture.base : p.kind === 'saray' ? CFG.capture.saray[p.owner >= 0 ? 1 : 0] : p.owner >= 0 ? CFG.capture.owned : CFG.capture.neutral);
 
 function basePoint(g, t) { return g.points.find(p => p.base && p.team === t); }
 
@@ -94,7 +98,7 @@ export function commandMove(g, ids, x, y, mode = 'attack') {
   const set = new Set(ids);
   const us = g.units.filter(u => set.has(u.id));
   us.forEach((u, i) => { // hedef çevresinde dağıt
-    u.mode = mode; u.hold = false; u.retreat = false; u.focus = 0; u.form = 0; u.post = null; u.away = false;
+    u.mode = mode; u.hold = false; u.retreat = false; u.focus = 0; u.form = 0; u.post = null; u.away = false; u.flee = null;
     const a = i * 2.4, r = Math.sqrt(i) * 0.45;
     u.tx = Math.min(N - .5, Math.max(.5, x + Math.cos(a) * r));
     u.ty = Math.min(N - .5, Math.max(.5, y + Math.sin(a) * r));
@@ -102,7 +106,7 @@ export function commandMove(g, ids, x, y, mode = 'attack') {
 }
 
 // Oyuncunun "oraya git" emri. Dövüşen asker savaşı hemen bırakıp gider; yakında düşman varken ondan uzağa gönderilen de öyle.
-// Ötekiler yolda düşman görürse savaşır.
+// Ötekiler yolda düşman görürse savaşır; savaştan ayrılanlar da peşlerindeki düşmandan kurtulunca yeniden öyle olur.
 export function commandGo(g, ids, x, y) {
   const set = new Set(ids), direct = new Set();
   for (const u of g.units) {
@@ -115,7 +119,7 @@ export function commandGo(g, ids, x, y) {
   }
   commandMove(g, ids, x, y, 'attack');
   lineUp(g, g.units.filter(u => set.has(u.id)), x, y);
-  for (const u of g.units) if (direct.has(u.id)) u.mode = 'move';
+  for (const u of g.units) if (direct.has(u.id)) { u.mode = 'move'; u.flee = g.units.filter(v => v.team !== u.team && Math.hypot(v.x - u.x, v.y - u.y) < CFG.sight + 1.5).map(v => v.id); }
 }
 
 // Sıra düzeni: gidiş yönüne göre önde kalkanlılar, sonra devler, kılıçlılar, en arkada okçular. Düzenin ortası hedefe oturur.
@@ -272,6 +276,7 @@ export function step(g, dt) {
     }
     if (u.focus && (!foe || foe.id !== u.focus)) u.focus = 0;
     const U = CFG.types[u.type], range = slowed && U.range > 2 ? U.range * S.kum.rangeMult : U.range;
+    if (u.flee && !g.units.some(v => u.flee.includes(v.id) && v.hp > 0 && Math.hypot(v.x - u.x, v.y - u.y) <= CFG.sight + 0.5)) { u.flee = null; if (u.mode === 'move') u.mode = 'attack'; } // bıraktığı savaş geride kaldı: önüne çıkanla yine savaşır
     const marching = u.tx !== null && u.mode === 'move'; // koşarken savaşmaz
     u.busy = !marching && !!foe && (fd <= range || fd <= reach);
     if (!marching && foe && fd <= range) {
@@ -335,11 +340,11 @@ export function step(g, dt) {
     const t = present.size ? [...present][0] : -1;
     if (t < 0 || t === p.owner) { p.prog = Math.max(0, p.prog - dt / (t < 0 ? CFG.capture.decay : CFG.capture.rescue)); if (!p.prog) p.capTeam = -1; continue; }
     if (p.capTeam !== t) { p.capTeam = t; p.prog = 0; }
-    p.prog += dt / (p.base ? CFG.capture.base : p.owner >= 0 ? CFG.capture.owned : CFG.capture.neutral);
+    p.prog += dt / captureTime(p);
     if (p.prog >= 1) {
       const prev = p.owner;
       p.owner = t; p.prog = 0; p.capTeam = -1;
-      g.events.push({ type: 'capture', x: p.x, y: p.y, team: t, big: p.base ? 1 : 0 });
+      g.events.push({ type: 'capture', x: p.x, y: p.y, team: t, kind: p.kind, big: p.base || p.kind === 'saray' ? 1 : 0 });
       if (p.base && prev >= 0) eliminate(g, prev);
     }
   }

@@ -1,18 +1,20 @@
 import { toTile, clampCam, minimapRect } from './iso.js';
 import { orderMove, orderAttack, orderRetreat, orderRestore } from './orders.js';
-import { isVisible } from './vision.js';
+import { isVisible, isSeen } from './vision.js';
+import { kindOf, wide, HEIGHT } from './buildings.js';
 
 // Dokunmatik öncelikli kontrol (fare ile de aynı):
 //   birime dokun               -> seçili değilken seç (seçiliye tekrar dokun = bırak); çift dokun: ekrandaki aynı türden hepsi
 //   seçiliyken BAŞKA birime dokun -> seçimi o birimin yanına gönderir (onu seçime katmaz); çoklu seçim için çerçeve çiz
 //   seçiliyken DÜŞMANA dokun   -> seçilenler yalnızca o hedefe odaklanır
 //   üssüne dokun               -> (seçim yokken) hepsini seç
+//   seçim yokken binaya dokun  -> ne işe yaradığını anlatan kart açılır (binakart.js)
 //   seçiliyken ÜSSE dokun      -> geri çekil (savaşmadan, 1,25 hızla ana üsse koşar, varınca mevzi tutar); ayrıca ↩ Çekil düğmesi
 //   boş yere dokun             -> seçili birimleri gönder (dövüşenler savaşı bırakıp gider); emirden sonra seçim kendiliğinden bırakılır
 //   yetenek seçiliyken         -> parmağı bas = alanı göster (parmağın biraz üstünde), sürükle = ayarla, bırak = kullan
 //   İKİ PARMAKLA tek dokunuş   -> seçimi bırakır (yetenek hedeflemeyi de iptal eder); seçim yoksa son emri (5 sn içinde) geri alır
 //   sağdaki yuvarlak (kimler seçili) -> dokununca seçimi bırakır
-//   boş yerde basılı tut       -> seçili birimler savaşmadan koşar (geri çekilme)
+//   ÇİFT dokun                 -> gönderilenler oraya dümdüz koşar: varana kadar kimseyle savaşmaz, durmaz (basılı tutmak da aynı işi görür)
 //   birimden sürükle, bırak    -> o birimi (seçiliyse tüm seçimi) bırakılan yere gönder
 //   boş yerde sürükle          -> çerçeveyle seç
 //   iki parmak                 -> kaydır + yakınlaştır   (fare: sağ tuşla sürükle, tekerlek)
@@ -59,6 +61,17 @@ export function bindInput(canvas, cam, getGame, ui) {
     return Math.hypot(t.i - b.x, t.j - b.y) < 1.4;
   }
 
+  // Dokunulan bina: çatısından kaidesine kadar gövdesi; üst üste binenlerden öndeki
+  function hitBuilding(p) {
+    let best = null; const z = cam.zoom;
+    for (const q of getGame().points) {
+      if (!isSeen(ui.vision, q.x, q.y)) continue;
+      const s = ui.project(q.x, q.y), w = Math.max(26, (wide(q) ? 64 : 46) * z);
+      if (Math.abs(p.x - s.x) < w && p.y > s.y - Math.max(34, HEIGHT[kindOf(q)] * z) && p.y < s.y + Math.max(12, 24 * z) && (!best || q.x + q.y > best.x + best.y)) best = q;
+    }
+    return best;
+  }
+
   // Emir verir ve seçimi bırakır (başka birine dokununca önceki emir bozulmasın). Geri almak için önceki durumu saklar.
   const snap = ids => getGame().units.filter(u => ids.includes(u.id)).map(u => ({ u, tx: u.tx, ty: u.ty, mode: u.mode, hold: u.hold, retreat: u.retreat, focus: u.focus }));
   const sendTile = (ids, tx, ty, mode, p) => {
@@ -67,7 +80,14 @@ export function bindInput(canvas, cam, getGame, ui) {
     orderMove(g, ids, tx, ty, mode);
     ui.pings.push({ x: tx, y: ty, mode });
     ui.selected.clear(); ui.order = mode === 'move' ? 'cekil' : 'git';
-    lastOrder = { t: performance.now(), p, before };
+    lastOrder = { t: performance.now(), p, before, ids, tx, ty, go: mode === 'attack' };
+  };
+  // İkinci dokunuş aynı yere hemen gelirse az önceki "git" emri "dümdüz koş" olur
+  const runTap = p => {
+    const o = lastOrder; if (!o || !(o.go || o.home) || !p || ui.selected.size || performance.now() - o.t > 420 || Math.hypot(p.x - o.p.x, p.y - o.p.y) > 48) return false;
+    if (o.home) return true; // üsse çift dokunuş: çekilme sürer, seçim yeniden açılmaz
+    orderMove(getGame(), o.ids, o.tx, o.ty, 'move'); ui.pings.push({ x: o.tx, y: o.ty, mode: 'move' }); o.go = false; ui.usedRun = true;
+    ui.toast = { text: 'Dümdüz gidiyorlar, durmak yok!', t: performance.now() }; return true;
   };
   const send = (ids, p, mode) => { const t = tileAt(p); sendTile(ids, t.x, t.y, mode, p); };
   // Geri çekil: seçili birimler en yakın kendi noktasına savaşmadan koşar; ↩ Çekil düğmesi de bunu çağırır
@@ -76,11 +96,11 @@ export function bindInput(canvas, cam, getGame, ui) {
     const before = snap(ids);
     if (!orderRetreat(getGame(), ids)) return false;
     ui.selected.clear(); ui.usedRetreat = true; ui.order = 'cekil'; ui.toast = { text: 'Üsse koşuyorlar', t: performance.now() };
-    lastOrder = { t: performance.now(), p: { x: -999, y: -999 }, before };
+    lastOrder = { t: performance.now(), p: { x: -999, y: -999 }, before, home: true };
     return true;
   };
   const undoOrder = () => { // son emri geri al
-    for (const b of lastOrder.before) { b.u.tx = b.tx; b.u.ty = b.ty; b.u.mode = b.mode; b.u.hold = b.hold; b.u.retreat = b.retreat; b.u.focus = b.focus; b.u.post = null; b.u.away = false; }
+    for (const b of lastOrder.before) { b.u.tx = b.tx; b.u.ty = b.ty; b.u.mode = b.mode; b.u.hold = b.hold; b.u.retreat = b.retreat; b.u.focus = b.focus; b.u.post = null; b.u.away = false; b.u.flee = null; }
     orderRestore(lastOrder.before.map(b => [b.u.id, b.tx, b.ty, b.mode, b.hold, b.retreat, b.focus]));
     lastOrder = null; ui.selected.clear();
     ui.toast = { text: 'Emir geri alındı', t: performance.now() };
@@ -121,9 +141,12 @@ export function bindInput(canvas, cam, getGame, ui) {
       const ids = [...ui.selected], before = snap(ids);
       orderAttack(getGame(), ids, foe.id); ui.selected.clear(); ui.order = 'saldir'; ui.toast = { text: 'Hedef seçildi', t: now }; lastOrder = { t: now, p, before }; return;
     }
-    if (ui.selected.size && hitBase(p)) { ui.doRetreat(); return; } // seçiliyken üsse dokun = geri çekil
+    if (ui.selected.size && hitBase(p)) { if (ui.doRetreat()) lastOrder.p = p; return; } // seçiliyken üsse dokun = geri çekil
     if (ui.selected.size) { send([...ui.selected], p, 'attack'); return; }
-    if (hitBase(p)) getGame().units.forEach(u => { if (u.team === 0) ui.selected.add(u.id); }); // üsse dokun = hepsini seç
+    const b = hitBuilding(p), us = hitBase(p) && (!b || b.base && b.team === 0); // üsse dokun = hepsini seç
+    if (us) getGame().units.forEach(u => { if (u.team === 0) ui.selected.add(u.id); });
+    const q = us ? getGame().points.find(o => o.base && o.team === 0) : b;
+    ui.info = q && !(ui.info && ui.info.id === q.id && !us) ? { id: q.id, t: now, hepsi: us } : null; // aynı binaya ikinci dokunuş kartı kapatır
   }
 
   // İki parmakla tek dokunuş: seçim varsa bırakır; yoksa az önceki emri (5 sn içinde) geri alır.
@@ -193,6 +216,7 @@ export function bindInput(canvas, cam, getGame, ui) {
     if (!had || !drag) return;
     if (drag.mode === 'aim') { if (ui.aim && ui.cast(ui.aimSkill, ui.aim.x, ui.aim.y)) ui.usedSkill = true; ui.aimSkill = null; ui.aim = null; }
     else if (drag.mode === 'pan') letGo();
+    else if ((drag.mode === 'wait' || drag.mode === 'unit') && runTap(drag.last)) { /* çift dokunuş: emir yükseltildi */ }
     else if (drag.mode === 'wait') tapGround(drag.last);
     else if (drag.mode === 'unit') tapUnit(drag.unit, drag.last);
     else if (drag.mode === 'box') { if (ui.box && ui.box.w > 14 && ui.box.h > 14) selectBox(ui.box); }

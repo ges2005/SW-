@@ -34,7 +34,8 @@ export function createFx() {
       }
       if (e.type === 'death') { add('ghost', e.x, e.y, 2.1, { army: armyOf(e.team), unit: e.unit, lvl: e.lvl, dir: e.dir, look: lookOf(e.team) }); add('soul', e.x, e.y, 1.5, { wait: 0.35, army: armyOf(e.team), s: e.unit === 'dev' ? 1.7 : 1 }); dust(e.x, e.y, e.unit === 'dev' ? 12 : 4, e.unit === 'dev' ? 1.3 : 0.6); if (e.unit === 'dev') fx.quake(7); }
       if (e.type === 'capture') {
-        const c = teamColor(e.team); add('ring', e.x, e.y, 0.9, { c }); dust(e.x, e.y, 10, 1.5); if (e.big) { fx.quake(10); add('ring', e.x, e.y, 1.3, { c: '#fff', wait: 0.15 }); }
+        const c = teamColor(e.team), B = CFG.buildings[e.kind]; if (e.team === 0 && B) add('yazi', e.x, e.y, 2, { text: `+${B.yer} asker`, h: e.big ? 118 : 84 }); // ne kazandığı binanın üstünde yükselir
+        add('ring', e.x, e.y, 0.9, { c }); dust(e.x, e.y, 10, 1.5); if (e.big) { fx.quake(10); add('ring', e.x, e.y, 1.3, { c: '#fff', wait: 0.15 }); }
         for (let i = 0; i < (e.big ? 44 : e.team === 0 ? 22 : 10); i++) add('conf', e.x - 0.3, e.y - 0.3, R(1.7, 0.9), { a: R(TAU), v: R(52, 14), up: R(150, 80), c: [c, '#fff', '#ffd24a'][i % 3], r: R(TAU), w: R(12, -12) });
       }
       if (e.type === 'skill') { add('skill', e.x, e.y, { mehter: 3.6, kum: 2.8, kalkan: 1.9, ofke: 1.9 }[e.skill] || e.over || 1.1, { id: e.skill, r: e.r, over: !!e.over, c: CFG.skills[e.skill].renk, em: 0, army: armyOf(e.team) }); if (e.skill === 'yagmur') { for (let i = 0; i < 24; i++) this.arrow(e, R(0.35)); fx.quake(2); } if (e.skill === 'ofke') fx.quake(4); }
@@ -93,6 +94,10 @@ const DRAW = {
     const k = Math.max(0.8, z), pop = r < 0.16 ? 0.6 + r / 0.16 * 0.65 : 1.25 - Math.min(0.25, (r - 0.16) * 1.6), size = (f.big ? 21 : 15) * k * pop;
     ctx.globalAlpha = r > 0.65 ? (1 - r) / 0.35 : 1; ctx.font = `800 ${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     const x = s.x + f.j * k, y = s.y - 74 * z - ease(r) * 26 * k; ctx.strokeStyle = 'rgba(20,12,24,.9)'; ctx.lineWidth = size * 0.24; ctx.strokeText(f.n, x, y); ctx.fillStyle = f.mine ? '#ff6a5c' : f.big ? '#ffd24a' : '#fff'; ctx.fillText(f.n, x, y); ctx.lineJoin = 'miter'; ctx.textAlign = 'start';
+  },
+  yazi(ctx, f, r, s, z) {
+    const k = Math.max(0.8, z), size = 23 * k * (r < 0.1 ? 0.5 + r * 6 : 1.1 - Math.min(0.1, (r - 0.1) * 0.5)), y = s.y - f.h * z - ease(r) * 30 * k;
+    ctx.globalAlpha = r > 0.75 ? (1 - r) / 0.25 : 1; ctx.font = `800 ${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(12,30,14,.92)'; ctx.lineWidth = size * 0.24; ctx.strokeText(f.text, s.x, y); ctx.fillStyle = '#9dff6b'; ctx.fillText(f.text, s.x, y); ctx.lineJoin = 'miter'; ctx.textAlign = 'start';
   },
   dust(ctx, f, r, s, z) { const d = f.v * ease(r); ctx.globalAlpha = 0.5 * (1 - r); ctx.fillStyle = f.c; ell(ctx, s.x + Math.cos(f.a) * d * 32 * z, s.y + Math.sin(f.a) * d * 16 * z - r * 7 * z, f.s * z * (0.6 + r), f.s * 0.7 * z * (0.6 + r)); ctx.fill(); },
   crack(ctx, f, r, s, z) { ctx.globalAlpha = 0.5 * (1 - r); ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2 * z; for (let k = 0; k < 6; k++) { const a = f.r + k * 1.05, q = (11 + (k * 7) % 9) * z; ctx.beginPath(); ctx.moveTo(s.x + Math.cos(a) * 4 * z, s.y + Math.sin(a) * 2 * z); ctx.lineTo(s.x + Math.cos(a + 0.2) * q * 0.6, s.y + Math.sin(a + 0.2) * q * 0.3); ctx.lineTo(s.x + Math.cos(a) * q, s.y + Math.sin(a) * q * 0.5); ctx.stroke(); } },
