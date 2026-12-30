@@ -325,11 +325,13 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
 
   // nokta renkleri: tarafsız silik gri, ele geçirilince takımın rengi (çizilen piksellerden ölçülür)
   await freeze(); await wait(100);
-  // sahneyi kur: üsse en yakın tarafsız ekonomi noktasını seç, birimleri ondan 3 kare uzağa (görüş içinde, ele geçirmeden uzak) koy
-  const pid = await p.evaluate(() => { const { game, cam } = window.__game(); const b0 = game.points.find(x => x.base && x.team === 0); const q = game.points.filter(x => !x.base && x.kind === 'eko' && x.owner === -1).sort((m, n) => Math.hypot(m.x - b0.x, m.y - b0.y) - Math.hypot(n.x - b0.x, n.y - b0.y))[0]; game.teams.forEach(t => { t.spawnT = -1e9; }); game.units.filter(u => u.team === 0).forEach((u, k) => { u.tx = u.ty = null; u.hold = true; u.x = q.x + (q.x > 12 ? -1 : 1) * (3 + k * 0.4); u.y = q.y; }); /* ölçülen pikselin önünde kimse durmasın */ game.units = game.units.filter(u => u.team === 0 || Math.hypot(u.x - q.x, u.y - q.y) > 5); q.prog = 0; q.capTeam = -1; cam.zoom = 0.7; cam.x = (q.x - q.y) * 32; cam.y = (q.x + q.y) * 16; return q.id; });
+  // sahneyi kur: kalelere en uzak tarafsız ekonomi noktasını seç (arkasında kalenin kırmızı halısı kalırsa bayrak sanılır), birimleri ondan 3 kare uzağa (görüş içinde, ele geçirmeden uzak) koy
+  const pid = await p.evaluate(() => { const { game, cam } = window.__game(); const far = m => Math.min(...game.points.filter(x => x.base).map(b => Math.hypot(m.x - b.x, m.y - b.y))); const q = game.points.filter(x => !x.base && x.kind === 'eko' && x.owner === -1).sort((m, n) => far(n) - far(m))[0]; game.teams.forEach(t => { t.spawnT = -1e9; }); game.units.filter(u => u.team === 0).forEach((u, k) => { u.tx = u.ty = null; u.hold = true; u.x = q.x + (q.x > 12 ? -1 : 1) * (3 + k * 0.4); u.y = q.y; }); /* ölçülen pikselin önünde kimse durmasın */ game.units = game.units.filter(u => u.team === 0 || Math.hypot(u.x - q.x, u.y - q.y) > 5); q.prog = 0; q.capTeam = -1; cam.zoom = 0.7; cam.x = (q.x - q.y) * 32; cam.y = (q.x + q.y) * 16; return q.id; });
   await wait(150);
   const px = () => p.evaluate(id => { const { game, ui } = window.__game(); const pt = game.points[id]; const s = ui.project(pt.x, pt.y); const dpr = document.getElementById('c').width / document.getElementById('c').clientWidth; const d = document.getElementById('c').getContext('2d').getImageData(Math.round((s.x + 16) * dpr), Math.round(s.y * dpr), 1, 1).data; return { id, rgb: [d[0], d[1], d[2]], owner: pt.owner }; }, pid);
-  const neutral = await px();
+  // nokta sisten yeni çıktı, yavaş yavaş aydınlanır: renk oturana kadar bekle (en çok 5 sn)
+  const settle = async () => { let a = await px(); for (let k = 0; k < 20; k++) { await wait(250); const b = await px(); if (a.rgb.every((v, i) => Math.abs(v - b.rgb[i]) < 2)) return b; a = b; } return a; };
+  const neutral = await settle();
   await p.evaluate(id => { window.__game().game.points[id].owner = 0; }, neutral.id); await wait(300);
   const owned = await px();
   const spread = c => Math.max(...c) - Math.min(...c);
