@@ -39,7 +39,7 @@ const inter = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y 
   // internetsiz açılış
   await ctx.setOffline(true);
   await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(500);
-  ok(await p.isVisible('#menu') && (await p.locator('.level').count()) === 6, 'internet yokken menü açılıyor');
+  ok(await p.isVisible('#menu') && (await p.locator('.level').count()) === 8, 'internet yokken menü açılıyor');
   await p.tap('.level:nth-child(1)'); await p.waitForTimeout(1500);
   ok((await p.evaluate(() => window.__game().game.t)) > 0.5, 'internet yokken oyun çalışıyor');
   ok(await p.evaluate(async () => { const l = await (await fetch('ses/liste.json')).json(); return l.length > 40 && (await Promise.all(l.map(f => fetch(f).then(r => r.ok, () => false)))).every(Boolean); }), 'internet yokken asker sesleri de var');

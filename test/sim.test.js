@@ -282,6 +282,18 @@ console.log('asker değeri, dev, tecrübe ve ordu gücü testleri tamam');
 }
 console.log('ses testleri tamam');
 
+// Bölüm hedefleri: dayan süresi dolunca kazanılır, düşman komutanı ölünce kazanılır; yapay zeka komutanı yerinden oynatmaz
+{
+  const { LEVELS } = await import('../src/levels.js'), { createAI, stepAI } = await import('../src/ai.js');
+  const a = createGame({ seed: 58, seats: [0, 1, 3], humans: [0], goal: { tip: 'dayan', sure: 5 } }); for (let k = 0; k < 90; k++) step(a, 0.05); assert.equal(a.winner, -1); for (let k = 0; k < 20; k++) step(a, 0.05); assert.equal(a.winner, 0);
+  const c = createGame({ seed: 58, seats: [0, 1, 3], humans: [0], goal: { tip: 'dayan', sure: 60, akin: { ilk: 1, ara: 4, n: 1, artis: 1 } } }), q = c.points.find(p => p.base && p.team === 0); for (let k = 0; k < 24; k++) step(c, 0.05);
+  const A = c.units.filter(u => u.akin); assert.ok(A.length === 2 && A.every(u => u.team !== 0 && Math.hypot(u.tx - q.x, u.ty - q.y) < 0.1) && c.events.some(e => e.type === 'akin' && e.n === 1), 'ilk akın her rakipten bir askerle kaleye yürür'); for (let k = 0; k < 80; k++) step(c, 0.05); assert.equal(c.goal.dalga, 2);
+  const b = createGame({ seed: 64, seats: [0, 2], humans: [0], goal: LEVELS.find(l => l.id === 'k2').goal }), r = b.units.find(u => u.reis), ai = createAI(2, 'normal'), x = r.x, y = r.y;
+  assert.ok(r.team === 2 && r.type === 'dev' && r.hp > 2000); for (let k = 0; k < 1200; k++) { stepAI(b, ai, 0.05); step(b, 0.05); } assert.ok(Math.hypot(r.x - x, r.y - y) < 4, 'komutan kalesinde bekler'); assert.equal(b.winner, -1);
+  r.hp = 0; step(b, 0.05); assert.equal(b.winner, 0); assert.equal(createGame().goal, null); assert.equal(new Set(LEVELS.map(l => l.id)).size, LEVELS.length);
+}
+console.log('bölüm hedefi testleri tamam');
+
 // Asker modları: saldırı peşini bırakmaz, savunma karşılayıp yerine döner
 {
   const { commandStance } = await import('../src/sim.js');

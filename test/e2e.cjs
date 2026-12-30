@@ -34,15 +34,15 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await p.goto(url); await wait(400);
   ok(await p.isVisible('#menu'), 'menü açılışta görünüyor');
   ok((await p.title()) === 'BıyıkLord' && /BIYIK\s*LORD/.test(await p.textContent('.brand h1')), 'oyun adı BıyıkLord (sayfa başlığı ve giriş ekranı)');
-  ok(await p.locator('.level').count() === 6, '6 bölüm listeleniyor');
-  ok(await p.locator('.level:disabled').count() === 5, 'yalnızca öğretici açık, diğerleri kilitli');
+  ok(await p.locator('.level').count() === 8, '8 bölüm listeleniyor');
+  ok(await p.locator('.level:disabled').count() === 0, 'bütün bölümler baştan açık (oynadıkça açılan bir şey yok)');
 
   // Öğretici: birime dokun -> adım ilerler
   await p.tap('.level:nth-child(1)'); await wait(300);
   ok(!(await p.isVisible('#menu')) && await p.isVisible('#tut'), 'bölüm başladı, öğretici bandı görünüyor');
   const u0 = await unitXY(0);
   await p.touchscreen.tap(u0.x, u0.y); await wait(1500);
-  ok((await p.textContent('#tut-n')) === '2/9', 'öğretici birime dokununca 2. adıma geçti');
+  ok((await p.textContent('#tut-n')) === '2/11', 'öğretici birime dokununca 2. adıma geçti');
 
   // Kazanma / kaybetme akışı
   await p.evaluate(() => { const { game } = window.__game(); game.teams.forEach(t => { if (t.id !== 0) t.alive = false; }); game.winner = 0; });
@@ -56,7 +56,23 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   ok((await p.textContent('#msg > span')) === 'Kaybettin', 'kaybetme ekranı');
   ok(!(await p.isVisible('#next')), 'kayıpta "Sonraki bölüm" yok');
   await p.tap('#restart'); await wait(200);
-  ok(await p.isVisible('#menu') && (await p.locator('.level:disabled').count()) === 4, 'menüye dönüldü, bölüm 1 açıldı');
+  ok(await p.isVisible('#menu') && (await p.locator('.level.done').count()) === 1, 'menüye dönüldü, biten bölüm işaretli');
+
+  // Özel hedefli bölümler: süre dayanma ve komutan
+  await p.tap('.level:nth-child(4)'); await wait(300);
+  ok(await p.isVisible('#goal') && /Dayan: 3:5\d|Dayan: 4:00/.test(await p.textContent('#goal')) && (await p.isVisible('#banner')), 'Kaleyi Koru: geri sayım ve bölüm başlığı görünüyor');
+  await p.evaluate(() => { window.__game().game.t = 239.9; }); await wait(700); ok((await p.textContent('#msg > span')) === 'Kazandın!' && (await p.locator('#stats div').count()) === 5, 'süre dolunca kazanılıyor, maç özeti geliyor');
+  await p.tap('#restart'); await p.tap('.level:nth-child(6)'); await wait(300);
+  ok(await p.evaluate(() => { const { game } = window.__game(), u = game.units.find(q => q.reis); return u && u.team === 2 && u.lvl === 4 && u.id === game.goal.id; }) && /Dev reis/.test(await p.textContent('#goal')), 'Reis Avı: düşman komutanı sahada, canı üstte görünüyor');
+  await p.evaluate(() => { const { game } = window.__game(); game.units = game.units.filter(u => !u.reis); }); await wait(400); ok((await p.textContent('#msg > span')) === 'Kazandın!', 'komutan yenilince kazanılıyor'); await p.tap('#restart'); await wait(200);
+
+  // Görünüm: hepsi baştan seçilebilir, kalıcıdır ve askerde görünür
+  await p.tap('[data-tab="look"]'); ok(await p.evaluate(() => ['biyik', 'sancak', 'sevinc'].every(k => [...document.querySelectorAll(`[data-look="${k}"]`)].length > 3 && [...document.querySelectorAll(`[data-look="${k}"]`)].every(b => !b.disabled))), 'bıyık, sancak ve sevinç seçeneklerinin hepsi açık');
+  await p.tap('[data-look="biyik"][data-i="2"]'); await p.tap('[data-look="kil"][data-i="2"]'); await p.tap('[data-look="sancak"][data-i="3"]');
+  ok(await p.evaluate(() => localStorage.getItem('sw-gorunum')) === '{"biyik":2,"kil":2,"sancak":3,"sevinc":0}', 'seçim saklanıyor');
+  ok(await p.evaluate(async () => { const { cleanLook } = await import('./src/look.js'), { drawSoldier } = await import('./src/soldiers.js'), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 200; const shot = o => { x.clearRect(0, 0, 200, 200); drawSoldier(x, { x: 90, y: 180, z: 2, army: 0, type: 'piyon', id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0.3, lvl: 1, ...o }); return c.toDataURL(); };
+    const bad = JSON.stringify(cleanLook({ biyik: 99, kil: '<b>', sancak: -1, sevinc: 1.5 })); return bad === '{"biyik":0,"kil":0,"sancak":0,"sevinc":0}' && new Set([shot({}), shot({ look: { biyik: 2, kil: 2 } }), shot({ look: { biyik: 3, kil: 2 } }), shot({ cheer: 1 }), shot({ cheer: 2 }), shot({ cheer: 3 }), shot({ cheer: 4 }), shot({ flash: true })]).size === 8; }), 'bıyıklar ve sevinçler ayrı görünüyor, ağdan gelen bozuk seçim zararsız');
+  await p.evaluate(() => localStorage.removeItem('sw-gorunum'));
 
   // Hızlı oyun
   await p.tap('[data-tab="quick"]'); await p.tap('[data-diff="zor"]'); await p.tap('[data-en="2"]'); await p.tap('#play'); await wait(2500);

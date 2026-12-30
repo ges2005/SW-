@@ -172,7 +172,11 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 - [x] Ses: `scripts/sfx.py` sentezler (savaş sesleri + 4 ordu müziği, sakin/savaş katmanı); `src/audio.js` kanallar, konuşurken müzik kısılır, müzik ayrı kapatılır. Kulakla dinlenmedi, yalnızca sayısal denetlendi (perde, dikiş, seviye).
 - [x] Yetenek gösterileri `src/fx.js` SKILL; kamera `src/camera.js` (tur, savurma, süzülme).
 - [x] Yavaş cihaz: kare süresi 27 ms üstündeyse `ui.quality` düşer (çözünürlük, bulut, hava). "Hareketi azalt" açıksa titreme, tur ve savurma kapalıdır; testler çoğunlukla bu hâlde koşar.
-- Oynadıkça açılan içerik YOK (istek): görünüm seçenekleri baştan serbest.
+- [x] Arayüz: Baloo 2 yazısı (`yazi/`, OFL), emoji yerine çizilmiş simgeler `src/icons.js`, üst bilgi, kartlarda ordunun askerleri, giriş geçidi, maç özeti `src/stats.js`.
+- [x] Görünüm sekmesi `src/look.js`: bıyık, renk, sancak, sevinç. Hepsi baştan açık; çevrimiçinde `look`/`looks` alanıyla gider (isteğe bağlı, PROTO 3 sürer, `cleanLook` süzer).
+- [x] Öğretici `src/tutorial.js`: komutan balonu, aydınlatma, el işareti, 11 kısa adım; rakip öğretici bitene kadar bekler. `test/ogretici.cjs` gösterilen hareketleri gerçek dokunuşla yapıp baştan sona oynar.
+- [x] Bölümler: hepsi baştan açık; hedefli bölümler (`goal`: dayan + akın dalgaları, reis). Yapay zeka (normal) dayanmada 10'da 6, reis avında 10'da 7 kazandı.
+- Oynadıkça açılan içerik YOK (istek).
 
 ## Doğrulanmadı / açık işler
 - Gerçek telefonda dokunma hissi, performans (çok birimli savaşlar), ses.

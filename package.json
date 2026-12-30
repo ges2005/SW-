@@ -7,6 +7,7 @@
     "test": "node test/sim.test.js",
     "e2e": "node test/e2e.cjs",
     "online": "node test/online.cjs",
+    "tutorial": "node test/ogretici.cjs",
     "pwa": "node test/pwa.cjs",
     "armies": "node test/army-balance.js",
     "balance": "node test/ai-balance.js",

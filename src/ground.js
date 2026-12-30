@@ -66,6 +66,7 @@ function build(points, bases) {
     const w = weights(i, j); let r = R(), b = 0; while (b < 4 && (r -= w[b]) > 0) b++;
     const rim = Math.min(i, j, N - i, N - j) < 1, kind = R();
     if (near < (kind < 0.09 ? 2.1 : 1.5)) continue;
+    if (kind < (rim ? 0.5 : 0.085) && points.some(p => { const f = i + j - p.x - p.y; return f > -0.6 && f < 4.4 && Math.abs(i - j - p.x + p.y) < 2.1; })) continue; // ağaç, noktanın önünü kapatmasın
     list.push({ i, j, b, rim, kind, s: 0.8 + R() * 0.45, r: R() });
   }
   list.sort((a, b) => a.i + a.j - b.i - b.j);

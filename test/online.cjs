@@ -32,14 +32,14 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   };
   const until = (p, f, m, arg, t = 15000) => p.waitForFunction(f, arg, { timeout: t }).then(() => ok(true, m), () => ok(false, m));
 
-  const host = await phone(true); await host.tap('[data-tab="net"]'); await host.fill('#net-name', 'Ali'); await host.tap('#net-host');
+  const host = await phone(true); await host.tap('[data-tab="look"]'); await host.tap('[data-look="biyik"][data-i="3"]'); await host.tap('[data-tab="net"]'); await host.fill('#net-name', 'Ali'); await host.tap('#net-host');
   await host.waitForSelector('#net-room:not([hidden])'); const code = (await host.textContent('#net-code-big')).trim();
   ok(/^[A-Z2-9]{6}$/.test(code), `oda kuruldu, kod: ${code}`);
   if (process.env.GERCEK) { await host.waitForTimeout(6000); console.log('  · açık gerçek sunucular (0 emqx, 1 hivemq, 2 eclipse):', await host.evaluate(() => window.__game().online.room.relays())); }
   const q = '?oda=' + code, guests = [await phone(true, q), await phone(true, q), await phone(false, q)], names = ['Ayşe', 'Can', 'Ece'];
-  for (const [i, g] of guests.entries()) { ok(await g.isVisible('#tab-net') && (await g.inputValue('#net-code')) === code, `${names[i]}: davet linki kodu doldurup sekmeyi açıyor`); await g.fill('#net-name', names[i]); await g.tap('#net-go'); await g.waitForSelector('#net-room:not([hidden])', { timeout: 15000 }); }
+  for (const [i, g] of guests.entries()) { ok(await g.isVisible('#tab-net') && (await g.inputValue('#net-code')) === code, `${names[i]}: davet linki kodu doldurup sekmeyi açıyor`); await g.tap('[data-tab="look"]'); await g.tap(`[data-look="biyik"][data-i="${i}"]`); await g.tap('[data-tab="net"]'); await g.fill('#net-name', names[i]); await g.tap('#net-go'); await g.waitForSelector('#net-room:not([hidden])', { timeout: 15000 }); }
   for (const p of [host, ...guests]) await until(p, () => document.querySelectorAll('#net-players li:not(.bos)').length === 4, 'odada 4 oyuncu görünüyor');
-  const arm = await host.evaluate(() => [...document.querySelectorAll('#net-players small')].map(e => e.textContent.split(' ')[1])); ok(new Set(arm).size === 4, 'herkes ayrı orduda: ' + arm.join(', '));
+  const arm = await host.evaluate(() => [...document.querySelectorAll('#net-players small')].map(e => e.textContent.split(' ')[0])); ok(new Set(arm).size === 4, 'herkes ayrı orduda: ' + arm.join(', '));
   await until(host, () => { const r = window.__game().online.room; return [...document.querySelectorAll('#net-players li')].length === 4 && r; }, 'oda hazır');
   await until(guests[0], () => window.__game().online.room.direct('kurucu'), 'Ayşe doğrudan bağlandı (WebRTC)');
   ok(await guests[2].evaluate(() => !window.__game().online.room.direct('kurucu')), 'Ece yalnızca aktarma sunucusuyla bağlı');
@@ -52,6 +52,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   const maps = await Promise.all(all.map(p => p.evaluate(() => { const { game: g, online } = window.__game(); return { seed: g.seed, base: g.points.find(q => q.base && q.team === 0).id, own: g.units.filter(u => u.team === 0).length, foes: g.units.filter(u => u.team !== 0).length, army: g.teams[0].army, name: online.names[0] }; })));
   ok(new Set(maps.map(m => m.seed)).size === 1 && new Set(maps.map(m => m.base)).size === 4, 'aynı harita, dört ayrı köşe');
   ok(maps.slice(1).every(m => m.own === 2 && m.foes === 0), 'misafire sisteki düşmanlar gönderilmiyor');
+  { const look = await Promise.all(all.map(p => p.evaluate(async () => { const { lookOf } = await import('./src/iso.js'), { online } = window.__game(); return Object.fromEntries([0, 1, 2, 3].map(t => [online.names[t], lookOf(t).biyik])); }))); ok(look.every(l => l.Ali === 3 && l['Ayşe'] === 0 && l.Can === 1 && l.Ece === 2), 'herkes ötekilerin seçtiği bıyığı görüyor'); }
   ok(maps.map(m => m.name).join() === ['Ali', ...names].join(), 'herkes kendi adıyla');
 
   // dokunarak emir: hem doğrudan hem aktarmalı misafirde kurucuya ulaşır

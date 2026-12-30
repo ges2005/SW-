@@ -32,7 +32,7 @@ export function stepAI(g, ai, dt) {
 function think(g, ai) {
   const T = ai.teamId, D = ai.D, V = ai.vision;
   if (Math.random() < (D.lazy || 0)) return; // düşük zorlukta bazen hiçbir şey yapmaz
-  const mine = g.units.filter(u => u.team === T);
+  const mine = g.units.filter(u => u.team === T && !u.reis && !u.akin); // komutan ve akın birlikleri kendi emrinde
   const myBase = g.points.find(p => p.base && p.team === T);
   const believedOwner = p => (isVisible(V, p.x, p.y) ? p.owner : (V.known[p.id] ?? -1));
   const owned = g.points.filter(p => believedOwner(p) === T);

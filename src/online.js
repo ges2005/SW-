@@ -7,6 +7,7 @@ import { createVision, updateVision, isVisible } from './vision.js';
 import { encode, createRemote, apply, smooth, seeAll } from './netstate.js';
 import { applyOrder } from './orders.js';
 import { CFG } from './config.js';
+import { cleanLook } from './look.js';
 
 const GONE = 8000, RATE = { direct: 0.1, relay: 0.17 };
 const clean = s => String(s || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 12) || 'Oyuncu';
@@ -14,8 +15,8 @@ const ARMY = a => (Number.isInteger(a) && CFG.armies[a] ? a : 0);
 const session = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* sessiz */ } } };
 
 // cb: { lobby(durum), start(game, isimler), toast(metin), closed(sebep) }
-export async function hostRoom({ name, army, ai = true, diff = 'normal' }, cb) {
-  const me = { id: 'kurucu', name: clean(name), army: ARMY(army) }, guests = []; // { id, name, army, off }
+export async function hostRoom({ name, army, look, ai = true, diff = 'normal' }, cb) {
+  const me = { id: 'kurucu', name: clean(name), army: ARMY(army), look: cleanLook(look) }, guests = []; // { id, name, army, off }
   const o = { role: 'host', code: newCode(), ai, diff, playing: false, game: null, names: [] };
   let ais = [], vis = {}, seatOf = new Map(), acc = {}, evs = {}, match = 0, start = null;
   const all = () => [me, ...guests];
@@ -28,7 +29,7 @@ export async function hostRoom({ name, army, ai = true, diff = 'normal' }, cb) {
       if (m.v !== PROTO) { room.send(from, { k: 'red', why: 'surum' }); return; }
       if (!g) {
         if (o.playing || guests.length >= 3) { room.send(from, { k: 'red', why: o.playing ? 'basladi' : 'dolu' }); return; }
-        g = { id: from, name: clean(m.name) }; g.army = freeArmy(ARMY(m.army), g); guests.push(g); cb.toast(`${g.name} katıldı`);
+        g = { id: from, name: clean(m.name), look: cleanLook(m.look) }; g.army = freeArmy(ARMY(m.army), g); guests.push(g); cb.toast(`${g.name} katıldı`);
       }
       g.left = false; share(); if (o.playing) room.send(from, begin(g)); return;
     }
@@ -60,16 +61,16 @@ export async function hostRoom({ name, army, ai = true, diff = 'normal' }, cb) {
       for (const g of [...guests]) if (g.left) guests.splice(guests.indexOf(g), 1);
       if (!guests.length && !o.ai) return false;
       const spots = o.ai || guests.length === 3 ? [1, 2, 3] : guests.length === 1 ? [2] : [1, 3]; // 2 kişi karşılıklı köşelerde
-      const order = guests.length === 1 ? [2] : guests.length === 2 ? [1, 3] : [1, 2, 3], armies = [me.army, -1, -1, -1], names = [me.name, 'Yapay zeka', 'Yapay zeka', 'Yapay zeka'];
+      const order = guests.length === 1 ? [2] : guests.length === 2 ? [1, 3] : [1, 2, 3], armies = [me.army, -1, -1, -1], names = [me.name, 'Yapay zeka', 'Yapay zeka', 'Yapay zeka'], looks = [me.look, null, null, null];
       seatOf = new Map(guests.map((g, i) => [g.id, order[i]]));
-      guests.forEach((g, i) => { armies[order[i]] = g.army; names[order[i]] = g.name; });
+      guests.forEach((g, i) => { armies[order[i]] = g.army; names[order[i]] = g.name; looks[order[i]] = g.look; });
       const left = [0, 1, 2, 3].filter(a => !armies.includes(a)); armies.forEach((a, i) => { if (a < 0) armies[i] = left.shift(); });
-      start = { seed: 1 + Math.floor(Math.random() * 999999), seats: [0, ...spots], armies, names };
+      start = { seed: 1 + Math.floor(Math.random() * 999999), seats: [0, ...spots], armies, names, looks };
       o.game = createGame({ ...start, humans: [0, ...seatOf.values()] }); o.game.multi = true; o.names = names; o.playing = true; match++;
       ais = spots.map(s => ({ seat: s, ai: createAI(s, o.diff) }));
       vis = Object.fromEntries(spots.map(s => [s, createVision()])); evs = Object.fromEntries(spots.map(s => [s, []])); acc = {};
       for (const g of guests) { updateVision(vis[seatOf.get(g.id)], o.game, seatOf.get(g.id)); room.send(g.id, begin(g)); }
-      share(); cb.start(o.game, names, start); return true;
+      share(); cb.start(o.game, names, start, looks); return true;
     },
     // her simülasyon adımında çağrılır
     tick(dt) {
@@ -96,11 +97,11 @@ export async function hostRoom({ name, army, ai = true, diff = 'normal' }, cb) {
   share(); return o;
 }
 
-export async function joinRoom({ code, name, army }, cb) {
+export async function joinRoom({ code, name, army, look }, cb) {
   const known = session.get('sw-oda-' + code); // sayfa yenilenirse aynı oyuncu olarak döner
   const o = { role: 'guest', code, playing: false, game: null, names: [], silent: 0, hold: false };
   let me = 0, match = 0, last = 0, inRoom = false, t0 = performance.now(), warned = false, ended = false;
-  const hello = () => room.send('kurucu', { k: 'katil', v: PROTO, name: clean(name), army: ARMY(army) });
+  const hello = () => room.send('kurucu', { k: 'katil', v: PROTO, name: clean(name), army: ARMY(army), look: cleanLook(look) });
   const quit = why => { if (ended) return; ended = true; clearInterval(beat); o.playing = false; room.close(); cb.closed(why); };
   const room = await openRoom(code, { id: known || undefined, on(from, m) {
     if (ended) return;
@@ -114,7 +115,7 @@ export async function joinRoom({ code, name, army }, cb) {
     } else if (m.k === 'basla') {
       if (m.n === match && o.playing) return;
       match = m.n; last = 0; me = m.seat; o.game = createRemote(m, me); o.names = [0, 1, 2, 3].map(i => clean(m.names[(i + me) % 4])); o.playing = true; o.hold = false;
-      cb.start(o.game, o.names, m);
+      cb.start(o.game, o.names, m, [0, 1, 2, 3].map(i => { const l = Array.isArray(m.looks) && m.looks[(i + me) % 4]; return l ? cleanLook(l) : null; })); // eski kurucu göndermezse ordunun kendi görünümü
     } else if (m.k === 'd') {
       if (!o.playing || m.n !== match) { if (m.n > match) hello(); return; }
       if (m.i <= last) return; last = m.i; o.hold = false; apply(o.game, m.s, me);

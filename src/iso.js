@@ -4,6 +4,7 @@ import { drawSoldier } from './soldiers.js';
 import { ground, GROUND } from './ground.js';
 import { drawBuilding, kindOf, poleOf, smokeOf, HEIGHT } from './buildings.js';
 import { drawFlag, markOf } from './banner.js';
+import { drawIcon } from './icons.js';
 import { drawTree } from './trees.js';
 import { updateLight, lightAt, drawFog } from './fogview.js';
 import { drawSky, drawWater, drawShadows, drawAir } from './ambient.js';
@@ -197,6 +198,7 @@ export function render(ctx, cam, g, ui) {
       const c = u.team !== 0 ? CAN.dusman : f > 0.4 ? CAN.dost : CAN.az; ctx.fillStyle = c[1]; ctx.fillRect(s.x - hw, top, hw * 2 * f, h); ctx.fillStyle = c[0]; ctx.fillRect(s.x - hw, top, hw * 2 * f, h * 0.5);
     }
     for (let k = 1; k < u.lvl; k++) star(ctx, s.x + (k - u.lvl / 2) * 10 * z, top - 6 * z, 5.2 * z); // seviye yıldızları
+    if (u.reis) { drawIcon(ctx, 'tac', s.x, top - 22 * z, 26 * z); } // düşman komutanı
     if (u.team === 0 && u.stance === 'sav') sheathBadge(ctx, s.x - hw - 9 * z, top + 1 * z, z);
     if (u.resting) { const k = (T * 0.8 + u.id * 0.3) % 1; ctx.globalAlpha = 1 - k; ctx.fillStyle = '#35c759'; const y = s.y - (40 + k * 22) * z, x = s.x + 14 * z; ctx.fillRect(x - 4 * z, y - 1.3 * z, 8 * z, 2.6 * z); ctx.fillRect(x - 1.3 * z, y - 4 * z, 2.6 * z, 8 * z); ctx.globalAlpha = 1; }
   }
@@ -206,7 +208,7 @@ export function render(ctx, cam, g, ui) {
     const S = CFG.skills[ui.aimSkill], c = toScreen(cam, ui.aim.x, ui.aim.y);
     ctx.fillStyle = S.renk + '33'; ctx.strokeStyle = S.renk; ctx.lineWidth = 3; ctx.setLineDash([10, 6]);
     ctx.beginPath(); ctx.ellipse(c.x, c.y, ringRx(S.radius, z), ringRy(S.radius, z), 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
-    ctx.font = `${26 * z}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(S.ikon, c.x, c.y);
+    drawIcon(ctx, ui.aimSkill, c.x, c.y, 46 * z);
   }
 
   // sürükleyerek gönderme oku
