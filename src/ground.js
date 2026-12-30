@@ -67,7 +67,9 @@ function build(points, bases) {
     const rim = Math.min(i, j, N - i, N - j) < 1, kind = R();
     if (near < (kind < 0.09 ? 2.1 : 1.5)) continue;
     if (kind < (rim ? 0.5 : 0.085) && points.some(p => { const f = i + j - p.x - p.y; return f > -0.6 && f < 4.4 && Math.abs(i - j - p.x + p.y) < 2.1; })) continue; // ağaç, noktanın önünü kapatmasın
-    list.push({ i, j, b, rim, kind, s: 0.8 + R() * 0.45, r: R() });
+    const s = 0.8 + R() * 0.45, pick = R(), thin = (k * 0.618) % 1; // sade harita: her on ağaç ve süsten dördü ayıklanır (göller kalır)
+    if ((rim || kind >= 0.05) && thin < 0.4) continue;
+    list.push({ i, j, b, rim, kind, s, r: pick });
   }
   list.sort((a, b) => a.i + a.j - b.i - b.j);
   const flat = d => !d.rim && d.kind < 0.05; // su, buz, kum dalgası gibi yere yapışık olanlar önce

@@ -57,7 +57,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
 
   // dokunarak emir: hem doğrudan hem aktarmalı misafirde kurucuya ulaşır
   for (const i of [0, 2]) {
-    const g = guests[i], at = await g.evaluate(() => { const { game, ui, cam } = window.__game(), u = game.units.find(v => v.team === 0), b = game.points.find(q => q.base && q.team === 0), t = game.points.filter(q => !q.base).sort((m, n) => Math.hypot(m.x - b.x, m.y - b.y) - Math.hypot(n.x - b.x, n.y - b.y))[0]; const s = ui.project(u.x, u.y), e = ui.project(t.x, t.y); return { u: { x: s.x, y: s.y - 18 * cam.zoom }, t: { x: e.x, y: e.y }, id: u.id, pid: t.id }; });
+    const g = guests[i], at = await g.evaluate(() => { const { game, ui, cam } = window.__game(), u = game.units.find(v => v.team === 0), b = game.points.find(q => q.base && q.team === 0), t = game.points.filter(q => !q.base).sort((m, n) => Math.hypot(m.x - b.x, m.y - b.y) - Math.hypot(n.x - b.x, n.y - b.y))[0]; cam.x = (u.x + t.x - u.y - t.y) * 16; cam.y = (u.x + t.x + u.y + t.y) * 8; /* ikisinin ortasına bak: hedef, seçince beliren yuvarlağın altında kalmasın */ const s = ui.project(u.x, u.y), e = ui.project(t.x, t.y); return { u: { x: s.x, y: s.y - 18 * cam.zoom }, t: { x: e.x, y: e.y }, id: u.id, pid: t.id }; });
     await g.touchscreen.tap(at.u.x, at.u.y); await g.waitForTimeout(80); await g.touchscreen.tap(at.t.x, at.t.y);
     await until(host, id => { const u = window.__game().game.units.find(v => v.id === id); return u && u.tx !== null; }, `${names[i]}: dokunarak verilen emir kurucuya ulaştı`, at.id, 4000);
     await until(g, pid => window.__game().game.points[pid].owner === 0, `${names[i]}: noktayı ele geçirdi ve kendi ekranında gördü`, at.pid, 20000);

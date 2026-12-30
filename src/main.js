@@ -4,7 +4,7 @@ import { createAI, stepAI, DIFFICULTY } from './ai.js';
 import { render, toScreen, toWorld, clampCam, setArmies, setLooks } from './iso.js';
 import { drawSoldier } from './soldiers.js';
 import { say, loadVoices, loadCries, playVoiceEvent } from './voice.js';
-import { bindInput } from './input.js';
+import { bindInput, lockPage } from './input.js';
 import { createFx, calm } from './fx.js';
 import { createRig } from './camera.js';
 import { orderStop, orderStance, orderSkill, orderProd, setOrderSink } from './orders.js';
@@ -16,8 +16,9 @@ import { LEVELS, ENEMY_SEATS, loadProgress, saveProgress } from './levels.js';
 import { fillIcons, svg } from './icons.js';
 import { createLookTab, drawParade } from './look.js';
 import { createStats, clock } from './stats.js';
+import { createVolume } from './volume.js';
 import { createTutorial } from './tutorial.js';
-import { unlockAudio, playEvent, playSound, setMuted, isMuted, setMusicOff, isMusicOff, playMusic, setHeat, musicState, loadEffects, clickSound, alarmSound } from './audio.js';
+import { unlockAudio, playEvent, playSound, loadSound, playMusic, setHeat, musicState, loadEffects, clickSound, alarmSound } from './audio.js';
 
 const $ = id => document.getElementById(id);
 fillIcons();
@@ -52,23 +53,20 @@ fit(); defaultZoom(); focusBase();
 window.addEventListener('resize', fit);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
 if (window.ResizeObserver) new ResizeObserver(fit).observe(canvas);
-bindInput(canvas, cam, () => game, ui);
+bindInput(canvas, cam, () => game, ui); lockPage(canvas);
 for (const t of ['pointerdown', 'pointerup', 'click']) window.addEventListener(t, unlockAudio, true); // iPhone sesi ancak dokunuşta açar, uygulamadan dönünce yeniden ister
-try { setMuted(localStorage.getItem('sw-mute') === '1'); } catch { /* kayıt yoksa ses açık */ }
-const setSound = on => { setMuted(!on); try { localStorage.setItem('sw-mute', on ? '0' : '1'); } catch { /* sessiz */ } label($('p-sound'), on ? 'ses' : 'sessiz', on ? 'Ses: Açık' : 'Ses: Kapalı'); $('m-sound').innerHTML = svg(on ? 'ses' : 'sessiz'); };
+// Her düğme aynı tık sesini çıkarır; ses ve müzik seviyesi duraklatma ekranından ya da menüdeki hoparlörden ayarlanır
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) clickSound(); }, true); loadSound('s-tik-0');
+createVolume([$('p-vol'), $('a-vol')], v => { $('m-sound').innerHTML = svg(v.ses.on || v.muzik.on ? 'ses' : 'sessiz'); });
+$('m-sound').onclick = () => { $('ayar').hidden = false; }; $('ayar').onclick = e => { if (e.target === $('ayar') || e.target.closest('#a-tamam')) $('ayar').hidden = true; };
 // Duraklatma menüsü (☰): oyun açıkken simülasyon durur
 let heat = 0, endAt = 0; // heat: savaşın kızışması (müzik), endAt: bitiş ekranının açılacağı an
 let paused = false, online = null, watching = false; // online: çevrimiçi oda (online.js), watching: elendi, izliyor
 const pauseEl = document.getElementById('pause');
 const setPause = on => { if (on && (!started || ended)) return; paused = on; pauseEl.hidden = !on; $('p-restart').hidden = !!online; pauseEl.firstElementChild.textContent = online ? 'Menü (oyun sürüyor)' : 'Duraklatıldı'; if (on) { ui.aimSkill = null; ui.aim = null; } };
-document.getElementById('menubtn').onclick = () => { unlockAudio(); setPause(!paused); clickSound(); };
-$('p-resume').onclick = () => { setPause(false); clickSound(); };
-$('m-sound').onclick = $('p-sound').onclick = () => { unlockAudio(); setSound(isMuted()); clickSound(); };
+document.getElementById('menubtn').onclick = () => setPause(!paused);
+$('p-resume').onclick = () => setPause(false);
 $('p-restart').onclick = () => { setPause(false); startGame(current); };
-setSound(!isMuted());
-const setMusic = on => { setMusicOff(!on); try { localStorage.setItem('sw-muzik', on ? '1' : '0'); } catch { /* sessiz */ } label($('p-music'), on ? 'muzik' : 'muzikyok', on ? 'Müzik: Açık' : 'Müzik: Kapalı'); $('m-music').innerHTML = svg(on ? 'muzik' : 'muzikyok'); };
-try { setMusic(localStorage.getItem('sw-muzik') !== '0'); } catch { setMusic(true); }
-$('m-music').onclick = $('p-music').onclick = () => { unlockAudio(); setMusic(isMusicOff()); clickSound(); };
 playMusic(army, 0.6); // menüde seçili ordunun ezgisi (ilk dokunuştan sonra duyulur)
 $('p-menu').onclick = () => { if (online && online.role === 'host' && online.playing && !confirm('Sen çıkarsan oyun herkes için biter. Çıkılsın mı?')) return;
   setPause(false); leaveOnline(); started = false; msg.hidden = true; buildLevels(); menu.hidden = false; playMusic(army, 0.6); };
@@ -114,7 +112,6 @@ skillBtns.forEach(b => {
     if (left > 0) { toast(`${CFG.skills[id].ad}: ${Math.ceil(left)} sn sonra hazır`); return; }
     ui.aimSkill = ui.aimSkill === id ? null : id; ui.aim = null;
     if (ui.aimSkill) toast(`${CFG.skills[id].ad}: ${CFG.skills[id].ipucu ? CFG.skills[id].ipucu : 'alana bas, ayarla, bırak'}`);
-    clickSound();
   };
 });
 const showSkills = () => skillBtns.forEach(b => {
@@ -127,18 +124,18 @@ const showSkills = () => skillBtns.forEach(b => {
 
 // Seçim varken: ✋ Dur ve ↩ Çekil çubuğu; yeteneklerin üstünde kimlerin seçili olduğunu gösteren yuvarlak (dokununca seçim bırakılır)
 const selBar = document.getElementById('sel'), selClear = document.getElementById('selclear');
-document.getElementById('stop').onclick = () => { orderStop(game, [...ui.selected]); clickSound(); };
+document.getElementById('stop').onclick = () => { orderStop(game, [...ui.selected]); };
 // Asker modu: seçililerin hepsi aynı moddaysa o düğme yanar. Seçim bırakılmaz, ardından emir verilebilir.
 const stanceBtns = [...document.querySelectorAll('[data-stance]')];
 stanceBtns.forEach(b => b.onclick = () => {
-  orderStance(game, [...ui.selected], b.dataset.stance); ui.usedStance = true; clickSound();
+  orderStance(game, [...ui.selected], b.dataset.stance); ui.usedStance = true;
   toast(b.dataset.stance === 'sal' ? 'Saldırı: gördüğünün peşine düşer' : 'Savunma: yerini korur, geri döner');
 });
 const showStance = () => { const us = game.units.filter(u => ui.selected.has(u.id)); for (const b of stanceBtns) { const on = us.length > 0 && us.every(u => (u.stance || 'sal') === b.dataset.stance); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } };
-selClear.onclick = () => { ui.selected.clear(); clickSound(); };
+selClear.onclick = () => ui.selected.clear();
 let selKey = '';
 const groupBtns = [...document.querySelectorAll('[data-group]')];
-groupBtns.forEach(b => b.onclick = () => { for (const u of game.units) if (u.type !== b.dataset.group) ui.selected.delete(u.id); clickSound(); });
+groupBtns.forEach(b => b.onclick = () => { for (const u of game.units) if (u.type !== b.dataset.group) ui.selected.delete(u.id); });
 function showSelected() {
   selClear.hidden = ui.selected.size === 0; if (selClear.hidden) { selKey = ''; return; }
   const n = {}; for (const u of game.units) if (ui.selected.has(u.id)) n[u.type] = (n[u.type] || 0) + 1;
@@ -166,7 +163,7 @@ function checkAlarm(now) {
   alarm.on = ui.alarm = on; $('alarm').hidden = !on;
 }
 $('alarm').onclick = () => { focusBase(0.6); ui.camMoved = true; };
-$('retreat').onclick = () => { if (ui.doRetreat()) clickSound(); };
+$('retreat').onclick = () => ui.doRetreat();
 
 // Masaüstü kısayolları (isteğe bağlı): 1-3 grup seç, Ctrl+1-3 kaydet, S dur, Esc seçimi bırak
 const alive = id => game.units.some(u => u.id === id);
@@ -197,13 +194,13 @@ prodBtns.forEach(b => b.onclick = () => {
   const why = prodBlock(game, 0, b.dataset.prod);
   if (why === 'nokta') { toast(`${CFG.armies[game.teams[0].army].dev} için en az ${CFG.types.dev.minPoints} nokta gerekli`); return; }
   if (why === 'var') { toast(`${CFG.armies[game.teams[0].army].dev} zaten sahada`); return; }
-  orderProd(game, b.dataset.prod); showProd(); clickSound(); });
+  orderProd(game, b.dataset.prod); showProd(); });
 
 
 // ---- Menü, bölümler, hızlı oyun ----
 const menu = $('menu'), levelsEl = $('levels'), tutEl = $('tut'), spotEl = $('spot');
 const tabs = { camp: $('tab-camp'), quick: $('tab-quick'), net: $('tab-net'), look: $('tab-look') };
-const looks = createLookTab($, () => ({ army }), () => clickSound());
+const looks = createLookTab($, () => ({ army }), () => {});
 const showTab = t => { Object.entries(tabs).forEach(([k, el]) => { el.hidden = k !== t; }); document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); };
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
@@ -384,10 +381,10 @@ async function openNet(make) {
 $('net-host').onclick = () => openNet(() => hostRoom({ name: myName(), army, look: looks.look, ai: netAi, diff }, netCb));
 $('net-go').onclick = () => { const code = cleanCode($('net-code').value); if (code.length !== 6) { netNote('Oda kodu 6 harf olmalı.'); return; } openNet(() => joinRoom({ code, name: myName(), army, look: looks.look }, netCb)); };
 $('net-code').oninput = () => { $('net-code').value = cleanCode($('net-code').value); };
-$('net-leave').onclick = () => { leaveOnline(); clickSound(); };
+$('net-leave').onclick = () => { leaveOnline(); };
 $('net-start').onclick = () => { if (!online.start()) toast('En az 2 oyuncu gerekli (ya da yapay zekayı aç)'); };
-$('net-ai').onclick = () => { netAi = !online.ai; online.set({ ai: netAi }); clickSound(); };
-$('net-diff').onclick = () => { const k = Object.keys(DIFFICULTY); diff = k[(k.indexOf(online.diff) + 1) % k.length]; online.set({ diff }); showQuick(); clickSound(); };
+$('net-ai').onclick = () => { netAi = !online.ai; online.set({ ai: netAi }); };
+$('net-diff').onclick = () => { const k = Object.keys(DIFFICULTY); diff = k[(k.indexOf(online.diff) + 1) % k.length]; online.set({ diff }); showQuick(); };
 $('net-share').onclick = async () => {
   const web = /^https?:$/.test(location.protocol) && !window.Capacitor, url = (web ? location.origin + location.pathname : SITE) + '?oda=' + online.code;
   const text = `BıyıkLord odama gel! Oda kodu: ${online.code}`;

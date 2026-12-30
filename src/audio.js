@@ -2,23 +2,21 @@ import { SFX, LOOP, PAD } from './sounds.js';
 
 // Ses motoru: savaş sesleri, konuşmalar ve müzik ayrı kanallardan geçer. Kayıtlar ses/ klasöründedir (scripts/sfx.py, voices.py).
 // Tarayıcı ilk dokunuşa kadar ses çalmaz; unlockAudio her dokunuşta çağrılır.
-let ac = null, muted = false, noMusic = false, bus = null;
-export const audioContext = () => (ac && !muted && ac.state === 'running' ? ac : null);
+let ac = null, bus = null; const levels = { ses: 1, muzik: 1 }; // 0 = kapalı, 1 = oyunun ayarlandığı seviye
+export const audioContext = () => (ac && levels.ses > 0 && ac.state === 'running' ? ac : null);
 export function unlockAudio() {
   try {
     if (!ac) {
       ac = new (window.AudioContext || window.webkitAudioContext)(); const out = ac.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.connect(ac.destination);
-      const ch = v => { const g = ac.createGain(); g.gain.value = v; g.connect(out); return g; }; bus = { sfx: ch(muted ? 0 : 1), voice: ch(muted ? 0 : 1), music: ch(0) }; mix();
+      const ch = v => { const g = ac.createGain(); g.gain.value = v; g.connect(out); return g; }; bus = { sfx: ch(loud('ses')), voice: ch(loud('ses')), music: ch(0) }; mix();
     }
     if (ac.state !== 'running' && !document.hidden) ac.resume();
   } catch { /* ses yoksa sessiz devam */ }
 }
 export const channel = k => bus[k];
 const ramp = (p, v, t = 0.25) => { p.cancelScheduledValues(ac.currentTime); p.setTargetAtTime(v, ac.currentTime, t); };
-export const setMuted = m => { muted = m; if (bus) { ramp(bus.sfx.gain, m ? 0 : 1, 0.03); ramp(bus.voice.gain, m ? 0 : 1, 0.03); } mix(); };
-export const isMuted = () => muted;
-export const setMusicOff = off => { noMusic = off; mix(); };
-export const isMusicOff = () => noMusic;
+const loud = k => levels[k] ** 1.6; // kulak seviyeyi eğri duyar: çubuğun her yeri eşit fark ettirsin
+export const setLevel = (k, v) => { levels[k] = v; if (bus) { ramp(bus.sfx.gain, loud('ses'), 0.03); ramp(bus.voice.gain, loud('ses'), 0.03); } mix(); };
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (ac) { if (document.hidden) ac.suspend(); else ac.resume(); } }); // arka planda müzik çalmaz
 
 // ---- kayıtlar: bir kez indirilir, bir kez çözülür ----
@@ -50,7 +48,7 @@ export function playMusic(army, vol = 1) { level = vol; want = army; mix(); }
 export function setHeat(h) { if (Math.abs(h - heat) > 0.02) { heat = h; mix(); } }
 export const duck = secs => { duckUntil = performance.now() + secs * 1000; mix(); setTimeout(mix, secs * 1000 + 60); }; // konuşma sırasında müzik kısılır
 function mix() {
-  if (!bus) return; const on = want !== null && !noMusic; ramp(bus.music.gain, on ? VOL * level * (performance.now() < duckUntil ? 0.45 : 1) : 0, 0.18);
+  if (!bus) return; const on = want !== null && levels.muzik > 0; ramp(bus.music.gain, on ? VOL * level * loud('muzik') * (performance.now() < duckUntil ? 0.45 : 1) : 0, 0.18);
   if (on && (!song || song.army !== want)) startSong(want);
   if (song && song.calm) { ramp(song.calm.gain.gain, 1 - 0.35 * heat, 0.7); ramp(song.war.gain.gain, heat, 0.7); for (const k of ['calm', 'war']) ramp(song[k].src.playbackRate, 1 + 0.05 * heat, 1.2); }
 }
@@ -61,7 +59,7 @@ async function startSong(army) {
   const part = d => { const src = ac.createBufferSource(), gain = ac.createGain(); src.buffer = d; src.loop = true; src.loopStart = PAD; src.loopEnd = PAD + LOOP[army]; gain.gain.value = 0; src.connect(gain).connect(bus.music); src.start(t, PAD); return { src, gain }; };
   me.calm = part(a); me.war = part(b); mix();
 }
-export const musicState = () => ({ army: song && song.army, playing: !!(song && song.calm), heat, want });
+export const musicState = () => ({ gain: bus ? { ses: bus.sfx.gain.value, muzik: bus.music.gain.value } : null, army: song && song.army, playing: !!(song && song.calm), heat, want });
 
 // ---- olaylar ----
 // at: { vol, pan } olayın ekrandaki yerine göre (uzaktaki savaş kısık duyulur)
@@ -79,4 +77,5 @@ export function playEvent(e, myTeam, at = { vol: 1, pan: 0 }) {
   else if (e.type === 'spawn' && mine) playSound('asker', 0.35);
 }
 export const alarmSound = () => playSound('alarm', 0.5, { vary: 0 });
-export const clickSound = () => playSound('tik', 0.5, { gap: 30 });
+// ilk dokunuşta ses motoru daha yeni uyanıyor olabilir: uyanınca çal
+export const clickSound = () => { const tik = () => playSound('tik', 0.5, { gap: 30 }); if (ac && ac.state !== 'running') ac.resume().then(tik).catch(() => {}); else tik(); };

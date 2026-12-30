@@ -66,7 +66,16 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   ok(await p.evaluate(() => { const { game } = window.__game(), u = game.units.find(q => q.reis); return u && u.team === 2 && u.lvl === 4 && u.id === game.goal.id; }) && /Dev reis/.test(await p.textContent('#goal')), 'Reis Avı: düşman komutanı sahada, canı üstte görünüyor');
   await p.evaluate(() => { const { game } = window.__game(); game.units = game.units.filter(u => !u.reis); }); await wait(400); ok((await p.textContent('#msg > span')) === 'Kazandın!', 'komutan yenilince kazanılıyor'); await p.tap('#restart'); await wait(200);
 
-  await p.tap('#m-music'); ok((await p.evaluate(() => localStorage.getItem('sw-muzik'))) === '0' && (await p.textContent('#p-music')).includes('Kapalı'), 'müzik menüden kapatılıyor, ses ayrı kalıyor'); await p.tap('#m-music');
+  // ses: her düğme tık sesi çıkarır; müzik ve efekt seviyesi ayrı ayarlanır, saklanır, iki yerde aynı görünür
+  await p.evaluate(() => { window.__cal = 0; const f = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer && this.buffer.duration < 0.4) window.__cal++; return f.apply(this, a); }; });
+  { const sessiz = []; for (const q of ['[data-tab="look"]', '[data-tab="quick"]', '[data-diff="kolay"]', '[data-diff="normal"]', '[data-en="2"]', '[data-map="classic"]', '[data-map="rand"]', '[data-tab="net"]', '[data-tab="camp"]', '#m-sound']) { const n = await p.evaluate(() => window.__cal); await p.tap(q); await wait(130); if (await p.evaluate(() => window.__cal) <= n) sessiz.push(q); } ok(sessiz.length === 0, 'menüdeki bütün düğmeler ses çıkarıyor ' + sessiz.join()); }
+  const slide = async (box, k, f) => { const r = await p.locator(`${box} [data-vol="${k}"] .ray`).boundingBox(); await p.touchscreen.tap(r.x + 14 + (r.width - 28) * f, r.y + r.height / 2); await wait(60); };
+  const seviye = () => p.evaluate(() => ['sw-muzik-seviye', 'sw-ses-seviye', 'sw-muzik'].map(k => localStorage.getItem(k)).join()), yazan = b => p.evaluate(b => [...document.querySelectorAll(b + ' .ad b')].map(e => e.textContent).join(), b);
+  ok((await yazan('#a-vol')) === '70,70', 'ses penceresi açılıyor, başlangıç seviyesi 70'); await slide('#a-vol', 'muzik', 0.3); await slide('#a-vol', 'ses', 1);
+  ok((await yazan('#a-vol')) === '100,30' && (await yazan('#p-vol')) === '100,30' && (await seviye()) === '30,100,1', 'müzik ve efekt seviyesi ayrı ayarlanıyor, saklanıyor, duraklatmada da aynı');
+  await wait(500); const g1 = await p.evaluate(() => window.__game().music.gain); ok(g1.ses > 1.5 && g1.muzik > 0.01 && g1.muzik < 0.1, `seviye gerçekten değişiyor (efekt ${g1.ses.toFixed(2)}, müzik ${g1.muzik.toFixed(3)})`);
+  await slide('#a-vol', 'muzik', 0); await wait(700); ok((await yazan('#a-vol')) === '100,Kapalı' && (await p.evaluate(() => window.__game().music.gain.muzik)) < 0.005, 'çubuk sıfırda müzik susuyor');
+  await p.tap('#a-vol [data-vol="muzik"] button'); ok((await yazan('#a-vol')) === '100,30', 'düğmeyle eski seviyesine dönüyor'); await slide('#a-vol', 'muzik', 0.7); await slide('#a-vol', 'ses', 0.7); await p.tap('#a-tamam'); ok(!(await p.isVisible('#ayar')), 'ses penceresi kapanıyor');
 
   // Görünüm: hepsi baştan seçilebilir, kalıcıdır ve askerde görünür
   await p.tap('[data-tab="look"]'); ok(await p.evaluate(() => ['biyik', 'sancak', 'sevinc'].every(k => [...document.querySelectorAll(`[data-look="${k}"]`)].length > 3 && [...document.querySelectorAll(`[data-look="${k}"]`)].every(b => !b.disabled))), 'bıyık, sancak ve sevinç seçeneklerinin hepsi açık');
@@ -323,6 +332,13 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   ok(await p.evaluate(() => { const { game, cam } = window.__game(); const b = game.points.find(q => q.base && q.team === 0); return Math.abs(cam.x - (b.x - b.y) * 32) < 40; }), 'uyarıya dokununca kamera üsse gidiyor');
   await p.evaluate(() => { const { game } = window.__game(); game.units = game.units.filter(u => u.id !== 99001); });
 
+  // çift dokunma: ne kamera ne sayfa kayar (iPhone'da sayfa yukarı gidiyordu). Tarayıcının kendi hareketi her yerde kapalı olmalı.
+  { const cam0 = await p.evaluate(() => { const { cam } = window.__game(); return [cam.x, cam.y, cam.zoom].join(); }); for (const [x, y] of [[60, 330], [200, 420], [330, 200]]) { await p.touchscreen.tap(x, y); await p.touchscreen.tap(x, y); await wait(60); }
+    ok(await p.evaluate(c => { const { cam } = window.__game(); return [cam.x, cam.y, cam.zoom].join() === c; }, cam0), 'çift dokununca kamera kaymıyor');
+    ok(await p.evaluate(() => [...document.querySelectorAll('body, body *')].every(e => getComputedStyle(e).touchAction !== 'auto')), 'hiçbir öğede tarayıcının çift dokunma hareketi açık değil');
+    ok(await p.evaluate(() => { const e = new TouchEvent('touchstart', { cancelable: true, bubbles: true }); document.getElementById('c').dispatchEvent(e); return e.defaultPrevented; }), 'haritada dokunuşun varsayılan işi kapalı');
+    ok(await p.evaluate(async () => { const d = document.createElement('div'); d.style.cssText = 'height:3000px'; document.documentElement.append(d); window.scrollTo(0, 180); const ilk = window.scrollY; await new Promise(r => setTimeout(r, 200)); const son = window.scrollY; d.remove(); return ilk > 0 && son === 0; }), 'sayfa kayarsa kendiliğinden yerine dönüyor'); await p.evaluate(() => window.__game().ui.selected.clear()); }
+
   // nokta renkleri: tarafsız silik gri, ele geçirilince takımın rengi (çizilen piksellerden ölçülür)
   await freeze(); await wait(100);
   // sahneyi kur: kalelere en uzak tarafsız ekonomi noktasını seç (arkasında kalenin kırmızı halısı kalırsa bayrak sanılır), birimleri ondan 3 kare uzağa (görüş içinde, ele geçirmeden uzak) koy
@@ -358,9 +374,10 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   const pt0 = await p.evaluate(() => window.__game().game.t); await wait(700);
   const pt1 = await p.evaluate(() => window.__game().game.t);
   ok(await p.isVisible('#pause') && Math.abs(pt1 - pt0) < 0.001, 'menü açılınca oyun duruyor');
-  await p.tap('#p-sound'); await wait(100);
-  ok((await p.textContent('#p-sound')).includes('Kapalı') && (await p.evaluate(() => localStorage.getItem('sw-mute'))) === '1', 'ses kapatıldı ve tercih saklandı');
-  await p.tap('#p-sound'); ok((await p.textContent('#p-sound')).includes('Açık'), 'ses yeniden açıldı');
+  const sesli = () => p.getAttribute('#p-vol [data-vol="ses"] button', 'aria-label');
+  await p.tap('#p-vol [data-vol="ses"] button'); await wait(100);
+  ok((await sesli()).includes('Kapalı') && (await p.evaluate(() => localStorage.getItem('sw-mute'))) === '1', 'ses kapatıldı ve tercih saklandı');
+  await p.tap('#p-vol [data-vol="ses"] button'); ok((await sesli()).includes('Açık'), 'ses yeniden açıldı');
   await p.tap('#p-resume'); await wait(500);
   ok(!(await p.isVisible('#pause')) && (await p.evaluate(() => window.__game().game.t)) > pt1 + 0.2, '▶ Devam ile oyun kaldığı yerden sürüyor');
   await p.tap('#menubtn'); await p.tap('#p-restart'); await wait(500);

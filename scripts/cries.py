@@ -8,11 +8,11 @@ import numpy as np
 from piper_tts import PiperVoice, SynthesisConfig
 
 ROOT, MODELS, SR = pathlib.Path(__file__).resolve().parent.parent, pathlib.Path(sys.argv[1]), 22050
-F, T, N = 'tr_TR-fahrettin-medium', 'tr_TR-fettah-medium', 'no_NO-talesyntese-medium'
+F, N = 'tr_TR-fahrettin-medium', 'no_NO-talesyntese-medium'
 # (model, okunan ünlü, perde başı, perde sonu, uzunluk, çatlaklık)
 CRIES = {
-    'olum': [(F, 'Aaaah!', 1.9, 1.0, 0.8, 1.8), (T, 'Aaah!', 1.35, 0.75, 0.7, 1.8), (N, 'Aaaah!', 1.8, 0.95, 0.85, 1.8), (F, 'Aaay!', 1.7, 1.1, 0.6, 1.8)],
-    'bagir': [(N, 'Aaaa!', 1.7, 1.85, 0.6, 2.2), (N, 'Aaaah!', 2.0, 1.75, 0.5, 2.0), (T, 'Aaah!', 1.45, 1.25, 0.5, 1.8), (F, 'Aaay!', 1.95, 1.75, 0.5, 1.8)],
+    'olum': [(F, 'Aaaah!', 1.9, 1.0, 0.8, 1.8), (F, 'Aaah!', 1.6, 0.85, 0.7, 1.8), (N, 'Aaaah!', 1.8, 0.95, 0.85, 1.8), (F, 'Aaay!', 1.7, 1.1, 0.6, 1.8)],
+    'bagir': [(N, 'Aaaa!', 1.7, 1.85, 0.6, 2.2), (N, 'Aaaah!', 2.0, 1.75, 0.5, 2.0), (N, 'Aaah!', 1.55, 1.35, 0.5, 1.8), (F, 'Aaay!', 1.95, 1.75, 0.5, 1.8)],
     'dev': [(F, 'Aaaaah!', 0.95, 0.68, 1.3, 3), (F, 'Aaaah!', 0.86, 0.64, 1.1, 2.6), (F, 'Aaay!', 0.98, 0.7, 1.2, 2.6)],
 }
 
@@ -40,6 +40,8 @@ if __name__ == '__main__':
     loaded = {}
     for kind, items in CRIES.items():
         for i, (m, *a) in enumerate(items):
+            if (ROOT / f'ses/c-{kind}-{i}.mp3').exists():
+                continue  # var olan kayıt korunur; değişeni önce sil
             v = loaded.setdefault(m, None) or loaded.__setitem__(m, PiperVoice.load(next(MODELS.rglob(m + '.onnx')))) or loaded[m]
             pcm = (np.clip(make(v, *a), -1, 1) * 32000).astype('<i2').tobytes()
             subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af',

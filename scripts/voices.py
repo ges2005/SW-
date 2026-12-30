@@ -2,7 +2,8 @@
 
 Kullanım: python3 scripts/voices.py <model klasörü>
 Gerekenler: pip install piper-tts, ffmpeg, node ve Piper modelleri (hepsi CC0 ya da kamu malı):
-  tr_TR-fahrettin-medium (CC0), en_US-norman-medium (kamu malı), tr_TR-fettah-medium (CC0), en_US-joe-medium (CC0), no_NO-talesyntese-medium (CC0)
+  tr_TR-fahrettin-medium (CC0), en_US-norman-medium (kamu malı), en_US-joe-medium (CC0), no_NO-talesyntese-medium (CC0)
+Bütün ordular erkek sesidir (temel perde 90-125 Hz). tr_TR-fettah kullanılmaz: 200 Hz civarında, kadın sesi gibi duyulur.
 """
 import json, pathlib, subprocess, sys, tempfile, wave
 from concurrent.futures import ThreadPoolExecutor
@@ -11,7 +12,7 @@ from piper_tts import PiperVoice, SynthesisConfig
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODELS = pathlib.Path(sys.argv[1])
 # ordu: (model, perde çarpanı, konuşma uzunluğu)
-ARMY = [('tr_TR-fahrettin-medium', 0.92, 1.0), ('en_US-norman-medium', 0.97, 1.05), ('tr_TR-fettah-medium', 1.04, 1.0), ('no_NO-talesyntese-medium', 0.85, 1.0)]
+ARMY = [('tr_TR-fahrettin-medium', 0.92, 1.0), ('en_US-norman-medium', 0.97, 1.05), ('tr_TR-fahrettin-medium', 1.16, 1.08), ('no_NO-talesyntese-medium', 0.85, 1.0)]
 PITCH = {'olum': 1.06}  # ölen tiz
 # Dev sesi: yalnızca yavaş çalınarak kalınlaşır (yapay hız düzeltmesi yok, robotikleşmez); konuşma netliği tizlerle geri verilir
 DEV = [('tr_TR-fahrettin-medium', 0.85), ('en_US-joe-medium', 0.8), ('tr_TR-fahrettin-medium', 0.79), ('no_NO-talesyntese-medium', 0.82)]
@@ -23,7 +24,7 @@ out = ROOT / 'ses'
 out.mkdir(exist_ok=True)
 wanted = {f'{a}-{k}-{i}.mp3' for a, v in enumerate(lines) for k, t in v.items() for i in range(len(t))}
 for f in out.glob('*.mp3'):
-    if f.name not in wanted and not f.name.startswith('c-'):  # c-: scripts/cries.py
+    if f.name not in wanted and not f.name.startswith(('c-', 's-', 'm-')):  # c-: scripts/cries.py, s- ve m-: scripts/sfx.py
         f.unlink()
 
 
@@ -56,5 +57,5 @@ def army(a):
 with ThreadPoolExecutor(4) as ex:
     files = [f for ids in ex.map(army, range(4)) for f in ids]
 files += sorted(f'ses/{f.name}' for q in ('c-*.mp3', 's-*.mp3', 'm-*.mp3') for f in out.glob(q))
-(out / 'liste.json').write_text(json.dumps(files, indent=0) + '\n')  # hizmet çalışanı internetsiz oyun için bunları saklar
+(out / 'liste.json').write_text(json.dumps(sorted(files), indent=0) + '\n')  # hizmet çalışanı internetsiz oyun için bunları saklar
 print(len(files), 'kayıt')
