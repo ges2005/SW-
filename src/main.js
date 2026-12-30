@@ -53,9 +53,9 @@ window.addEventListener('resize', fit);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
 if (window.ResizeObserver) new ResizeObserver(fit).observe(canvas);
 bindInput(canvas, cam, () => game, ui);
-canvas.addEventListener('pointerdown', unlockAudio);
+for (const t of ['pointerdown', 'pointerup', 'click']) window.addEventListener(t, unlockAudio, true); // iPhone sesi ancak dokunuşta açar, uygulamadan dönünce yeniden ister
 try { setMuted(localStorage.getItem('sw-mute') === '1'); } catch { /* kayıt yoksa ses açık */ }
-const setSound = on => { setMuted(!on); try { localStorage.setItem('sw-mute', on ? '0' : '1'); } catch { /* sessiz */ } label($('p-sound'), on ? 'ses' : 'sessiz', on ? 'Ses: Açık' : 'Ses: Kapalı'); };
+const setSound = on => { setMuted(!on); try { localStorage.setItem('sw-mute', on ? '0' : '1'); } catch { /* sessiz */ } label($('p-sound'), on ? 'ses' : 'sessiz', on ? 'Ses: Açık' : 'Ses: Kapalı'); $('m-sound').innerHTML = svg(on ? 'ses' : 'sessiz'); };
 // Duraklatma menüsü (☰): oyun açıkken simülasyon durur
 let heat = 0, endAt = 0; // heat: savaşın kızışması (müzik), endAt: bitiş ekranının açılacağı an
 let paused = false, online = null, watching = false; // online: çevrimiçi oda (online.js), watching: elendi, izliyor
@@ -63,12 +63,12 @@ const pauseEl = document.getElementById('pause');
 const setPause = on => { if (on && (!started || ended)) return; paused = on; pauseEl.hidden = !on; $('p-restart').hidden = !!online; pauseEl.firstElementChild.textContent = online ? 'Menü (oyun sürüyor)' : 'Duraklatıldı'; if (on) { ui.aimSkill = null; ui.aim = null; } };
 document.getElementById('menubtn').onclick = () => { unlockAudio(); setPause(!paused); clickSound(); };
 $('p-resume').onclick = () => { setPause(false); clickSound(); };
-$('p-sound').onclick = () => { unlockAudio(); setSound(isMuted()); clickSound(); };
+$('m-sound').onclick = $('p-sound').onclick = () => { unlockAudio(); setSound(isMuted()); clickSound(); };
 $('p-restart').onclick = () => { setPause(false); startGame(current); };
 setSound(!isMuted());
-const setMusic = on => { setMusicOff(!on); try { localStorage.setItem('sw-muzik', on ? '1' : '0'); } catch { /* sessiz */ } label($('p-music'), on ? 'muzik' : 'muzikyok', on ? 'Müzik: Açık' : 'Müzik: Kapalı'); };
+const setMusic = on => { setMusicOff(!on); try { localStorage.setItem('sw-muzik', on ? '1' : '0'); } catch { /* sessiz */ } label($('p-music'), on ? 'muzik' : 'muzikyok', on ? 'Müzik: Açık' : 'Müzik: Kapalı'); $('m-music').innerHTML = svg(on ? 'muzik' : 'muzikyok'); };
 try { setMusic(localStorage.getItem('sw-muzik') !== '0'); } catch { setMusic(true); }
-$('p-music').onclick = () => { unlockAudio(); setMusic(isMusicOff()); clickSound(); };
+$('m-music').onclick = $('p-music').onclick = () => { unlockAudio(); setMusic(isMusicOff()); clickSound(); };
 playMusic(army, 0.6); // menüde seçili ordunun ezgisi (ilk dokunuştan sonra duyulur)
 $('p-menu').onclick = () => { if (online && online.role === 'host' && online.playing && !confirm('Sen çıkarsan oyun herkes için biter. Çıkılsın mı?')) return;
   setPause(false); leaveOnline(); started = false; msg.hidden = true; buildLevels(); menu.hidden = false; playMusic(army, 0.6); };
