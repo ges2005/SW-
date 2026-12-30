@@ -10,7 +10,7 @@ export function unlockAudio() {
       ac = new (window.AudioContext || window.webkitAudioContext)(); const out = ac.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.connect(ac.destination);
       const ch = v => { const g = ac.createGain(); g.gain.value = v; g.connect(out); return g; }; bus = { sfx: ch(muted ? 0 : 1), voice: ch(muted ? 0 : 1), music: ch(0) }; mix();
     }
-    if (ac.state === 'suspended' && !document.hidden) ac.resume();
+    if (ac.state !== 'running' && !document.hidden) ac.resume();
   } catch { /* ses yoksa sessiz devam */ }
 }
 export const channel = k => bus[k];

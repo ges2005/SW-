@@ -66,6 +66,8 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   ok(await p.evaluate(() => { const { game } = window.__game(), u = game.units.find(q => q.reis); return u && u.team === 2 && u.lvl === 4 && u.id === game.goal.id; }) && /Dev reis/.test(await p.textContent('#goal')), 'Reis Avı: düşman komutanı sahada, canı üstte görünüyor');
   await p.evaluate(() => { const { game } = window.__game(); game.units = game.units.filter(u => !u.reis); }); await wait(400); ok((await p.textContent('#msg > span')) === 'Kazandın!', 'komutan yenilince kazanılıyor'); await p.tap('#restart'); await wait(200);
 
+  await p.tap('#m-music'); ok((await p.evaluate(() => localStorage.getItem('sw-muzik'))) === '0' && (await p.textContent('#p-music')).includes('Kapalı'), 'müzik menüden kapatılıyor, ses ayrı kalıyor'); await p.tap('#m-music');
+
   // Görünüm: hepsi baştan seçilebilir, kalıcıdır ve askerde görünür
   await p.tap('[data-tab="look"]'); ok(await p.evaluate(() => ['biyik', 'sancak', 'sevinc'].every(k => [...document.querySelectorAll(`[data-look="${k}"]`)].length > 3 && [...document.querySelectorAll(`[data-look="${k}"]`)].every(b => !b.disabled))), 'bıyık, sancak ve sevinç seçeneklerinin hepsi açık');
   await p.tap('[data-look="biyik"][data-i="2"]'); await p.tap('[data-look="kil"][data-i="2"]'); await p.tap('[data-look="sancak"][data-i="3"]');
