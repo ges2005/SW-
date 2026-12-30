@@ -55,6 +55,6 @@ def army(a):
 
 with ThreadPoolExecutor(4) as ex:
     files = [f for ids in ex.map(army, range(4)) for f in ids]
-files += sorted(f'ses/{f.name}' for f in out.glob('c-*.mp3'))
+files += sorted(f'ses/{f.name}' for q in ('c-*.mp3', 's-*.mp3', 'm-*.mp3') for f in out.glob(q))
 (out / 'liste.json').write_text(json.dumps(files, indent=0) + '\n')  # hizmet çalışanı internetsiz oyun için bunları saklar
 print(len(files), 'kayıt')

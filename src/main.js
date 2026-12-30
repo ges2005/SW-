@@ -5,7 +5,8 @@ import { render, toScreen, toWorld, clampCam, setArmies } from './iso.js';
 import { drawSoldier } from './soldiers.js';
 import { say, loadVoices, loadCries, playVoiceEvent } from './voice.js';
 import { bindInput } from './input.js';
-import { createFx } from './fx.js';
+import { createFx, calm } from './fx.js';
+import { createRig } from './camera.js';
 import { orderStop, orderStance, orderSkill, orderProd, setOrderSink } from './orders.js';
 import { createVision, updateVision, isVisible, isSeen } from './vision.js';
 import { seeAll } from './netstate.js';
@@ -13,7 +14,7 @@ import { hostRoom, joinRoom } from './online.js';
 import { cleanCode } from './room.js';
 import { LEVELS, ENEMY_SEATS, loadProgress, saveProgress, isUnlocked } from './levels.js';
 import { createTutorial } from './tutorial.js';
-import { unlockAudio, playEvent, setMuted, isMuted, clickSound, alarmSound } from './audio.js';
+import { unlockAudio, playEvent, playSound, setMuted, isMuted, setMusicOff, isMusicOff, playMusic, setHeat, musicState, loadEffects, clickSound, alarmSound } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const canvas = document.getElementById('c');
@@ -25,22 +26,21 @@ let ais = [], started = false, ended = false, current = null, tut = null;
 let diff = 'normal', enemyCount = 3, mapMode = 'rand', army = 0, progress = loadProgress();
 try { const d = localStorage.getItem('sw-diff'); if (d in DIFFICULTY) diff = d; const a = +localStorage.getItem('sw-ordu'); if (CFG.armies[a]) army = a; } catch { /* kayıt yoksa varsayılan */ }
 const cam = { x: 0, y: 0, zoom: 1, w: 0, h: 0 };
-const fx = createFx();
+const rig = createRig(cam), fx = createFx();
 const vision = createVision();
-const ui = { aimSkill: null, aim: null, usedSkill: false, cast: null, selected: new Set(), toast: null, box: null, arrow: null, pings: [], camMoved: false, usedRun: false, time: 0, groups: [[], [], []], fx, vision, project: (i, j) => toScreen(cam, i, j) };
+const ui = { aimSkill: null, aim: null, usedSkill: false, cast: null, selected: new Set(), toast: null, box: null, arrow: null, pings: [], camMoved: false, usedRun: false, time: 0, groups: [[], [], []], fx, vision, rig, cheer: false, alpha: 1, quality: 2, project: (i, j) => toScreen(cam, i, j) };
 
 // Çizim boyutu, tuvalin gerçek (CSS) boyutundan alınır; böylece iPhone Safari'de adres çubuğu açılıp kapanınca
 // çizim ile dokunma koordinatları kaymaz. Yakınlaştırma yeniden boyutlandırmada sıfırlanmaz.
 function fit() {
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(window.devicePixelRatio || 1, [1.25, 2, 3][ui.quality]);
   cam.w = canvas.clientWidth || window.innerWidth; cam.h = canvas.clientHeight || window.innerHeight;
   canvas.width = Math.round(cam.w * dpr); canvas.height = Math.round(cam.h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 const defaultZoom = () => { cam.zoom = cam.w < 700 ? 0.7 : 1; };
-function focusBase() {
-  const b = game.points.find(p => p.base && p.team === 0), w = toWorld(b.x, b.y);
-  cam.x = w.x; cam.y = w.y; clampCam(cam);
+function focusBase(secs = 0) {
+  const b = game.points.find(p => p.base && p.team === 0), w = toWorld(b.x, b.y); rig.glide(w.x, w.y, cam.zoom, secs);
 }
 fit(); defaultZoom(); focusBase();
 window.addEventListener('resize', fit);
@@ -51,6 +51,7 @@ canvas.addEventListener('pointerdown', unlockAudio);
 try { setMuted(localStorage.getItem('sw-mute') === '1'); } catch { /* kayıt yoksa ses açık */ }
 const setSound = on => { setMuted(!on); try { localStorage.setItem('sw-mute', on ? '0' : '1'); } catch { /* sessiz */ } $('p-sound').textContent = on ? '🔊 Ses: Açık' : '🔇 Ses: Kapalı'; };
 // Duraklatma menüsü (☰): oyun açıkken simülasyon durur
+let heat = 0, endAt = 0; // heat: savaşın kızışması (müzik), endAt: bitiş ekranının açılacağı an
 let paused = false, online = null, watching = false; // online: çevrimiçi oda (online.js), watching: elendi, izliyor
 const pauseEl = document.getElementById('pause');
 const setPause = on => { if (on && (!started || ended)) return; paused = on; pauseEl.hidden = !on; $('p-restart').hidden = !!online; pauseEl.firstElementChild.textContent = online ? 'Menü (oyun sürüyor)' : 'Duraklatıldı'; if (on) { ui.aimSkill = null; ui.aim = null; } };
@@ -59,8 +60,12 @@ $('p-resume').onclick = () => { setPause(false); clickSound(); };
 $('p-sound').onclick = () => { unlockAudio(); setSound(isMuted()); clickSound(); };
 $('p-restart').onclick = () => { setPause(false); startGame(current); };
 setSound(!isMuted());
+const setMusic = on => { setMusicOff(!on); try { localStorage.setItem('sw-muzik', on ? '1' : '0'); } catch { /* sessiz */ } $('p-music').textContent = on ? '🎵 Müzik: Açık' : '🎵 Müzik: Kapalı'; };
+try { setMusic(localStorage.getItem('sw-muzik') !== '0'); } catch { setMusic(true); }
+$('p-music').onclick = () => { unlockAudio(); setMusic(isMusicOff()); clickSound(); };
+playMusic(army, 0.6); // menüde seçili ordunun ezgisi (ilk dokunuştan sonra duyulur)
 $('p-menu').onclick = () => { if (online && online.role === 'host' && online.playing && !confirm('Sen çıkarsan oyun herkes için biter. Çıkılsın mı?')) return;
-  setPause(false); leaveOnline(); started = false; msg.hidden = true; buildLevels(); menu.hidden = false; };
+  setPause(false); leaveOnline(); started = false; msg.hidden = true; buildLevels(); menu.hidden = false; playMusic(army, 0.6); };
 document.addEventListener('visibilitychange', () => {
   if (online) { if (online.waiting) online.waiting(document.hidden); if (!document.hidden) keepAwake(); return; } // çevrimiçi oyun duraklamaz; kurucu çıkarsa ötekiler bekler
   if (document.hidden) setPause(true);
@@ -153,7 +158,7 @@ function checkAlarm(now) {
   if (on && !alarm.on && now - alarm.said > 12000) { alarm.said = now; alarmSound(); setTimeout(() => say(game.teams[0].army, 'us', true), 650); if (navigator.vibrate) navigator.vibrate([120, 80, 120]); }
   alarm.on = ui.alarm = on; $('alarm').hidden = !on;
 }
-$('alarm').onclick = () => { focusBase(); ui.camMoved = true; };
+$('alarm').onclick = () => { focusBase(0.6); ui.camMoved = true; };
 $('retreat').onclick = () => { if (ui.doRetreat()) clickSound(); };
 
 // Masaüstü kısayolları (isteğe bağlı): 1-3 grup seç, Ctrl+1-3 kaydet, S dur, Esc seçimi bırak
@@ -215,7 +220,7 @@ CFG.armies.forEach((a, i) => {
   const b = document.createElement('button'), c = document.createElement('canvas');
   b.className = 'chip'; b.dataset.army = i; c.width = 192; c.height = 216;
   drawSoldier(c.getContext('2d'), { x: 88, y: 204, z: 2.5, army: i, type: 'piyon', lvl: 1, id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0 });
-  b.append(c, a.ad); b.onclick = () => { army = i; try { localStorage.setItem('sw-ordu', i); } catch { /* sessiz */ } unlockAudio(); loadVoices([i]); showQuick(); say(i, 'sec', true); };
+  b.append(c, a.ad); b.onclick = () => { army = i; try { localStorage.setItem('sw-ordu', i); } catch { /* sessiz */ } unlockAudio(); loadVoices([i]); showQuick(); playMusic(i, 0.6); say(i, 'sec', true); };
   armiesEl.append(b);
 });
 const showQuick = () => {
@@ -245,11 +250,16 @@ function enter(g) {
   alarm.on = false; alarm.seen = -1e9; alarm.said = -1e9; $('alarm').hidden = true;
   ui.vision = createVision(); ui.selected.clear(); ui.groups = [[], [], []]; ui.camMoved = false; ui.usedRun = false; ui.usedSkill = false; ui.usedRetreat = false; ui.aimSkill = null; ui.aim = null; ui.pings.length = 0;
   ais = []; tut = null; watching = false;
-  fit(); defaultZoom(); focusBase();
+  fit(); defaultZoom(); fx.clear(); heat = 0; endAt = 0; ui.cheer = false; loadEffects(); playMusic(mine);
+  if (calm()) focusBase(); else { const b = game.points.find(p => p.base && p.team === 0), w = toWorld(12, 12), z = cam.zoom; cam.x = w.x; cam.y = w.y; cam.zoom = Math.max(0.28, Math.min(0.5, cam.w / 1400)); rig.toTile(b.x, b.y, z, 2.4); } // açılış turu
   started = true; ended = false; paused = false; pauseEl.hidden = true; menu.hidden = true; msg.hidden = true;
 }
+function celebrate() {
+  ui.cheer = true; ui.selected.clear(); playSound('zafer', 0.7, { vary: 0 }); const us = game.units.filter(u => u.team === 0), u = us[0] || game.points.find(p => p.base && p.team === 0);
+  if (!calm()) rig.toTile(u.x, u.y, Math.max(cam.zoom, 0.95), 1.4); fx.add({ type: 'zafer', x: u.x, y: u.y, team: 0 });
+}
 function showEnd(won) {
-  msg.hidden = false; ended = true; say(game.teams[0].army, won ? 'zafer' : 'olum', true);
+  msg.hidden = false; ended = true; playMusic(game.teams[0].army, 0.5); if (!won) playSound('yenilgi', 0.6, { vary: 0 }); say(game.teams[0].army, won ? 'zafer' : 'olum', true);
   msg.firstChild.textContent = won ? 'Kazandın!' : online && game.winner > 0 ? `${online.names[game.winner]} kazandı` : 'Kaybettin';
   $('retry').hidden = !!online && online.role !== 'host'; $('retry').textContent = online ? 'Odaya dön' : 'Yeniden dene';
   if (online && online.role === 'host') online.over();
@@ -261,7 +271,7 @@ function showEnd(won) {
   $('next').onclick = () => startGame({ ...nextLv, levelId: nextLv.id, idx: current.idx + 1 });
 }
 $('retry').onclick = () => { if (online) { online.toLobby(); backToRoom(); } else startGame(current); };
-$('restart').onclick = () => { leaveOnline(); started = false; msg.hidden = true; buildLevels(); menu.hidden = false; };
+$('restart').onclick = () => { leaveOnline(); started = false; msg.hidden = true; buildLevels(); menu.hidden = false; playMusic(army, 0.6); };
 buildLevels(); showQuick(); showTab('camp');
 
 // Kıdemli asker ölmek üzereyken
@@ -276,16 +286,23 @@ function voiceSelection() {
   lastSel = n;
 }
 
-let last = performance.now(), acc = 0;
-const DT = 1 / 20;
+// olayın ekrandaki yerine göre ses: ekran dışındaki savaş kısık ve yandan gelir
+const hear = e => { const s = toScreen(cam, e.x, e.y), dx = (s.x - cam.w / 2) / cam.w, dy = (s.y - cam.h / 2) / cam.h, d = Math.hypot(dx, dy); return { vol: Math.max(0.15, 1 - Math.max(0, d - 0.35) * 1.1), pan: dx * 0.9 }; };
+let last = performance.now(), acc = 0, dustT = 0;
+const DT = 1 / 20; let drawn = last, slow = 0, frames = 0;
 function frame(now) {
   const run = started && (online || !paused);
-  acc = run ? acc + Math.min(0.25, (now - last) / 1000) : 0; last = now;
-  while (run && acc >= DT) { if (online) online.tick(DT); else { ais.forEach(a => stepAI(game, a, DT)); step(game, DT); } fx.update(DT); ui.time += DT; acc -= DT; }
+  const real = run ? Math.min(0.25, Math.max(0, (now - last) / 1000)) : 0; acc += real; last = now; // efektler ve canlandırma ekran hızında, kurallar sabit adımda ilerler
+  while (run && acc >= DT) { for (const u of game.units) { u.ox = u.x; u.oy = u.y; } if (online) online.tick(DT); else { ais.forEach(a => stepAI(game, a, DT)); step(game, DT); } acc -= DT; }
+  // yavaş cihazda önce çözünürlük ve süsler azalır, oyun akıcı kalır
+  if (run && !document.hidden && now - drawn < 200) { slow += now - drawn; if (++frames === 120) { if (slow / frames > 27 && ui.quality > 0) { ui.quality--; fit(); } slow = frames = 0; } }
+  rig.update(Math.min(0.1, (now - drawn) / 1000)); drawn = now; heat = Math.max(0, heat - real * 0.22); setHeat(started && !ended && !paused ? Math.min(1, Math.max(ui.alarm ? 0.7 : 0, heat)) : 0);
+  if (real && (dustT += real) > 0.16) { dustT = 0; for (const u of game.units) if (u.moving && Math.random() < 0.6 && (u.team === 0 || isVisible(ui.vision, u.x, u.y))) fx.add({ type: 'dust', x: u.x, y: u.y }); }
+  fx.update(real); ui.time += real; ui.alpha = started ? Math.min(1, acc / DT) : 1;
   if (watching) seeAll(ui.vision, game); else updateVision(ui.vision, game, 0);
   // sis altındaki olayların efekti ve sesi oyuncuya sızmaz
   for (const e of game.events) if (e.team === 0 || isVisible(ui.vision, e.x, e.y)) {
-    fx.add(e); playEvent(e, 0); playVoiceEvent(e, game);
+    fx.add(e); playEvent(e, 0, hear(e)); playVoiceEvent(e, game); if (e.type === 'hit') heat = Math.min(1.6, heat + (e.team === 0 || e.ft === 0 ? 0.16 : 0.05));
     if (e.type === 'vet' && e.team === 0) toast(VET[Math.floor(Math.random() * VET.length)]);
   }
   voiceSelection();
@@ -299,7 +316,10 @@ function frame(now) {
   for (const pg of ui.pings.splice(0)) fx.add({ type: 'ping', ...pg });
   hud.textContent = `Nokta ${ownedCount(game, t)} · Asker ${unitCount(game, t)}/${capacity(game, t)} · Üretim ${(spawnInterval(game, t) * CFG.types[game.teams[0].prod].cost).toFixed(1)}sn · Güç x${buff(game, t).toFixed(2)}`;
   const sd = $('seed'); sd.hidden = !(started && current && current.seed); if (!sd.hidden) sd.textContent = 'Harita #' + current.seed;
-  if (started && !ended && game.winner !== -1) showEnd(game.winner === 0);
+  if (started && !ended && game.winner !== -1) { // zaferde askerler sevinir, konfeti yağar; bitiş ekranı biraz sonra gelir
+    if (!endAt) { endAt = calm() ? now : now + 2600; if (game.winner === 0) celebrate(); }
+    if (now >= endAt) showEnd(game.winner === 0);
+  }
   if (online && started && !ended) {
     if (!watching && !game.teams[0].alive) { watching = true; toast('Elendin! Oyunun kalanını izliyorsun'); say(game.teams[0].army, 'olum', true); }
     const w = online.role === 'guest' && (online.hold ? 'Oyunu kuran uygulamadan çıktı, bekleniyor…' : online.silent > 3500 ? 'Bağlantı koptu, yeniden bağlanılıyor…' : '');
@@ -376,7 +396,7 @@ function drawNames() {
 { const c = cleanCode(new URLSearchParams(location.search).get('oda')); if (c.length === 6) { $('net-code').value = c; showTab('net'); netNote('Adını yaz ve Katıl\'a dokun.'); } }
 
 $('tut-skip').onclick = () => { if (tut) tut.skip(); };
-window.__game = () => ({ game, cam, ui, online }); // test/hata ayıklama için
+window.__game = () => ({ game, cam, ui, online, rig, music: musicState() }); // test/hata ayıklama için
 
 // PWA: internetsiz çalışma için hizmet çalışanı (yalnızca https ya da localhost'ta kayıt olur)
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

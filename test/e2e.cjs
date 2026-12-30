@@ -15,7 +15,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await new Promise(r => server.listen(0, r));
   const url = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce', deviceScaleFactor: 2 });
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   const cdp = await ctx.newCDPSession(p);
@@ -288,7 +288,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   ok(await p.evaluate(() => { const { game, ui } = window.__game(); return ui.selected.size === 3 && game.units.filter(u => ui.selected.has(u.id)).every(u => u.type === 'piyon'); }), 'kılıçlı yuvarlağına dokununca yalnızca 3 kılıçlı seçili kalıyor');
   await p.evaluate(() => { const { game, ui } = window.__game(); ui.selected.clear(); game.units = game.units.filter(u => u.id < 98000); }); await wait(100);
   // seçili askerin üstünde kırmızı üçgen
-  { const red = () => p.evaluate(() => { const { game, ui, cam } = window.__game(), m = game.units.find(u => u.team === 0), { x, y } = ui.project(m.x, m.y), r = window.devicePixelRatio || 1, h = 75 * cam.zoom, d = document.getElementById('c').getContext('2d').getImageData((x - 8) * r, (y - h - 20) * r, 16 * r, 22 * r).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 42 && d[i + 2] === 42) n++; return n; });
+  { const red = () => p.evaluate(() => { const { game, ui, cam } = window.__game(), m = game.units.find(u => u.team === 0), { x, y } = ui.project(m.x, m.y), r = document.getElementById('c').width / document.getElementById('c').clientWidth, h = 75 * cam.zoom, d = document.getElementById('c').getContext('2d').getImageData((x - 8) * r, (y - h - 20) * r, 16 * r, 22 * r).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 42 && d[i + 2] === 42) n++; return n; });
     const off = await red(), q = await unitXY(0); await p.touchscreen.tap(q.x, q.y); await wait(450); const on = await red(); await p.tap('#selclear'); await wait(100);
     ok(off === 0 && on > 25, `seçili askerin üstünde kırmızı üçgen çıkıyor (${off} -> ${on})`); }
   // çift dokunma artık emri iptal etmez
@@ -310,7 +310,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   // sahneyi kur: üsse en yakın tarafsız ekonomi noktasını seç, birimleri ondan 3 kare uzağa (görüş içinde, ele geçirmeden uzak) koy
   const pid = await p.evaluate(() => { const { game, cam } = window.__game(); const b0 = game.points.find(x => x.base && x.team === 0); const q = game.points.filter(x => !x.base && x.kind === 'eko' && x.owner === -1).sort((m, n) => Math.hypot(m.x - b0.x, m.y - b0.y) - Math.hypot(n.x - b0.x, n.y - b0.y))[0]; game.teams.forEach(t => { t.spawnT = -1e9; }); game.units.filter(u => u.team === 0).forEach((u, k) => { u.tx = u.ty = null; u.hold = true; u.x = q.x + (q.x > 12 ? -1 : 1) * (3 + k * 0.4); u.y = q.y; }); /* ölçülen pikselin önünde kimse durmasın */ game.units = game.units.filter(u => u.team === 0 || Math.hypot(u.x - q.x, u.y - q.y) > 5); q.prog = 0; q.capTeam = -1; cam.zoom = 0.7; cam.x = (q.x - q.y) * 32; cam.y = (q.x + q.y) * 16; return q.id; });
   await wait(150);
-  const px = () => p.evaluate(id => { const { game, ui } = window.__game(); const pt = game.points[id]; const s = ui.project(pt.x, pt.y); const dpr = window.devicePixelRatio || 1; const d = document.getElementById('c').getContext('2d').getImageData(Math.round((s.x + 16) * dpr), Math.round(s.y * dpr), 1, 1).data; return { id, rgb: [d[0], d[1], d[2]], owner: pt.owner }; }, pid);
+  const px = () => p.evaluate(id => { const { game, ui } = window.__game(); const pt = game.points[id]; const s = ui.project(pt.x, pt.y); const dpr = document.getElementById('c').width / document.getElementById('c').clientWidth; const d = document.getElementById('c').getContext('2d').getImageData(Math.round((s.x + 16) * dpr), Math.round(s.y * dpr), 1, 1).data; return { id, rgb: [d[0], d[1], d[2]], owner: pt.owner }; }, pid);
   const neutral = await px();
   await p.evaluate(id => { window.__game().game.points[id].owner = 0; }, neutral.id); await wait(300);
   const owned = await px();
@@ -318,11 +318,11 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   ok(neutral.owner === -1 && spread(neutral.rgb) < 15 && neutral.rgb[0] > 150, `tarafsız nokta silik gri çiziliyor (rgb ${neutral.rgb})`);
   ok(owned.owner === 0 && owned.rgb[0] > 130 && owned.rgb[1] < 60 && owned.rgb[2] < 90, `ele geçirilen nokta takımın (kırmızı) rengini alıyor (rgb ${owned.rgb})`);
 
-  // amblem: ele geçirilmiş (mor) noktada açık/beyaz görünür, tarafsızda silik (merkez çevresindeki 15x15 pikselde beyazımsı piksel sayısı)
-  const whitish = () => p.evaluate(id => { const { game, ui } = window.__game(); const pt = game.points[id]; const s = ui.project(pt.x, pt.y); const dpr = window.devicePixelRatio || 1; const d = document.getElementById('c').getContext('2d').getImageData(Math.round(s.x * dpr) - 7, Math.round(s.y * dpr) - 7, 15, 15).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.min(d[i], d[i + 1], d[i + 2]) > 235) n++; return n; }, pid);
-  ok((await whitish()) > 12, 'ele geçirilen noktadaki amblem açık (beyaz) renkte, mor üstünde seçiliyor');
-  await p.evaluate(id => { window.__game().game.points[id].owner = -1; }, pid); await wait(300);
-  ok((await whitish()) === 0, 'tarafsız noktadaki amblem silik (beyaz değil)');
+  // sancak: ele geçirilen noktanın direğinde takım renginde bayrak dalgalanır, tarafsızda direk boştur
+  const flag = () => p.evaluate(async id => { const { game, ui, cam } = window.__game(), { kindOf, poleOf } = await import('./src/buildings.js'), pt = game.points[id], q = poleOf(kindOf(pt)), s = ui.project(pt.x, pt.y), c = document.getElementById('c'), k = c.width / c.clientWidth, z = cam.zoom;
+    const d = c.getContext('2d').getImageData((s.x + (q.x + 3) * z) * k, (s.y + (q.y - q.len + 2) * z) * k, 22 * z * k, 19 * z * k).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 120 && d[i + 1] < 70 && d[i + 2] < 90) n++; return n / (d.length / 4); }, pid);
+  const f1 = await flag(); await p.evaluate(id => { window.__game().game.points[id].owner = -1; }, pid); await wait(300); const f0 = await flag();
+  ok(f1 > 0.3 && f0 < 0.05, `ele geçirilen noktada takım sancağı dalgalanıyor, tarafsızda yok (${f1.toFixed(2)} / ${f0.toFixed(2)})`);
 
   // iki parmak: kaydır + yakınlaştır
   const before = await p.evaluate(() => { const { cam } = window.__game(); return { x: cam.x, y: cam.y, z: cam.zoom }; });
@@ -361,6 +361,21 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
     return { n: new Set(looks).size, still };
   });
   ok(art.n === 16 && art.still.length === 0, '4 ordu x 4 tür (dev dahil) = 16 farklı asker; yürüme, vuruş ve ölüm hareketi var' + art.still.join());
+
+  // --- Canlandırmalı hâl: yukarıdaki sınamalar "hareketi azalt" ile koşar; burada açılış turu, savurma, vuruş tepkisi ve zafer sevinci denenir ---
+  { const c2 = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, serviceWorkers: 'block' }), q = await c2.newPage(); q.on('pageerror', e => errs.push(e.message)); q.on('console', m => m.type() === 'error' && errs.push(m.text()));
+    await q.goto(url); await q.waitForSelector('.level'); await q.tap('[data-tab="quick"]'); await q.tap('[data-en="1"]'); await q.tap('#play');
+    const at = () => q.evaluate(() => { const { game, cam, rig } = window.__game(), b = game.points.find(k => k.base && k.team === 0); return { d: Math.hypot(cam.x - (b.x - b.y) * 32, cam.y - (b.x + b.y) * 16), z: cam.zoom, x: cam.x, busy: rig.busy }; });
+    const tour = await at(); await q.waitForFunction(() => !window.__game().rig.busy, null, { timeout: 8000 }); const home = await at();
+    ok(tour.d > 100 && tour.z < 0.5 && home.d < 1 && Math.abs(home.z - 0.7) < 0.01, 'açılışta kamera haritanın tepesinden üsse süzülüyor');
+    const cdp2 = await c2.newCDPSession(q), tp = (type, pts) => cdp2.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((t, id) => ({ ...t, id })) });
+    await tp('touchStart', [{ x: 120, y: 300 }, { x: 220, y: 300 }]); for (let k = 1; k <= 5; k++) await tp('touchMove', [{ x: 120 + k * 22, y: 300 }, { x: 220 + k * 22, y: 300 }]); await tp('touchEnd', []);
+    const x1 = (await at()).x; await wait(400); const x2 = (await at()).x; ok(Math.abs(x2 - x1) > 5, `parmak kalkınca harita kayarak duruyor (${Math.abs(x2 - x1).toFixed(0)})`);
+    ok(await q.evaluate(async () => { const { game, ui } = window.__game(), m = game.units.find(u => u.team === 0); const see = new Set(); game.units.push({ ...m, id: 88001, team: 2, x: m.x + 0.6, y: m.y, hp: 1e4, maxHp: 1e4, tx: null });
+      for (let k = 0; k < 60; k++) { await new Promise(r => requestAnimationFrame(r)); if (ui.fx.react(88001)) see.add('tepki'); for (const f of ui.fx.list) see.add(f.k); } game.units = game.units.filter(u => u.id !== 88001); return see.has('tepki') && see.has('num') && see.has('spark'); }), 'vurulan asker geri yaylanıyor, hasar sayısı ve kıvılcım çıkıyor');
+    await q.evaluate(() => { const { game } = window.__game(); game.units = game.units.filter(u => u.team === 0); game.teams.forEach(t => { if (t.id) t.alive = false; }); game.winner = 0; }); await wait(900);
+    ok(await q.evaluate(() => window.__game().ui.cheer) && !(await q.isVisible('#msg')), 'zaferde önce askerler seviniyor'); await q.waitForSelector('#msg:not([hidden])', { timeout: 8000 }); ok(await q.isVisible('#msg.win'), 'ardından zafer ekranı geliyor');
+    await c2.close(); }
 
   ok(errs.length === 0, 'konsol hatası yok' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close(); server.close();

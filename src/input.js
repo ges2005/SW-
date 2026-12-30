@@ -20,6 +20,9 @@ export function bindInput(canvas, cam, getGame, ui) {
   const ptrs = new Map();
   let drag = null, pinch = null, holdTimer = null, lastTap = { id: -1, t: 0 }, lastOrder = null;
   const MOVE = 10, HOLD = 380;
+  // savurma için son kaydırma adımları: [zaman, dx, dy] (dünya birimi)
+  const pan = []; const slide = (dx, dy) => { cam.x -= dx; cam.y -= dy; const t = performance.now(); pan.push([t, dx, dy]); while (pan.length && t - pan[0][0] > 90) pan.shift(); };
+  const letGo = () => { const t = performance.now(), q = pan.filter(a => t - a[0] < 90); pan.length = 0; if (q.length < 2) return; const d = Math.max(0.016, (t - q[0][0]) / 1000), sum = k => q.reduce((a, b) => a + b[k], 0); ui.rig.fling(-sum(1) / d, -sum(2) / d); };
 
   // Dokunma noktasını tuvalin çizim koordinatlarına çevirir (CSS boyutu çizim boyutundan farklı olsa da doğru kalır).
   const pos = e => {
@@ -27,11 +30,11 @@ export function bindInput(canvas, cam, getGame, ui) {
     return { x: (e.clientX - r.left) * cam.w / r.width, y: (e.clientY - r.top) * cam.h / r.height };
   };
   const inMini = p => { const m = minimapRect(cam); return p.x >= m.x && p.x <= m.x + m.w && p.y >= m.y && p.y <= m.y + m.h; };
-  const miniTo = p => {
+  const miniTo = (p, glide) => { // dokununca süzülür, sürüklerken parmağı izler
     const m = minimapRect(cam), N = 24;
     const a = ((p.x - m.x) / m.w - 0.5) * 2 / 0.92, b = ((p.y - m.y) / m.h - 0.5) * 2 / 0.92;
     const i = N / 2 + (a + b) * N / 2, j = N / 2 + (b - a) * N / 2;
-    cam.x = (i - j) * 32; cam.y = (i + j) * 16; clampCam(cam); ui.camMoved = true;
+    if (glide) ui.rig.glide((i - j) * 32, (i + j) * 16, cam.zoom, 0.45); else { ui.rig.stop(); cam.x = (i - j) * 32; cam.y = (i + j) * 16; clampCam(cam); } ui.camMoved = true;
   };
   // Yetenek hedefi: dokunmatikte parmağın kapatmaması için alan parmağın 44 px üstünde gösterilir
   const aimAt = (p, e) => tileAt({ x: p.x, y: p.y - (e && e.pointerType === 'mouse' ? 0 : 44) });
@@ -132,7 +135,7 @@ export function bindInput(canvas, cam, getGame, ui) {
   const mid = () => { const [a, b] = [...ptrs.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; };
 
   canvas.addEventListener('pointerdown', e => {
-    canvas.setPointerCapture(e.pointerId);
+    canvas.setPointerCapture(e.pointerId); ui.rig.stop(); pan.length = 0;
     const p = pos(e); ptrs.set(e.pointerId, p);
     if (ptrs.size === 2) {
       clearTimeout(holdTimer); drag = null; ui.box = null; ui.arrow = null;
@@ -140,7 +143,7 @@ export function bindInput(canvas, cam, getGame, ui) {
       return;
     }
     if (e.pointerType === 'mouse' && e.button === 2) { drag = { mode: 'pan', last: p }; return; }
-    if (inMini(p)) { drag = { mini: true }; miniTo(p); return; }
+    if (inMini(p)) { drag = { mini: true, start: p }; miniTo(p, true); return; }
     if (ui.aimSkill) { drag = { mode: 'aim' }; ui.aim = aimAt(p, e); return; } // yetenek hedefleme
     const u = hitUnit(p);
     drag = { start: p, last: p, mode: u ? 'unit' : 'wait', unit: u };
@@ -156,15 +159,15 @@ export function bindInput(canvas, cam, getGame, ui) {
     const p = pos(e); ptrs.set(e.pointerId, p);
     if (pinch && ptrs.size === 2) { // iki parmak: yakınlaştır + kaydır
       const m = mid();
-      cam.x -= (m.x - pinch.mx) / cam.zoom; cam.y -= (m.y - pinch.my) / cam.zoom;
+      slide((m.x - pinch.mx) / cam.zoom, (m.y - pinch.my) / cam.zoom);
       cam.zoom = pinch.z * m.d / pinch.d; pinch.mx = m.x; pinch.my = m.y;
       if (Math.abs(m.d - pinch.d0) > 14 || Math.hypot(m.x - pinch.mx0, m.y - pinch.my0) > 16) pinch.moved = true;
       clampCam(cam); ui.camMoved = true; return;
     }
     if (!drag) return;
-    if (drag.mini) { miniTo(p); return; }
+    if (drag.mini) { if (drag.moved || Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > 5) { drag.moved = true; miniTo(p); } return; }
     if (drag.mode === 'aim') { ui.aim = aimAt(p, e); return; }
-    if (drag.mode === 'pan') { cam.x -= (p.x - drag.last.x) / cam.zoom; cam.y -= (p.y - drag.last.y) / cam.zoom; drag.last = p; clampCam(cam); ui.camMoved = true; return; }
+    if (drag.mode === 'pan') { slide((p.x - drag.last.x) / cam.zoom, (p.y - drag.last.y) / cam.zoom); drag.last = p; clampCam(cam); ui.camMoved = true; return; }
     const moved = Math.hypot(p.x - drag.start.x, p.y - drag.start.y);
     if (moved > MOVE) {
       clearTimeout(holdTimer);
@@ -181,13 +184,14 @@ export function bindInput(canvas, cam, getGame, ui) {
     clearTimeout(holdTimer);
     if (pinch) {
       if (ptrs.size < 2) { // iki parmakla tek sefer dokunma (kayma/yakınlaşma yok) = iptal
-        if (!pinch.moved && performance.now() - pinch.t0 < 350) twoFingerTap();
+        if (!pinch.moved && performance.now() - pinch.t0 < 350) twoFingerTap(); else letGo();
         pinch = null;
       }
       drag = null; return;
     }
     if (!had || !drag) return;
     if (drag.mode === 'aim') { if (ui.aim && ui.cast(ui.aimSkill, ui.aim.x, ui.aim.y)) ui.usedSkill = true; ui.aimSkill = null; ui.aim = null; }
+    else if (drag.mode === 'pan') letGo();
     else if (drag.mode === 'wait') tapGround(drag.last);
     else if (drag.mode === 'unit') tapUnit(drag.unit, drag.last);
     else if (drag.mode === 'box') { if (ui.box && ui.box.w > 14 && ui.box.h > 14) selectBox(ui.box); }
@@ -197,7 +201,7 @@ export function bindInput(canvas, cam, getGame, ui) {
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
   canvas.addEventListener('lostpointercapture', end); // yakalama kaybolursa takılı parmak kalmasın
-  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom *= e.deltaY < 0 ? 1.1 : 0.9; clampCam(cam); ui.camMoved = true; }, { passive: false });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); ui.rig.stop(); cam.zoom *= e.deltaY < 0 ? 1.1 : 0.9; clampCam(cam); ui.camMoved = true; }, { passive: false });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('keydown', e => { // masaüstü: ok tuşları / WASD ile kaydır
     const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!k || e.target.tagName === 'INPUT') return;

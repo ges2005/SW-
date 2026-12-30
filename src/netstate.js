@@ -47,7 +47,7 @@ export function apply(g, s, me) {
     BUFFS.forEach((k, i) => { u[k] = buffs[i]; });
     return u;
   });
-  for (const e of s.e) g.events.push({ ...e, team: toLocal(e.team, me) });
+  for (const e of s.e) g.events.push({ ...e, team: toLocal(e.team, me), ...(e.by === undefined ? {} : { by: toLocal(e.by, me) }), ...(e.ft === undefined ? {} : { ft: toLocal(e.ft, me) }) });
 }
 
 // İki paket arası: konumlar yumuşak kayar, sayaçlar yerelde akar

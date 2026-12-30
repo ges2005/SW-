@@ -25,6 +25,18 @@ const ARMY = [
   },
 ];
 
+// Seçilebilir bıyıklar: burun dibine göre (0,0) çizilir, bütün ordularda takılabilir. 0 = ordunun kendi hâli
+export const BIYIK = [
+  { ad: 'Orduya özgü' },
+  { ad: 'Burma', d: 'M0 -1 Q-4 -2.4 -7.4 1 Q-10.4 2 -10.4 -3.6 Q-14 3 -8 4.8 Q-2.4 5.4 0 2 Q3 5.2 7.6 4.4 Q12.6 2.6 10 -4 Q9.6 1 6 .8 Q3.6 -2.2 0 -1 Z' },
+  { ad: 'Pala', d: 'M0 -1.6 Q-4 -4 -9 0 Q-13 3 -12.4 6 Q-6 6.4 0 2.6 Q6 6.4 12.4 6 Q13 3 9 0 Q4 -4 0 -1.6 Z' },
+  { ad: 'Posbıyık', d: 'M0 -2 Q-5 -3.6 -8 1 Q-9 7.4 -3.4 7 Q-1 6.6 0 4.6 Q1 6.6 3.4 7 Q9 7.4 8 1 Q5 -3.6 0 -2 Z' },
+  { ad: 'Kaytan', d: 'M0 -.4 Q-5 -.8 -10 -2.6 Q-6 2.2 0 1.4 Q6 2.2 10 -2.6 Q5 -.8 0 -.4 Z' },
+  { ad: 'Sarkık', d: 'M0 -1.4 Q-6 -2.6 -7 3 L-8.4 12 L-5.6 12.4 L-4.4 4.6 Q-2 1.6 0 1.6 Q2 1.6 4.4 4.6 L5.6 12.4 L8.4 12 L7 3 Q6 -2.6 0 -1.4 Z' },
+  { ad: 'Koçboynuzu', d: 'M0 -1.4 Q-5 -3 -9 .4 Q-14 4 -14.4 -1.4 Q-14 -5.6 -10.6 -4.6 Q-8.6 -3.4 -10 -1.8 Q-11.8 -2.4 -11.6 -.6 Q-10.4 1 -8 -1 Q-12 6.6 -5 5.4 Q-1.6 4.6 0 2 Q1.6 4.6 5 5.4 Q12 6.6 8 -1 Q10.4 1 11.6 -.6 Q11.8 -2.4 10 -1.8 Q8.6 -3.4 10.6 -4.6 Q14 -5.6 14.4 -1.4 Q14 4 9 .4 Q5 -3 0 -1.4 Z' },
+];
+export const KIL = [{ ad: 'Siyah', c: '#0d0b10' }, { ad: 'Kestane', c: '#5a3216' }, { ad: 'Kızıl', c: '#c65a1e' }, { ad: 'Sarı', c: '#e6b23c' }, { ad: 'Ak', c: '#eef1f4' }];
+
 const D = Math.PI / 180, clamp = v => Math.max(0, Math.min(1, v)), ease = v => v * v * (3 - 2 * v);
 const q = (v, s) => Math.round(v / s) * s; // hareketi küçük adımlara yuvarlar: aynı yollar bellekten tekrar kullanılır
 const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
@@ -33,29 +45,42 @@ const POSE = { savur: [[8, -20, -62], [-1, -34, -128], [14, -20, 28]], durt: [[7
 
 export function drawSoldier(ctx, o) {
   const A = ARMY[o.army], K = A[o.type], cool = CFG.types[o.type].cooldown;
-  const shape = (d, fill, w = 1.1) => { const p = typeof d === 'string' ? path(d) : d; ctx.fillStyle = fill; ctx.fill(p); if (w) { ctx.strokeStyle = INK; ctx.lineWidth = w; ctx.stroke(p); } };
-  const limb = (x0, y0, x1, y1, w, c) => { for (const [lw, s] of [[w + 1.9, INK], [w, c]]) { ctx.strokeStyle = s; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); } };
-  const line = (d, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(path(d)); };
-  const disc = (x, y, r, c, w = 1.1) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = c; ctx.fill(); if (w) { ctx.strokeStyle = INK; ctx.lineWidth = w; ctx.stroke(); } };
+  const F = o.flash ? () => '#fff' : c => c; // vurulunca kısa beyaz parlama
+  const shape = (d, fill, w = 1.1) => { const p = typeof d === 'string' ? path(d) : d; ctx.fillStyle = F(fill); ctx.fill(p); if (w) { ctx.strokeStyle = INK; ctx.lineWidth = w; ctx.stroke(p); } };
+  const limb = (x0, y0, x1, y1, w, c) => { for (const [lw, s] of [[w + 1.9, INK], [w, F(c)]]) { ctx.strokeStyle = s; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); } };
+  const line = (d, c, w) => { ctx.strokeStyle = c === INK ? c : F(c); ctx.lineWidth = w; ctx.stroke(path(d)); };
+  const disc = (x, y, r, c, w = 1.1) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = F(c); ctx.fill(); if (w) { ctx.strokeStyle = INK; ctx.lineWidth = w; ctx.stroke(); } };
 
-  const el = o.cd > 0 ? cool - o.cd : 9;                // son vuruştan beri geçen süre
+  const el = o.cd > 0 ? Math.max(0, cool - o.cd) : 9;    // son vuruştan beri geçen süre
+  // boştayken arada bir: bıyık burma, silah çevirme, gerinme (her askerin sırası farklı)
+  const beat = (o.t + o.id * 3.7) / 6.5, spare = !o.moving && o.cd <= 0 && !o.cheer && !o.fall && o.id > 0, gk = Math.floor(beat), gt = spare ? (beat - gk) * 6.5 : 9;
+  const act = gt < 1.6 ? ['bur', 'cevir', 'gerin', 'bur'][(gk * 7 + o.id) % 4] : null, au = act ? Math.sin(clamp(gt / 1.6) * Math.PI) : 0;
+  const hop = o.cheer ? Math.abs(Math.sin(o.t * 5.2 + o.id * 0.9)) : 0; // zafer sevinci
   const ph = o.t * 11 + o.id, sw = o.moving ? q(Math.sin(ph), 0.25) : 0;
-  const bob = o.moving ? Math.abs(Math.cos(ph)) * 1.7 : Math.sin(o.t * 2.4 + o.id) * 0.45;
+  const bob = o.moving ? Math.abs(Math.cos(ph)) * 2.3 : Math.sin(o.t * 2.4 + o.id) * 0.45;
+  const strike = o.cd > 0 && (o.type !== 'okcu'), lean = strike ? (el < 0.13 ? ease(el / 0.13) * 13 : el < 0.42 ? 13 * (1 - ease((el - 0.13) / 0.29)) : o.cd < 0.22 ? -9 * ease(1 - o.cd / 0.22) : 0) : 0; // vuruşa gövdeyle yüklenir
   const wave = q(Math.sin(o.t * (o.moving ? 9 : 2.6) + o.id) * (o.moving ? 2.4 : 0.9), 0.3);  // kumaş dalgası
 
   ctx.save();
   ctx.translate(o.x, o.y); ctx.scale(o.z * SCALE * o.dir, o.z * SCALE); ctx.lineCap = ctx.lineJoin = 'round';
-  if (o.fall) { ctx.rotate(-ease(clamp(o.fall * 1.8)) * 88 * D); }
+  if (o.fall) { // geriye devrilir, yere çarpınca bir kez seker
+    const f = o.fall, k = f < 0.3 ? (f / 0.3) ** 2 : f < 0.45 ? 1 - Math.sin((f - 0.3) / 0.15 * Math.PI) * 0.1 : 1;
+    ctx.translate(-6 * clamp(f * 3), -Math.sin(clamp(f / 0.3) * Math.PI) * 7); ctx.rotate(-k * 90 * D);
+  } else {
+    if (hop) { ctx.translate(0, -hop * (o.type === 'dev' ? 7 : 11)); ctx.scale(1 - hop * 0.03, 1 + hop * 0.05); }
+    if (o.hurt) ctx.rotate(-o.hurt * (o.type === 'dev' ? 4 : 13) * D); // darbeyle geri yaylanır
+    if (strike && el < 0.2) { const k = Math.sin(el / 0.2 * Math.PI) * 0.05; ctx.scale(1 + k, 1 - k); }
+  }
 
   if (o.type === 'dev') { giant(); ctx.restore(); return; }
 
   // bacaklar
   if (o.moving || !A.robe) for (const k of [-1, 1]) {
-    const x = k * 3 + sw * k * 5, lift = o.moving ? q(Math.max(0, Math.cos(ph) * k) * 3.4, 0.4) : 0;
+    const x = k * (3 + Math.max(0, lean) * 0.22) + sw * k * 5.6, lift = o.moving ? q(Math.max(0, Math.cos(ph) * k) * 3.4, 0.4) : 0;
     limb(k * 2.4, -13, x, -3 - lift, 4.4, A.pants); shape(`M${x - 2.8} ${-lift} v-3.6 h3.6 q3.4 .6 3.4 3.6 z`, A.boot);
   } else for (const k of [-3, 3]) shape(`M${k - 2.6} 0 v-3 h3.4 q3 .6 3 3 z`, A.boot);
 
-  ctx.translate(0, -bob); if (o.moving) ctx.rotate(5 * D);
+  ctx.translate(0, -bob); ctx.rotate(((o.moving ? 6 + Math.sin(ph) * 2.2 : 0) + lean + (act === 'gerin' ? -7 * au : 0)) * D); if (!o.moving) ctx.scale(1, 1 + Math.sin(o.t * 2.4 + o.id) * 0.012);
 
   const cape = K.cape || (o.lvl >= 3 ? A.dark : null);
   if (cape) shape(`M-4 -29 Q-11 -20 ${-11 - wave * 1.5} ${-5 + wave * 0.4} L-2 -6 L3 -28 Z`, cape);
@@ -75,14 +100,32 @@ export function drawSoldier(ctx, o) {
   if (K.head === 'orgu') limb(-5, -36, -9 - wave * 0.6, -25, 2.8, '#d9822b');
   if (K.head === 'zincir') shape('M-7.4 -29 Q-8 -45 0 -45 Q8 -45 7.4 -29 Q0 -26 -7.4 -29 Z', STEEL2);
   disc(0.6, -36, K.head === 'zincir' ? 4.9 : 6.4, o.back ? (o.army === 1 ? STEEL2 : '#2a1c16') : A.skin); // arkadan: saç / zincir başlık
-  if (!o.back) { ctx.fillStyle = INK; ctx.fillRect(1.6, -37.6, 1.5, 2.1); ctx.fillRect(4.6, -37.6, 1.4, 2.1); face(); }
+  if (!o.back) { eyes2(); face(); }
   else if (o.army === 3) shape('M-5.6 -38 Q-7 -29 0 -28 Q7 -29 6.6 -38 Z', '#d9822b');
-  headgear();
+  headgear(); if (!o.back) whisker(3.4, -34, 1);
   if (o.lvl > 1) for (const x of [-6, 5.6]) { shape(`M${x - 3.4} -25.5 Q${x} -31.5 ${x + 3.4} -25.5 Z`, o.lvl >= 3 ? GOLD : '#e8eef5'); }
 
+  if (o.prop === 'davul') { drum(); ctx.restore(); return; }
   weapon();
   if (K.shield) shield(); // kalkan silahın ve kolun önünde
+  if (act === 'bur' && !K.shield && !o.back && K.arm !== 'yay') { const k = Math.sin(gt * 13) * 1.2 * au; limb(3, -25, 3 + 7 * au, -25 - 7 * au, 3, K.plate || o.army === 1 ? STEEL2 : A.coat); disc(3 + 8 * au + k, -25 - 8 * au, 1.9, A.skin, 0.9); } // bıyık burar
   ctx.restore();
+
+  function eyes2() { // göz kırpma; darbe alınca gözler kısılır
+    ctx.fillStyle = INK; const shut = o.hurt > 0.3 || o.fall || (o.t * 0.9 + o.id * 1.3) % 3.4 < 0.12;
+    if (shut) { ctx.fillRect(1.2, -36.8, 2.2, 0.9); ctx.fillRect(4.3, -36.8, 2.1, 0.9); } else { ctx.fillRect(1.6, -37.6, 1.5, 2.1); ctx.fillRect(4.6, -37.6, 1.4, 2.1); }
+  }
+  function whisker(x, y, k) { // oyuncunun seçtiği bıyık
+    const L = o.look; if (!L || !L.biyik || !BIYIK[L.biyik]) return;
+    const c = KIL[L.kil] ? KIL[L.kil].c : KIL[0].c, u = act === 'bur' ? 1 + 0.05 * Math.sin(gt * 13) : 1;
+    ctx.save(); ctx.translate(x, y); ctx.scale(k * u, k); ctx.fillStyle = F(c); const d = path(BIYIK[L.biyik].d); ctx.fill(d); ctx.strokeStyle = L.kil === 4 || L.kil === 3 ? INK : '#ffffff55'; ctx.lineWidth = 0.55; ctx.stroke(d); ctx.restore();
+  }
+  function drum() { // mehter davulcusu: tokmak ritimle iner
+    const k = Math.abs(Math.sin(o.t * 5.7)), dn = k < 0.35 ? 1 - k / 0.35 : 0;
+    line('M-6 -28 L10 -14', '#5b3a1c', 1.6); ctx.save(); ctx.translate(8, -15); ctx.scale(1 + dn * 0.05, 1 - dn * 0.03);
+    shape('M-9 -8 Q0 -12 9 -8 L9 8 Q0 12 -9 8 Z', A.coat); line('M-9 -6 L-3 8 L3 -8 L9 6', GOLD, 1.3); ctx.beginPath(); ctx.ellipse(9, 0, 4, 9.4, 0, 0, 7); ctx.fillStyle = '#fbf0d6'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke(); ctx.restore();
+    const hx = 21 - dn * 4, hy = -30 + dn * 12; limb(3, -25, 14, -26 + dn * 6, 3.2, A.coat); limb(14, -26 + dn * 6, hx, hy, 1.8, WOOD); disc(hx, hy, 3, '#fbf0d6'); disc(13.4, -26 + dn * 6, 2, A.skin, 0.9);
+  }
 
   // Dev: iri gövde, ağır adım, yukarıdan aşağı ezici vuruş
   function giant() {
@@ -92,7 +135,7 @@ export function drawSoldier(ctx, o) {
       const x = k * 4.4 + st * k * 4, lift = o.moving ? q(Math.max(0, Math.cos(slow) * k) * 2.6, 0.4) : 0;
       limb(k * 4, -13, x, -4 - lift, 6.4, o.army === 0 ? '#231a18' : o.army === 1 ? STEEL2 : o.army === 2 ? A.pants : '#6a5138'); shape(`M${x - 4.2} ${-lift} v-4.4 h5.4 q4.6 .8 4.6 4.4 z`, o.army === 1 ? '#6d7886' : A.boot);
     }
-    ctx.translate(0, -(o.moving ? Math.abs(Math.cos(slow)) * 1.4 : Math.sin(o.t * 1.8 + o.id) * 0.4));
+    ctx.translate(0, -(o.moving ? Math.abs(Math.cos(slow)) * 1.8 : Math.sin(o.t * 1.8 + o.id) * 0.4)); ctx.rotate(((o.moving ? Math.sin(slow) * 2.4 : 0) + (o.cd > 0 ? (el < 0.16 ? ease(el / 0.16) * 12 : el < 0.6 ? 12 * (1 - ease((el - 0.16) / 0.44)) : o.cd < 0.4 ? -10 * ease(1 - o.cd / 0.4) : 0) : 0)) * D);
     if (o.army === 1) shape(`M-8 -31 Q-15 -20 ${-14 - fl} -4 L-2 -6 L4 -30 Z`, A.trim);
     if (o.army === 3) shape(`M-9 -31 Q-15 -22 ${-13 - fl * 0.5} -10 L-4 -10 L2 -30 Z`, '#5c4a38');
     limb(8, -27, 14, -15 + st, 5.6, skin); disc(14, -15 + st, 3.4, skin);
@@ -110,7 +153,7 @@ export function drawSoldier(ctx, o) {
     const eyes = (c, s) => { if (!o.back) { ctx.fillStyle = c; ctx.fillRect(1.4, -41, s, s); ctx.fillRect(5.2, -41, s, s); } };
     if (o.army === 0) {
       disc(1, -39, 7, o.back ? '#2a1c16' : skin); eyes(INK, 1.8);
-      if (!o.back) { line('M.2 -43 L3 -41.8 M5 -41.8 L7.6 -43', INK, 1.7); shape('M4 -38 Q-1 -40 -5 -35.6 Q-9 -34.6 -9.4 -42 Q-14 -33 -6 -30.6 Q1 -29.8 4 -34 Q7.4 -30 13 -31 Q19.6 -33 16.4 -42 Q16 -35.4 11 -35.8 Q8 -39.4 4 -38 Z', '#0d0b10', 0.6); }
+      if (!o.back) { line('M.2 -43 L3 -41.8 M5 -41.8 L7.6 -43', INK, 1.7); if (!o.look || !o.look.biyik) shape('M4 -38 Q-1 -40 -5 -35.6 Q-9 -34.6 -9.4 -42 Q-14 -33 -6 -30.6 Q1 -29.8 4 -34 Q7.4 -30 13 -31 Q19.6 -33 16.4 -42 Q16 -35.4 11 -35.8 Q8 -39.4 4 -38 Z', '#0d0b10', 0.6); }
       shape('M-3 -61 Q-15 -62 -13.4 -36 L-7 -37 Q-7.4 -49 -1 -54 Z', '#e6e0d0'); shape('M-6.4 -43 L-5.4 -56 Q-3 -62.5 3.4 -60.5 Q7.2 -54 8.2 -43 Z', '#fbf7ec'); line('M-6.2 -44 H8', A.coat, 3); line('M4.6 -46 L3.6 -55', GOLD, 2.4);
     } else if (o.army === 1) {
       shape('M-6.4 -48 Q1 -51 8.6 -48 L9 -33 Q3 -29 -5.6 -32 Z', STEEL, 1.3); if (!o.back) { line('M-3 -41 H9', INK, 2.6); line('M4.6 -48 V-31', GOLD, 1.8); }
@@ -124,6 +167,7 @@ export function drawSoldier(ctx, o) {
       shape(`M-7 -38 Q-10 -50 1 -50 Q10 -50 9 -38 Z`, '#dff3fb'); disc(1.4, -38.4, 6.8, o.back ? '#dff3fb' : skin); eyes(INK, 1.8);
       if (!o.back) { line('M.4 -42.8 L3.2 -42 M5.4 -42 L8 -42.8', '#dff3fb', 1.8); shape('M-5.4 -37.6 Q-6 -24 3 -21 Q10.6 -25 8.6 -37.6 Q6 -34.6 4 -35.4 Q-1 -36 -5.4 -37.6 Z', '#dff3fb', 0.9); line('M2 -32.2 Q4 -31 6 -32.2 M0 -28 L1 -24.6 M5 -28 L4.4 -25', '#7fb0c4', 1.2); } // buz devi: ak sakal
     }
+    if (!o.back) whisker(4, -36.6, 1.15);
     if (o.lvl > 1) line('M-10.6 -28 Q-8 -32 -4 -32.6 M10.6 -28 Q8 -32 4 -32.6', o.lvl >= 3 ? GOLD : '#fff', 2.4);
     if (el < 0.2) { ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - el / 0.2)})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(3, -26, 30, -115 * D, w[2] * D); ctx.stroke(); }
     ctx.save(); ctx.translate(w[0], w[1]); ctx.rotate(w[2] * D);
@@ -135,6 +179,7 @@ export function drawSoldier(ctx, o) {
     limb(-7, -27, w[0], w[1], 5.8, skin); disc(w[0], w[1], 3.6, skin);
   }
   function face() {
+    if (o.look && o.look.biyik && o.army !== 2) { if (o.army === 0) line('M.4 -39 L3 -38.2 M4.4 -38.2 L6.8 -39', INK, 1.4); return; }
     if (o.army === 0) { // pala bıyık: uçları yukarı kıvrık
       ctx.fillStyle = '#0d0b10'; ctx.fill(path('M3.4 -35 Q-.6 -36.4 -4 -33 Q-7 -32 -7 -37.6 Q-10.6 -31 -4.6 -29.2 Q1 -28.6 3.4 -32 Q6.4 -28.8 11 -29.6 Q16 -31.4 13.4 -38 Q13 -33 9.4 -33.2 Q7 -36.2 3.4 -35 Z'));
       line('M.4 -39 L3 -38.2 M4.4 -38.2 L6.8 -39', INK, 1.4); // çatık kaş
@@ -207,6 +252,7 @@ export function drawSoldier(ctx, o) {
     const w = o.cd <= 0 ? [P[0][0], P[0][1] + sw * 1.4, P[0][2] + sw * 7]
       : el < 0.13 ? mix(P[1], P[2], ease(el / 0.13)) : el < 0.4 ? mix(P[2], P[0], ease((el - 0.13) / 0.27))
       : o.cd < 0.22 ? mix(P[1], P[0], ease(o.cd / 0.22)) : P[0];
+    if (act === 'cevir') w[2] += 360 * ease(clamp(gt / 0.9)); if (o.cheer) { w[0] = 15; w[1] = -34 - hop * 5; w[2] = 42 + Math.sin(o.t * 9 + o.id) * 16; } // silahını havada sallar
     const thrown = K.arm === 'firlatma' && el >= 0.06 && el < 0.45; // fırlattıktan sonra eli kısa süre boş
     if (el < 0.16 && K.arm !== 'mizrak' && K.arm !== 'firlatma') { // savurma izi
       ctx.strokeStyle = `rgba(255,255,255,${0.75 * (1 - el / 0.16)})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(4, -24, 25, -110 * D, w[2] * D); ctx.stroke();
