@@ -75,7 +75,7 @@ export function bindInput(canvas, cam, getGame, ui) {
     const ids = [...ui.selected]; if (!ids.length) return false;
     const before = snap(ids);
     if (!orderRetreat(getGame(), ids)) return false;
-    ui.selected.clear(); ui.usedRetreat = true; ui.order = 'cekil'; ui.toast = { text: '↩ Üsse koşuyorlar', t: performance.now() };
+    ui.selected.clear(); ui.usedRetreat = true; ui.order = 'cekil'; ui.toast = { text: 'Üsse koşuyorlar', t: performance.now() };
     lastOrder = { t: performance.now(), p: { x: -999, y: -999 }, before };
     return true;
   };
@@ -83,7 +83,7 @@ export function bindInput(canvas, cam, getGame, ui) {
     for (const b of lastOrder.before) { b.u.tx = b.tx; b.u.ty = b.ty; b.u.mode = b.mode; b.u.hold = b.hold; b.u.retreat = b.retreat; b.u.focus = b.focus; b.u.post = null; b.u.away = false; }
     orderRestore(lastOrder.before.map(b => [b.u.id, b.tx, b.ty, b.mode, b.hold, b.retreat, b.focus]));
     lastOrder = null; ui.selected.clear();
-    ui.toast = { text: '↩ Emir geri alındı, seçim bırakıldı', t: performance.now() };
+    ui.toast = { text: 'Emir geri alındı', t: performance.now() };
   };
 
   function selectBox(b) {
@@ -93,6 +93,7 @@ export function bindInput(canvas, cam, getGame, ui) {
       const s = ui.project(u.x, u.y), cy = s.y - 18 * cam.zoom; // gövdenin ortası
       if (s.x >= b.x - 6 && s.x <= b.x + b.w + 6 && cy >= b.y - 6 && cy <= b.y + b.h + 6) ui.selected.add(u.id);
     }
+    ui.usedBox = ui.selected.size;
   }
 
   function tapUnit(u, p) {
@@ -118,7 +119,7 @@ export function bindInput(canvas, cam, getGame, ui) {
     const foe = ui.selected.size && hitUnit(p, true);
     if (foe) { // düşmana dokun = hepsi ona odaklansın
       const ids = [...ui.selected], before = snap(ids);
-      orderAttack(getGame(), ids, foe.id); ui.selected.clear(); ui.order = 'saldir'; ui.toast = { text: '🎯 Hedef seçildi', t: now }; lastOrder = { t: now, p, before }; return;
+      orderAttack(getGame(), ids, foe.id); ui.selected.clear(); ui.order = 'saldir'; ui.toast = { text: 'Hedef seçildi', t: now }; lastOrder = { t: now, p, before }; return;
     }
     if (ui.selected.size && hitBase(p)) { ui.doRetreat(); return; } // seçiliyken üsse dokun = geri çekil
     if (ui.selected.size) { send([...ui.selected], p, 'attack'); return; }

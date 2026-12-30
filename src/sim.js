@@ -3,15 +3,19 @@ import { CFG } from './config.js';
 import { buildPoints } from './mapgen.js';
 
 const N = CFG.mapSize;
-// opts: { seed: 0 = klasik harita, seats: oyundaki takımlar, armies: köşe -> ordu no, startUnits: başlangıç birimi, humans: insan oyuncuların köşeleri }
+// opts: { seed: 0 = klasik harita, seats: oyundaki takımlar, armies: köşe -> ordu no, startUnits: başlangıç birimi, goal: bölüm hedefi (levels.js), humans: insan oyuncuların köşeleri }
 export function createGame(opts = {}) {
-  const { seed = 0, seats = [0, 1, 2, 3], armies = [0, 1, 2, 3], startUnits = CFG.economy.start, humans = [] } = opts;
+  const { seed = 0, seats = [0, 1, 2, 3], armies = [0, 1, 2, 3], startUnits = CFG.economy.start, humans = [], goal = null } = opts;
   const g = {
     t: 0, nextId: 1, units: [], points: buildPoints(seed, seats), seed, seats,
     teams: armies.map((army, i) => ({ id: i, army, human: humans.includes(i), alive: seats.includes(i), spawnT: 0, prod: 'piyon', lastProd: 'piyon', onDev: false, devT: 0, skills: Object.fromEntries(['sifa', 'yagmur', CFG.armies[army].guc].map(k => [k, CFG.skillStartCd])) })),
-    winner: -1, zones: [], events: [], // çizim/ses katmanının tükettiği olaylar
+    goal: goal && { ...goal }, winner: -1, zones: [], events: [], // çizim/ses katmanının tükettiği olaylar
   };
   for (const t of seats) for (let k = 0; k < startUnits; k++) spawn(g, t, k, 'piyon');
+  if (g.goal && g.goal.tip === 'reis') { // düşman komutanı: kalesinin önünde bekleyen dayanıklı bir dev
+    const b = basePoint(g, goal.team), u = spawnUnit(g, goal.team, 'dev', b.x + (b.x > N / 2 ? -1.6 : 1.6), b.y + (b.y > N / 2 ? -1.6 : 1.6));
+    u.lvl = 4; u.hp = u.maxHp = u.base * goal.can; u.reis = u.hold = true; g.goal.id = u.id;
+  }
   return g;
 }
 
@@ -201,9 +205,20 @@ export function commandStop(g, ids) {
   for (const u of g.units) if (set.has(u.id)) { u.tx = u.ty = null; u.hold = true; u.retreat = false; u.focus = 0; u.form = 0; }
 }
 
+// Akın dalgaları: her rakip kaleden belirli aralıkla, giderek kalabalıklaşan bir birlik oyuncunun kalesine yürür (yapay zeka bunları yönetmez)
+function raid(g, G) {
+  const A = G.akin, k = G.dalga || 0; if (g.t < A.ilk + k * A.ara) return; G.dalga = k + 1;
+  const b = basePoint(g, 0), sides = [1, 2, 3].filter(t => g.teams[t].alive); if (!sides.length) return;
+  for (const t of sides) for (let n = 0; n < Math.floor(A.n + k * A.artis); n++) { const s = basePoint(g, t), u = spawnUnit(g, t, ['piyon', 'zirh', 'okcu'][(n + k) % 3], s.x + Math.cos(n * 2.1) * 1.3, s.y + Math.sin(n * 2.1) * 1.3); u.akin = true; u.tx = b.x; u.ty = b.y; }
+  g.events.push({ type: 'akin', x: b.x, y: b.y, team: 0, n: k + 1 });
+}
+
 export function step(g, dt) {
   if (g.winner !== -1) return;
   g.t += dt;
+  if (g.goal && g.goal.tip === 'dayan' && g.t >= g.goal.sure) { g.winner = 0; return; }
+  if (g.goal && g.goal.akin) raid(g, g.goal);
+  if (g.goal && g.goal.tip === 'reis' && !g.units.some(u => u.id === g.goal.id && u.hp > 0)) { g.winner = 0; return; }
   for (const tm of g.teams) if (tm.alive) for (const k in tm.skills) tm.skills[k] = Math.max(0, tm.skills[k] - dt);
 
   // üretim

@@ -54,7 +54,7 @@ export function drawSoldier(ctx, o) {
   const el = o.cd > 0 ? Math.max(0, cool - o.cd) : 9;    // son vuruştan beri geçen süre
   // boştayken arada bir: bıyık burma, silah çevirme, gerinme (her askerin sırası farklı)
   const beat = (o.t + o.id * 3.7) / 6.5, spare = !o.moving && o.cd <= 0 && !o.cheer && !o.fall && o.id > 0, gk = Math.floor(beat), gt = spare ? (beat - gk) * 6.5 : 9;
-  const act = gt < 1.6 ? ['bur', 'cevir', 'gerin', 'bur'][(gk * 7 + o.id) % 4] : null, au = act ? Math.sin(clamp(gt / 1.6) * Math.PI) : 0;
+  const act = o.cheer === 4 ? 'bur' : gt < 1.6 ? ['bur', 'cevir', 'gerin', 'bur'][(gk * 7 + o.id) % 4] : null, au = o.cheer === 4 ? 1 : act ? Math.sin(clamp(gt / 1.6) * Math.PI) : 0;
   const hop = o.cheer ? Math.abs(Math.sin(o.t * 5.2 + o.id * 0.9)) : 0; // zafer sevinci
   const ph = o.t * 11 + o.id, sw = o.moving ? q(Math.sin(ph), 0.25) : 0;
   const bob = o.moving ? Math.abs(Math.cos(ph)) * 2.3 : Math.sin(o.t * 2.4 + o.id) * 0.45;
@@ -67,7 +67,11 @@ export function drawSoldier(ctx, o) {
     const f = o.fall, k = f < 0.3 ? (f / 0.3) ** 2 : f < 0.45 ? 1 - Math.sin((f - 0.3) / 0.15 * Math.PI) * 0.1 : 1;
     ctx.translate(-6 * clamp(f * 3), -Math.sin(clamp(f / 0.3) * Math.PI) * 7); ctx.rotate(-k * 90 * D);
   } else {
-    if (hop) { ctx.translate(0, -hop * (o.type === 'dev' ? 7 : 11)); ctx.scale(1 - hop * 0.03, 1 + hop * 0.05); }
+    if (hop) { // zafer sevinci: 1 zıplama, 2 fırıldak, 3 halay, 4 bıyık burma
+      const big = o.type === 'dev' ? 0.6 : 1, q = o.cheer; if (q === 2) { ctx.translate(0, -hop * 6 * big); ctx.scale(Math.cos(o.t * 7 + o.id * 0.4) || 0.01, 1); }
+      else if (q === 3) { const s = Math.sin(o.t * 5.2); ctx.translate(s * 9 * big, -Math.abs(Math.cos(o.t * 5.2)) * 4); ctx.rotate(s * 9 * D); }
+      else { ctx.translate(0, -hop * (q === 4 ? 3 : 11) * big); ctx.scale(1 - hop * 0.03, 1 + hop * 0.05); }
+    }
     if (o.hurt) ctx.rotate(-o.hurt * (o.type === 'dev' ? 4 : 13) * D); // darbeyle geri yaylanır
     if (strike && el < 0.2) { const k = Math.sin(el / 0.2 * Math.PI) * 0.05; ctx.scale(1 + k, 1 - k); }
   }
@@ -108,7 +112,7 @@ export function drawSoldier(ctx, o) {
   if (o.prop === 'davul') { drum(); ctx.restore(); return; }
   weapon();
   if (K.shield) shield(); // kalkan silahın ve kolun önünde
-  if (act === 'bur' && !K.shield && !o.back && K.arm !== 'yay') { const k = Math.sin(gt * 13) * 1.2 * au; limb(3, -25, 3 + 7 * au, -25 - 7 * au, 3, K.plate || o.army === 1 ? STEEL2 : A.coat); disc(3 + 8 * au + k, -25 - 8 * au, 1.9, A.skin, 0.9); } // bıyık burar
+  if (act === 'bur' && !K.shield && !o.back && K.arm !== 'yay') { const k = Math.sin(o.t * 13) * 1.2 * au; limb(3, -25, 3 + 7 * au, -25 - 7 * au, 3, K.plate || o.army === 1 ? STEEL2 : A.coat); disc(3 + 8 * au + k, -25 - 8 * au, 1.9, A.skin, 0.9); } // bıyık burar
   ctx.restore();
 
   function eyes2() { // göz kırpma; darbe alınca gözler kısılır
@@ -117,7 +121,7 @@ export function drawSoldier(ctx, o) {
   }
   function whisker(x, y, k) { // oyuncunun seçtiği bıyık
     const L = o.look; if (!L || !L.biyik || !BIYIK[L.biyik]) return;
-    const c = KIL[L.kil] ? KIL[L.kil].c : KIL[0].c, u = act === 'bur' ? 1 + 0.05 * Math.sin(gt * 13) : 1;
+    const c = KIL[L.kil] ? KIL[L.kil].c : KIL[0].c, u = act === 'bur' ? 1 + 0.05 * Math.sin(o.t * 13) : 1;
     ctx.save(); ctx.translate(x, y); ctx.scale(k * u, k); ctx.fillStyle = F(c); const d = path(BIYIK[L.biyik].d); ctx.fill(d); ctx.strokeStyle = L.kil === 4 || L.kil === 3 ? INK : '#ffffff55'; ctx.lineWidth = 0.55; ctx.stroke(d); ctx.restore();
   }
   function drum() { // mehter davulcusu: tokmak ritimle iner
@@ -252,7 +256,7 @@ export function drawSoldier(ctx, o) {
     const w = o.cd <= 0 ? [P[0][0], P[0][1] + sw * 1.4, P[0][2] + sw * 7]
       : el < 0.13 ? mix(P[1], P[2], ease(el / 0.13)) : el < 0.4 ? mix(P[2], P[0], ease((el - 0.13) / 0.27))
       : o.cd < 0.22 ? mix(P[1], P[0], ease(o.cd / 0.22)) : P[0];
-    if (act === 'cevir') w[2] += 360 * ease(clamp(gt / 0.9)); if (o.cheer) { w[0] = 15; w[1] = -34 - hop * 5; w[2] = 42 + Math.sin(o.t * 9 + o.id) * 16; } // silahını havada sallar
+    if (act === 'cevir') w[2] += 360 * ease(clamp(gt / 0.9)); if (o.cheer && o.cheer < 4) { w[0] = 15; w[1] = -34 - hop * 5; w[2] = 42 + Math.sin(o.t * 9 + o.id) * 16; } // silahını havada sallar
     const thrown = K.arm === 'firlatma' && el >= 0.06 && el < 0.45; // fırlattıktan sonra eli kısa süre boş
     if (el < 0.16 && K.arm !== 'mizrak' && K.arm !== 'firlatma') { // savurma izi
       ctx.strokeStyle = `rgba(255,255,255,${0.75 * (1 - el / 0.16)})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(4, -24, 25, -110 * D, w[2] * D); ctx.stroke();
