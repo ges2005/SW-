@@ -18,8 +18,8 @@ export const CFG = {
     dev:   { label: 'Dev', hp: 1100, dmg: 34, cooldown: 1.8, range: 1.4, speed: 1.1, cost: 5, slots: 2, vision: 4, beats: null, max: 1, minPoints: 3, splash: 1.2, splashMult: 0.5 },
   },
   counter: { advantage: 1.5, disadvantage: 0.75 },
-  // Tecrübe: verilen hasar (düşmanın canına oranı) + öldürme başına 1 (dev 3). Eşik geçilince seviye atlar.
-  levels: { xp: [0, 2.5, 6.5, 13], mult: [1, 1.2, 1.4, 1.55], heal: 0.25 },
+  // Tecrübe: verilen hasar (düşmanın canına oranı) + yenen hasar (kendi canına oranı) x wound + öldürme başına 1 (dev 3). Eşik geçilince seviye atlar.
+  levels: { xp: [0, 2.5, 6.5, 13], mult: [1, 1.2, 1.4, 1.55], heal: 0.25, wound: 0.3 },
   // Dinlenme: kendi noktasının yanında, son çatışmadan `calm` sn sonra saniyede canının `rate` kadarı iyileşir.
   rest: { radius: 2, calm: 4, rate: 0.03 },
   // Şifa ve yağmur yere bağlı kalır: `over` sn boyunca o an alanda olanlara işler. Oranlar en yüksek cana göredir ve bütün süre alanda
@@ -42,17 +42,25 @@ export const CFG = {
   // Görüş alanı (kare). Sis yalnızca oyuncu takımı için uygulanır.
   fog: { enabled: true, point: 5, base: 7 },
   // Ele geçirme (sn): boş nokta, rakibin noktası, ana üs. İçeride rakip varken durur; başında kimse kalmazsa `decay` sn'de geri söner.
-  capture: { radius: 1.4, neutral: 6, owned: 12, base: 18, decay: 12, rescue: 4 },
-  // Nokta türleri
-  //  ekonomi: üretim hızı/kapasite/güç buff'ı (hepsi bunu sağlar)
-  //  demirci: ek buff sağlar (2 nokta gibi sayılır)
-  //  kule: yakındaki düşmana ateş eder
+  // Ortadaki saray geç alınır (sn): boş, rakibin.
+  capture: { radius: 1.4, neutral: 6, owned: 12, base: 18, decay: 12, rescue: 4, saray: [9, 14] },
+  // Binalar: her birinin sahibine kattığı. Oyundaki bilgi kartı da bu sayıları okur (src/binakart.js).
+  //  yer: asker yeri, hiz: askerlerin geliş hızına eklenen pay, guc: yeni askerin canına ve herkesin hasarına eklenen pay
+  // Zenginliğin yarısı kalelerden uzakta, ortadadır: dört kışla iki komşunun tam arasında, saray herkese eşit uzaklıkta durur.
+  buildings: {
+    ana:     { ad: 'Kale', yer: 4 },
+    eko:     { ad: 'Köy', yer: 1, hiz: 0.15 },
+    demirci: { ad: 'Demirci', yer: 1, guc: 0.1 },
+    kule:    { ad: 'Kule', yer: 1 },
+    kisla:   { ad: 'Kışla', yer: 3 },
+    saray:   { ad: 'Saray', yer: 4, hiz: 0.3 },
+  },
+  // Kule ve kale yakındaki düşmana ateş eder
   tower: { range: 4.5, dmg: 14, cooldown: 1.2 },
   economy: {
     start: 2, // başlangıç askeri
-    spawnBase: 15, spawnPerPoint: 1, spawnMin: 8, // saniye
-    capBase: 4, capPerPoint: 1, capMax: 12, // asker yeri; hiçbir takım 12'yi geçemez (dev 2 yer tutar)
-    buffPerPoint: 0.05, // sahip olunan her ek nokta için hp/hasar çarpanı
+    spawnBase: 15, spawnMin: 5, // sn: spawnBase / (1 + binaların hızı), en az spawnMin
+    capMax: 20, // hiçbir takım bunu geçemez (telefon akıcı kalsın; dev 2 yer tutar)
   },
   // Geri dönüş mekaniği: ana noktalar da kule gibi yakındaki düşmana ateş eder. Erken elenmeyi zorlaştırır, oyunu uzatır.
   // (Üretim hızı lastik bandı denendi: kartopunu kırıyor ama zorluk sıralamasını bozuyor, bu yüzden kaldırıldı.)

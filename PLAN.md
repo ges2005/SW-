@@ -155,9 +155,9 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 
 ## Büyük oynanış güncellemesi (eski maddelerin üstüne yazar)
 - **Köşe ≠ ordu:** `CFG.armies` ordunun renk, güç, dev ve adını tutar; `createGame({ armies })` köşelere dağıtır. Hızlı oyunda oyuncu ordusunu seçer (kalan ordular rakiplere), bölümlerde Yeniçeri'dir. Yeniçeri artık **kırmızı**: ak börk, dolama, burma bıyık.
-- **Değerli asker:** 2 askerle başlanır; yer 4 + nokta başına 1, **en çok 12**; üretim 15 sn'den nokta başına 1 sn kısalır (en az 8). Can 2,5 kat.
+- **Değerli asker:** 2 askerle başlanır; asker yeri ve üretim hızı eldeki binalardan gelir (aşağıda "Orta alan ve binalar"), **en çok 20**. Can 2,5 kat.
 - **Dev** (Dev Pehlivan, Demir Golyat, Kum Devi, Buz Devi): 2 yer, takımda bir tane, en az 3 nokta, üretimi 5 kat uzun, vuruşu çevreye sıçrar, en yavaş.
-- **Tecrübe:** verilen hasar + öldürme; 2. seviye ×1,2, 3. seviye ×1,4, 4. seviye (üçüncü yıldız) ×1,55 can ve hasar. Üstünde yıldız, omuzluk ve pelerin. 3. ve 4. seviye askerin canı %30 altına inince esprili uyarı ("Reisi kaybediyoruuuz!").
+- **Tecrübe:** verilen hasar + öldürme + yenen hasarın %30'u (`levels.wound`); 2. seviye ×1,2, 3. seviye ×1,4, 4. seviye (üçüncü yıldız) ×1,55 can ve hasar. Üstünde yıldız, omuzluk ve pelerin. 3. ve 4. seviye askerin canı %30 altına inince esprili uyarı ("Reisi kaybediyoruuuz!").
 - **Dinlenme:** kendi noktasında 4 sn çatışmasız duran yaralı saniyede %3 iyileşir. **Hedef seçme:** birlik seçiliyken düşmana dokun, hepsi ona odaklanır.
 - **Ordu güçleri** (Hız kaldırıldı): Mehter (+%30 hasar, 8 sn), Kutsal Kalkan (yarı hasar, 5 sn), Kum Fırtınası (düşman yavaşlar, menzili kısalır, 6 sn), Öfke (verilen hasarın yarısı can olur, 7 sn).
 - **Sesler:** `src/voices.js` sözleri, `scripts/voices.py` kayıtları (`ses/`), `src/voice.js` çalmayı yönetir. Modeller Piper: tr fahrettin, no talesyntese, en joe (CC0), en norman (kamu malı). Lisansı belirsiz Arapça ve ticari kullanıma kapalı modeller bilerek kullanılmadı; Sahrani, okunuşuyla yazılmış Arapçayı fahrettin'in biraz daha tiz ve hızlı haliyle söyler (118 Hz; Yeniçeri 94 Hz). tr fettah 205 Hz ile kadın sesi gibi duyulduğu için bırakıldı.
@@ -174,18 +174,28 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 - [x] Yavaş cihaz: kare süresi 27 ms üstündeyse `ui.quality` düşer (çözünürlük, bulut, hava). "Hareketi azalt" açıksa titreme, tur ve savurma kapalıdır; testler çoğunlukla bu hâlde koşar.
 - [x] Arayüz: Baloo 2 yazısı (`yazi/`, OFL), emoji yerine çizilmiş simgeler `src/icons.js`, üst bilgi, kartlarda ordunun askerleri, giriş geçidi, maç özeti `src/stats.js`.
 - [x] Görünüm sekmesi `src/look.js`: bıyık, renk, sancak, sevinç. Hepsi baştan açık; çevrimiçinde `look`/`looks` alanıyla gider (isteğe bağlı, PROTO 3 sürer, `cleanLook` süzer).
-- [x] Öğretici `src/tutorial.js`: komutan balonu, aydınlatma, el işareti, 11 kısa adım; rakip öğretici bitene kadar bekler. `test/ogretici.cjs` gösterilen hareketleri gerçek dokunuşla yapıp baştan sona oynar.
-- [x] Bölümler: hepsi baştan açık; hedefli bölümler (`goal`: dayan + akın dalgaları, reis). Yapay zeka (normal) dayanmada 10'da 6, reis avında 10'da 7 kazandı.
+- [x] Öğretici `src/tutorial.js`: komutan balonu, aydınlatma, el işareti, 13 kısa adım; rakip öğretici bitene kadar bekler. `test/ogretici.cjs` gösterilen hareketleri gerçek dokunuşla yapıp baştan sona oynar.
+- [x] Bölümler: hepsi baştan açık; hedefli bölümler (`goal`: dayan + akın dalgaları, reis). (Güncel ölçüm aşağıda.)
 - Oynadıkça açılan içerik YOK (istek).
 - [x] Ses: her düğme tık sesi çıkarır; `src/volume.js` müzik ve ses efektleri için ayrı seviye çubuğu (duraklatma ekranı + menüdeki hoparlör), 70 = ayarlanan seviye.
 - [x] Sade harita: kelebek yok, ağaç ve yer süslerinin %40'ı ayıklandı (`src/ground.js`).
 - [x] iPhone'da çift dokununca sayfanın yukarı kayması: `lockPage` (`src/input.js`) ve her öğede `touch-action`.
 
+## Orta alan ve binalar
+- [x] **Her haritada orta alan var** (`src/mapgen.js`): tam merkezde bir **saray**, iki komşu kalenin arasında birer **kışla** (4 tane). Köşe başına 2 köy, 1 demirci, 1 kule. Eskiden rastgele haritaların %30'unda merkez boştu ve merkez fazladan bir şey vermiyordu. Zenginliğin yarısı ortadadır (saray 4 + kışlalar 12 = 16 asker yeri; kale çevreleri de toplam 16).
+- [x] **Binaların katkısı tek tabloda** (`CFG.buildings`): kale 4 asker; köy 1 asker, %15 hız; demirci 1 asker, %10 güç; kule 1 asker, ok atar; kışla 3 asker; saray 4 asker, %30 hız. Üretim = 15 sn / (1 + hızlar), en az 5 sn. Güç artık yalnız demirciden gelir (genişleyen hem kalabalık hem çok güçlü olmasın diye nokta başına %5 kalktı).
+- [x] Saray 9 sn'de (rakipten 14 sn) alınır; sancağı ve ortadaki binaların yeri sisin altından bilinir, el değiştirince herkese haber verilir. Yapay zeka orta alana fazladan yol göze alır (`WORTH`).
+- [x] **Bina kartı** (`src/binakart.js`): seçim yokken binaya dokununca ne olduğu, kimin olduğu, ne kattığı çıkar; sayılar tablodan okunur. Ele geçirince binanın üstünde "+3 asker" yükselir, kaybedince ne gittiği yazar.
+- [x] **Hızlı oyun:** zorluk, rakip ve harita birer düğme; seçenekler açılır pencerede (`src/secim.js`).
+- [x] **Mehter:** Yeniçeri müziği "Ceddin Deden" (Kaptanzade Ali Rıza Bey, 1881-1934; kamu malı). Nota SymbTr arşivindeki transkripsiyonla karşılaştırıldı, düzen `scripts/sfx.py` içinde sentezlenir: üç zurna, kös, davul, nakkare, halile, çevgen, boru, erkek koro. Kulakla dinlenmedi; ezginin iki katmanda da doğru perdeden ve belirgin olduğu ölçüldü.
+- [x] **Çift dokunuş:** seçiliyken bir yere çift dokununca varana kadar savaşmadan, durmadan gider; tek dokunuşta yolda gördüğüne saldırır. Savaştan geri çağrılan asker de peşindekilerden kurtulunca yeniden önüne çıkanla savaşır (`u.flee`).
+- Ağ: harita ve ekonomi değiştiği için `PROTO` 4.
+- **Ölçüm:** ordular (zor, 160 oyun) Yeniçeri %19, Haçlı %29, Sahrani %26, Viking %27. Zorluk (16'şar oyun): zor–normal 7,3–4,3 nokta, 3–0 kazanma; normal–kolay 9,4–2,1 nokta, 9–0 kazanma. En büyük ordu ortalama 16-18 (eskiden 12), haritada aynı anda en çok 28 asker. 120. saniyedeki lider 12 oyunun 4'ünde sonda da önde. Bölümler (yapay zeka normal): dayanma akını 2 + 0,5 oldu (44 oyunda %59), reis avı 10'da 7.
+
 ## Doğrulanmadı / açık işler
 - Gerçek telefonda dokunma hissi, performans (çok birimli savaşlar), ses.
 - Android APK derlemesi ve cihaza kurulumu; Pages yayını.
 - Kartopu etkisi tam çözülmedi (lider-kalma ~%92); daha ince bir geri dönüş mekaniği gerekebilir.
-- Rastgele haritalarda tür/nokta değerlerinin ayrıca dengelenmesi.
 
 ## Öneriler (hedef dışı)
 - Yeni birim türleri, daha çok nokta türü, çok oyunculu mod, ses/müzik içeriği, kampanya hikayesi, başarımlar.

@@ -18,6 +18,8 @@ import { createLookTab, drawParade } from './look.js';
 import { createStats, clock } from './stats.js';
 import { createVolume } from './volume.js';
 import { createTutorial } from './tutorial.js';
+import { createPicker } from './secim.js';
+import { createCard } from './binakart.js';
 import { unlockAudio, playEvent, playSound, loadSound, playMusic, setHeat, musicState, loadEffects, clickSound, alarmSound } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -45,6 +47,7 @@ function fit() {
   canvas.width = Math.round(cam.w * dpr); canvas.height = Math.round(cam.h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
+const kart = createCard($('bina'), cam, ui), bilinen = p => (isVisible(ui.vision, p.x, p.y) ? p.owner : ui.vision.known[p.id] ?? -1); // oyuncunun bildiği sahip
 const defaultZoom = () => { cam.zoom = cam.w < 700 ? 0.7 : 1; };
 function focusBase(secs = 0) {
   const b = game.points.find(p => p.base && p.team === 0), w = toWorld(b.x, b.y); rig.glide(w.x, w.y, cam.zoom, secs);
@@ -223,11 +226,14 @@ const armyFace = i => { const c = document.createElement('canvas'); c.width = 19
 const pickArmy = i => { army = i; try { localStorage.setItem('sw-ordu', i); } catch { /* sessiz */ } unlockAudio(); loadVoices([i]); showQuick(); looks.mark(); playMusic(i, 0.6); say(i, 'sec', true); };
 CFG.armies.forEach((a, i) => { const b = document.createElement('button'); b.className = 'chip'; b.dataset.army = i; b.append(armyFace(i), a.ad); b.onclick = () => pickArmy(i); armiesEl.append(b); });
 const showQuick = () => {
-  mark('[data-army]', 'army', army); const S = CFG.skills[CFG.armies[army].guc]; $('armynote').textContent = `${S.ad}: ${S.ipucu}. Askerleri: ${Object.values(CFG.armies[army].adlar).join(', ')}, ${CFG.armies[army].dev}`;
-  mark('[data-diff]', 'diff', diff); mark('[data-en]', 'en', enemyCount); mark('[data-map]', 'map', mapMode); };
-document.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => { diff = b.dataset.diff; try { localStorage.setItem('sw-diff', diff); } catch { /* sessiz */ } showQuick(); });
-document.querySelectorAll('[data-en]').forEach(b => b.onclick = () => { enemyCount = +b.dataset.en; showQuick(); });
-document.querySelectorAll('[data-map]').forEach(b => b.onclick = () => { mapMode = b.dataset.map; showQuick(); });
+  mark('[data-army]', 'army', army); const S = CFG.skills[CFG.armies[army].guc]; $('armynote').textContent = `${S.ad}: ${S.ipucu}`;
+  picker.show(); };
+// Zorluk, rakip sayısı ve harita: her biri tek düğme, seçenekleri açılır pencerede (secim.js)
+const picker = createPicker($('ayarlar'), $('secim'), {
+  diff: { ad: 'Zorluk', get: () => diff, set: v => { diff = v; try { localStorage.setItem('sw-diff', v); } catch { /* sessiz */ } }, list: [['kolay', 'kolay', 'Kolay', 'Rakipler ağırdan alır'], ['normal', 'normal', 'Normal', 'Dengeli kapışma'], ['zor', 'zor', 'Zor', 'Rakipler acımaz']] },
+  en: { ad: 'Rakip', get: () => enemyCount, set: v => { enemyCount = v; }, list: [[1, 'kisi', '1 rakip', 'Teke tek'], [2, ['kisi', 'kisi'], '2 rakip', 'İki yandan gelirler'], [3, ['kisi', 'kisi', 'kisi'], '3 rakip', 'Dört ordu, herkes herkese karşı']] },
+  map: { ad: 'Harita', get: () => mapMode, set: v => { mapMode = v; }, list: [['rand', 'karisik', 'Rastgele', 'Binaların yeri her oyunda değişir'], ['classic', 'pusula', 'Klasik', 'Hep aynı yerleşim']] },
+});
 $('play').onclick = () => {
   unlockAudio();
   startGame({ seed: mapMode === 'classic' ? 0 : 1 + Math.floor(Math.random() * 999999), enemies: ENEMY_SEATS[enemyCount], diff, army, aiDelay: 0 });
@@ -250,7 +256,7 @@ function enter(g, seatLooks) {
   { const S = CFG.skills[CFG.armies[mine].guc], b = $('guc'); b.dataset.skill = CFG.armies[mine].guc; b.title = `${S.ad}: ${S.ipucu} (E)`; b.querySelector('b').innerHTML = svg(CFG.armies[mine].guc); }
   for (const b of prodBtns) { const c = b.querySelector('canvas').getContext('2d'), dev = b.dataset.prod === 'dev'; c.clearRect(0, 0, 198, 186); drawSoldier(c, { x: 88, y: dev ? 206 : 200, z: dev ? 1.62 : 2.95, army: mine, type: b.dataset.prod, lvl: 1, id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0.5, look: seatLooks && seatLooks[0] }); }
   alarm.on = false; alarm.seen = -1e9; alarm.said = -1e9; $('alarm').hidden = true;
-  ui.vision = createVision(); ui.selected.clear(); ui.groups = [[], [], []]; ui.camMoved = false; ui.usedRun = false; ui.usedSkill = false; ui.usedRetreat = false; ui.aimSkill = null; ui.aim = null; ui.pings.length = 0;
+  ui.vision = createVision(); ui.info = null; elde = new Set(); saray = -1; ui.selected.clear(); ui.groups = [[], [], []]; ui.camMoved = false; ui.usedRun = false; ui.usedSkill = false; ui.usedRetreat = false; ui.aimSkill = null; ui.aim = null; ui.pings.length = 0;
   ais = []; tut = null; watching = false;
   fit(); defaultZoom(); fx.clear(); heat = 0; endAt = 0; ui.cheer = false; loadEffects(); playMusic(mine);
   if (calm()) focusBase(); else { const b = game.points.find(p => p.base && p.team === 0), w = toWorld(12, 12), z = cam.zoom; cam.x = w.x; cam.y = w.y; cam.zoom = Math.max(0.28, Math.min(0.5, cam.w / 1400)); rig.toTile(b.x, b.y, z, 2.4); } // açılış turu
@@ -302,6 +308,17 @@ function showHud(t) {
   if (G.tip === 'dayan') { const m = `Dayan: ${clock(Math.max(0, G.sure - game.t))}`; if (el.dataset.k !== m) { el.dataset.k = m; label(el, 'sure', m); } }
   else { const u = game.units.find(q => q.id === G.id), f = u ? u.hp / u.maxHp : 0; if (el.dataset.k !== 'reis') { el.dataset.k = 'reis'; el.innerHTML = `${svg('tac')}Dev reis<i></i>`; } el.lastElementChild.style.setProperty('--g', f.toFixed(3)); }
 }
+// Elden çıkan bina ve el değiştiren saray haber verilir (sarayın sancağı her yerden görünür)
+let elde = new Set(), saray = -1;
+function watchPoints() {
+  if (!started || ended || !game.teams[0].alive || game.winner !== -1) return;
+  for (const p of game.points) {
+    const B = CFG.buildings[p.kind];
+    if (p.owner === 0) elde.add(p.id); else if (elde.delete(p.id)) toast(`${B.ad} elden gitti: -${B.yer} asker`);
+    if (p.kind !== 'saray' || p.owner === saray) continue;
+    saray = p.owner; if (saray === 0) banner('Saray senin!', `+${B.yer} asker, %${B.hiz * 100} hızlı üretim`, 'Şimdi koru, herkes peşinde'); else if (saray > 0) { toast(`Saray artık ${CFG.armies[game.teams[saray].army].ad} ordusunda!`); playSound('kaybettik', 0.35, { vary: 0 }); }
+  }
+}
 function showTutorial(now) {
   const on = !!tut && !tut.finished() && started && !ended; tutEl.hidden = spotEl.hidden = !on; if (!on) { tutKey = ''; return; }
   if (!paused && !rig.busy && tut.update(now) === 'aferin') playSound('seviye', 0.5, { vary: 0 });
@@ -335,7 +352,7 @@ function frame(now) {
   const tt = document.getElementById('toast'); tt.hidden = !(ui.toast && performance.now() - ui.toast.t < 1400); if (!tt.hidden) tt.textContent = ui.toast.text;
   selBar.hidden = ui.selected.size === 0; showSelected(); showStance(); checkAlarm(now);
   for (const pg of ui.pings.splice(0)) fx.add({ type: 'ping', ...pg });
-  showHud(t);
+  showHud(t); watchPoints(); kart.update(game, started && !ended && !paused, bilinen, now);
   const sd = $('seed'); sd.hidden = !(started && current && current.seed); if (!sd.hidden) sd.textContent = 'Harita #' + current.seed;
   if (started && !ended && game.winner !== -1) { // zaferde askerler sevinir, konfeti yağar; bitiş ekranı biraz sonra gelir
     if (!endAt) { endAt = calm() ? now : now + 2600; if (game.winner === 0) celebrate(); }

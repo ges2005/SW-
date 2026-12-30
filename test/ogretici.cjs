@@ -14,7 +14,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   while ((s = await hint()) && Date.now() - t0 < 75000) {
     if (!seen.has(s.i)) { seen.add(s.i); if (dir) { await wait(1100); await p.screenshot({ path: path.join(dir, `o-${s.i}.png`) }); } if (s.h) ok(s.h.a.y > s.bubble.y - 4 && s.h.a.x > 0 && s.h.a.x < 393 && s.h.a.y < 852, `${s.i + 1}/${s.n} "${s.ad}": gösterilen yer ekranda ve balonun altında`); }
     if (s.last) { await p.tap('#tut-skip'); await wait(300); break; }
-    if (!s.praised && s.h) { if (s.h.k === 'tap') await p.touchscreen.tap(s.h.a.x, s.h.a.y); else if (s.h.k === 'drag') await drag(s.h.a, s.h.b); else { await T('touchStart', [{ x: 130, y: 500 }, { x: 250, y: 500 }]); for (let k = 1; k < 6; k++) await T('touchMove', [{ x: 130 + k * 9, y: 500 }, { x: 250 + k * 9, y: 500 }]); await T('touchEnd', []); } }
+    if (!s.praised && s.h) { if (s.h.k === 'tap') await p.touchscreen.tap(s.h.a.x, s.h.a.y); else if (s.h.k === 'cift') { await p.touchscreen.tap(s.h.a.x, s.h.a.y); await p.touchscreen.tap(s.h.a.x, s.h.a.y); } else if (s.h.k === 'drag') await drag(s.h.a, s.h.b); else { await T('touchStart', [{ x: 130, y: 500 }, { x: 250, y: 500 }]); for (let k = 1; k < 6; k++) await T('touchMove', [{ x: 130 + k * 9, y: 500 }, { x: 250 + k * 9, y: 500 }]); await T('touchEnd', []); } }
     await wait(450);
   }
   ok(seen.size === (s ? s.n : 0) && !(await p.isVisible('#tut')), `öğretici gösterilen hareketlerle baştan sona bitti (${((Date.now() - t0) / 1000).toFixed(0)} sn)`);

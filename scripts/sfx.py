@@ -1,7 +1,7 @@
 """Savaş sesleri (ses/s-<ad>-<sıra>.mp3) ve ordu müzikleri (ses/m-<ordu>-sakin.mp3, -savas.mp3).
 
 Kullanım: python3 scripts/sfx.py  (numpy ve ffmpeg yeter; sonra scripts/voices.py ya da --liste listeyi günceller)
-Hepsi burada hesapla üretilir, hazır kayıt kullanılmaz; ezgiler bu oyun için yazıldı.
+Hepsi burada hesapla üretilir, hazır kayıt kullanılmaz. Yeniçeri müziği kamu malı "Ceddin Deden" marşıdır (beste: Kaptanzade Ali Rıza Bey, 1881-1934), öteki ezgiler bu oyun için yazıldı.
 Müzik döngüleri periyodiktir: dosya PAD + SÜRE + PAD uzunluğundadır, başı ve sonu döngünün devamıdır; oyun SÜRE kadarını dikişsiz döndürür.
 """
 import json, pathlib, subprocess, sys, tempfile, wave
@@ -96,6 +96,7 @@ def sounds():
 
 # ---- müzik ----
 NOTE = {n: i for i, n in enumerate(['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'])}
+NOTE['Bk'] = 10.55  # segâh perdesi: si'nin iki koma pesi
 hz = lambda n: 440 * 2 ** ((NOTE[n[:-1]] + 12 * (int(n[-1]) + 1) - 69) / 12)
 def pluck(f, dur, a=1, bright=.5):  # telli çalgı (ud, lavta, arp): Karplus-Strong
     n = int(dur * SR); p = int(SR / f); b = band(np.concatenate([rng.uniform(-1, 1, p)] * 3), 60, 1500 + 6000 * bright)[p:2 * p]; y = np.zeros(n); y[:p] = b[:n] if n < p else b; frac = SR / f - p; g = .996 if f < 300 else .992
@@ -113,6 +114,18 @@ def bow(f, dur, a=1):  # yaylı (kuzey liri)
     return a * e * sum(np.sin(k * ph) / k ** .9 * (1.6 if k in (3, 4, 5) else 1) for k in range(1, 12) if k * f < SR * .45) * (1 + .1 * band(noise(dur), 5, 40)[:len(t)]) * .45
 def choir(f, dur, a=1): t = T(dur); e = np.minimum(1, t / .35) * np.minimum(1, np.maximum(0, dur - t) / .35); return a * e * sum(np.sin(2 * np.pi * f * d * h * t + h) / h * np.exp(-((h * f - 620) / 520) ** 2 * .5) for d in (.996, 1, 1.004) for h in range(1, 9)) * .4
 tek = lambda a=1: a * (band(noise(.16), 900, 5200) * np.exp(-T(.16) * 48) + .5 * np.sin(2 * np.pi * 430 * T(.16)) * np.exp(-T(.16) * 40))
+def zurnalar(f, dur, a=1):  # zurna takımı: üç zurna, hafif akortsuz ve bir an arayla girer
+    y = np.zeros(int((dur + .03) * SR)); [put(y, reed(f * d, dur, a * g, .008, b, .045), o) for d, g, b, o in [(1, 1, 15, 0), (1.0045, .7, 18, .011), (.9955, .7, 12, .02)]]; return y
+def koro(f, dur, a=1):  # erkek koro, zurnanın bir sekizli altından
+    f = f / 2; t = T(dur); e = np.minimum(1, t / .05) * np.minimum(1, np.maximum(0, dur - t) / .09)
+    return a * e * sum(np.sin(2 * np.pi * np.cumsum(f * d * h * (1 + .005 * np.sin(2 * np.pi * (4.6 + j * .4) * t + j))) / SR + h * j) / h ** .55 * (np.exp(-((h * f - 640) / 210) ** 2) + .5 * np.exp(-((h * f - 1080) / 190) ** 2) + .16 * np.exp(-((h * f - 2500) / 420) ** 2) + .1 * (h == 1)) for j, d in enumerate((.994, 1, 1.007)) for h in range(1, 20)) * .5
+def kos(a=1):  # kös: iki yanı deri dev davul, derinden gürler
+    t = T(1.3); return a * (.7 * np.sin(2 * np.pi * (56 * t + 34 * (1 - np.exp(-t * 26)) / 26)) * np.exp(-t * 4) + .55 * np.sin(2 * np.pi * (118 * t + 40 * (1 - np.exp(-t * 30)) / 30)) * np.exp(-t * 8) + band(noise(1.3), 140, 1100) * np.exp(-t * 30) * 1.1)  # 118 Hz'lik üst ses telefon hoparlöründe de duyulur
+def nakkare(a=1, f=250): t = T(.14); return a * (np.sin(2 * np.pi * (f * t + 26 * (1 - np.exp(-t * 60)) / 60)) * np.exp(-t * 34) + band(noise(.14), 700, 3800) * np.exp(-t * 60) * .6)
+def halile(a=1):  # büyük pirinç zil çifti: çarpışır ve uzun çınlar
+    t = T(1.3); y = band(noise(1.3), 3200, 12500) * (np.exp(-t * 3.6) * .5 + np.exp(-t * 30)); return a * (y + sum(np.sin(2 * np.pi * f * t) * np.exp(-t * 4) * .05 for f in (2310, 3170, 3890, 5230, 6470))) * .5
+def cevgen(a=1):  # çevgen: sapı çıngıraklı alem
+    t = T(.3); y = np.zeros(int(.36 * SR)); [put(y, np.sin(2 * np.pi * rng.uniform(5200, 8800) * t) * np.exp(-t * 26) * rng.uniform(.4, 1), rng.uniform(0, .05)) for _ in range(9)]; return a * y * .16
 zil = lambda a=1: a * band(noise(.5), 5200, 13000) * np.exp(-T(.5) * 9) * .5
 
 
@@ -133,19 +146,24 @@ class Loop:
 def N(s): return [(a, float(b)) for a, b in (q.split(':') for q in s.split())]
 def music():
     m = {}
-    # Yeniçeri: re hicaz, mehter yürüyüşü
-    A = N('D5:1 Eb5:.5 F#5:.5 G5:1 F#5:1 G5:.5 A5:.5 G5:.5 F#5:.5 Eb5:1 D5:1 F#5:1 G5:.5 A5:.5 Bb5:1 A5:1 G5:.5 F#5:.5 Eb5:.5 F#5:.5 D5:2')
-    B = N('A5:1.5 Bb5:.5 A5:.5 G5:.5 F#5:1 G5:1 A5:.5 G5:.5 F#5:1 Eb5:1 F#5:.5 G5:.5 A5:.5 G5:.5 F#5:.5 Eb5:.5 D5:1 Eb5:1 F#5:.5 Eb5:.5 D5:2')
-    c, w = Loop(92, 8), Loop(92, 8); c.tune(reed, A, 0, a=.4, br=8, grace=.05); c.tune(reed, B, 16, a=.4, br=8, grace=.05)
-    for b in range(8):
-        for o, a in [(0, 1), (2, .7), (2.5, .5)]: c.put(drum(60, .8, .3) * a, b * 4 + o)
-        for o in (1, 1.5, 3, 3.5): c.put(tek(.22), b * 4 + o)
-        for o, n in [(0, 'D3'), (1, 'A3'), (2, 'D3'), (3, 'A3')]: c.put(pluck(hz(n), .8, .35), b * 4 + o)
-        for o, a in [(0, 1.2), (.75, .6), (1, .9), (2, 1.2), (2.5, .8), (3, .9), (3.5, .7)]: w.put(drum(55, .8, .6) * a, b * 4 + o)
-        for o in np.arange(0, 4, .5): w.put(tek(.4), b * 4 + o + .25)
-        w.put(zil(.8), b * 4); w.put(zil(.5), b * 4 + 2)
-        for o in np.arange(0, 4, .5): w.put(horn(hz('D2' if b % 4 != 2 else 'Eb2'), c.b * .42, .3, 6), b * 4 + o)
-    w.tune(reed, [(n[:-1] + str(int(n[-1]) + 0), d) for n, d in A], 0, a=.3, br=14, grace=.04); w.tune(reed, B, 16, a=.3, br=14, grace=.04); m[0] = (c, w)
+    # Yeniçeri: "Ceddin Deden", hüseyni marş. Ezgi: Kaptanzade Ali Rıza Bey (1881-1934), kamu malı; mehter takımı düzeni bu oyun için yazıldı.
+    # Sakin: uzaktan zurnalar, kös ve nakkare. Savaş: davul, halile, çevgen, boru ve erkek koro eklenir.
+    ARA = N('E5:1 E5:1 E5:1 -:1 E5:1 E5:1 E5:1 -:1 E5:.5 E5:.25 E5:.25 E5:.5 F5:.5 E5:.5 D5:.5 C5:.5 E5:.5 D5:1 D5:1 D5:.25 E5:.25 C5:.25 E5:.25 D5:1 A4:1 F5:.75 E5:.25 D5:1 -:1') + N('D5:.75 C5:.25 E5:.75 D5:.25 C5:.75 Bk4:.25 A4:.75 Bk4:.25 C5:.75 D5:.25 Bk4:.75 G4:.25 A4:2') * 2
+    SOZ = N('A4:1 E5:.75 E5:.25 E5:2 D5:.75 E5:.25 F5:.75 G5:.25 E5:2') * 2 + N('F5:.75 E5:.25 D5:1 E5:.75 D5:.25 C5:1 F5:1 E5:.75 D5:.25 D5:2') + N('F5:1 E5:.75 D5:.25 D5:2 E5:.75 D5:.25 C5:.75 Bk4:.25 A4:1 D5:1 D5:1 C5:.75 D5:.25 Bk4:1.5 G4:.5 A4:.75 Bk4:.25 C5:.75 Bk4:.25 A4:1 -:1') * 2
+    n = 23; c, w = Loop(98, n), Loop(98, n); k = sum(d for _, d in ARA); assert k + sum(d for _, d in SOZ) == n * 4
+    c.tune(zurnalar, ARA, 0, a=.24); c.tune(zurnalar, SOZ, k, a=.24); w.tune(zurnalar, ARA, 0, a=.42); w.tune(zurnalar, SOZ, k, a=.36); w.tune(koro, SOZ, k, a=.8, gate=.98)
+    DEM = 'A D A D A A A A A A A A A D D D D A G A D A G'.split()  # borunun tuttuğu ses, ölçü başına
+    for b in range(n):
+        B4 = b * 4; son = b % 4 == 3 or b == n - 1
+        for o, a in [(0, 1), (2, .72)]: c.put(kos(a * .95), B4 + o); w.put(kos(a * 1.15), B4 + o)
+        for o, a in [(1, .5), (1.5, .32), (3, .55), (3.5, .25 if not son else .5)]: c.put(nakkare(a * .7), B4 + o)
+        for o, a in [(0, 1), (.75, .4), (1, .55), (2, .95), (2.5, .5), (3, .6), (3.5, .45)]: w.put(drum(66, .7, .7) * a * .8, B4 + o)  # davul: düm te-ke düm düm tek tek
+        for o in np.arange(0, 4, .25): w.put(nakkare(.5 if o % 1 == 0 else .3 if o % .5 == 0 else .18, 250 if o % 1 < .5 else 330), B4 + o)
+        for o, a in [(0, 1), (1, .5), (2, .8), (3, .5)]: w.put(halile(a * .55), B4 + o); w.put(cevgen(a), B4 + o)
+        c.put(cevgen(.5), B4); c.put(cevgen(.3), B4 + 2)
+        if b % 4 == 0: c.put(halile(.16), B4)
+        f = hz(DEM[b] + '3'); w.put(horn(f, w.b * 1.6, .13, 3), B4); w.put(horn(f, w.b * .7, .11, 3), B4 + 2); w.put(horn(f, w.b * .7, .11, 3), B4 + 3); c.put(horn(f / 2, c.b * 3.8, .1, 3), B4)
+    m[0] = (c, w)
     # Haçlı: re dor, üçlü ölçü, beşli paralel ilahi
     A = N('D4:2 F4:1 E4:2 D4:1 F4:1 G4:1 A4:1 G4:3 A4:2 C5:1 B4:1 A4:1 G4:1 F4:1 E4:1 F4:1 D4:3'); c, w = Loop(108, 16, 3), Loop(108, 16, 3)
     for k in (0, 24): c.tune(choir, A, k, a=.5, gate=1.12); c.tune(choir, [(q, d) for q, d in N('A4:2 C5:1 B4:2 A4:1 C5:1 D5:1 E5:1 D5:3 E5:2 G5:1 F#5:1 E5:1 D5:1 C5:1 B4:1 C5:1 A4:3')], k, a=.26, gate=1.12)
@@ -195,7 +213,7 @@ if __name__ == '__main__':
     p = int(PAD * SR); lens = []
     for a, (c, w) in music().items():
         assert c.n == w.n; lens.append(c.n / SR)
-        for ad, l, lv in [('sakin', c, .13), ('savas', w, .15)]: y = l.out(lv); save(f'm-{a}-{ad}', np.concatenate([y[-p:], y, y[:p], np.zeros(SR // 10)]), '56k')
+        for ad, l, lv in [('sakin', c, .13 if a else .115), ('savas', w, .15 if a else .14)]: y = l.out(lv); save(f'm-{a}-{ad}', np.concatenate([y[-p:], y, y[:p], np.zeros(SR // 10)]), '56k')
     (OUT.parent / 'src' / 'sounds.js').write_text('// scripts/sfx.py üretir, elle değiştirmeyin. SFX: ses adı -> kayıt sayısı; LOOP: ordu müziklerinin döngü süresi (sn), PAD: dosya başındaki pay\n'
         f'export const SFX = {json.dumps({k: len(v) for k, v in S.items()})};\nexport const LOOP = {json.dumps(lens)}, PAD = {PAD};\n')
     (OUT / 'liste.json').write_text(json.dumps(sorted(f'ses/{f.name}' for f in OUT.glob('*.mp3')), indent=0) + '\n')

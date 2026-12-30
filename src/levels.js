@@ -4,7 +4,7 @@ export const LEVELS = [
   { id: 'ogretici', ad: 'Öğretici', ipucu: 'Bir dakikada komutan ol', seed: 0, enemies: [2], diff: 'kolay', tutorial: true },
   { id: 'b1', ad: 'İlk Çarpışma', ipucu: 'Tek rakip, küçük hesap', seed: 11, enemies: [2], diff: 'kolay', hikaye: 'Karşı kale bıyığına "ince" demiş. Bu laf yerde kalmaz.' },
   { id: 'b2', ad: 'İki Cephe', ipucu: 'İki yandan baskı', seed: 23, enemies: [1, 3], diff: 'kolay', hikaye: 'Sağdan berber, soldan jilet geliyor. Bıyıkları koru!' },
-  { id: 'k1', ad: 'Kaleyi Koru', ipucu: '4 dakika dayan', seed: 58, enemies: [1, 3], diff: 'normal', goal: { tip: 'dayan', sure: 240, akin: { ilk: 75, ara: 45, n: 1, artis: 0.34 } }, hikaye: 'Takviye yolda ama mola vermiş. Çayları bitene kadar dayan.' },
+  { id: 'k1', ad: 'Kaleyi Koru', ipucu: '4 dakika dayan', seed: 58, enemies: [1, 3], diff: 'normal', goal: { tip: 'dayan', sure: 240, akin: { ilk: 75, ara: 45, n: 2, artis: 0.5 } }, hikaye: 'Takviye yolda ama mola vermiş. Çayları bitene kadar dayan.' },
   { id: 'b3', ad: 'Kale Avı', ipucu: 'Üç rakip birden', seed: 37, enemies: [1, 2, 3], diff: 'normal', hikaye: 'Üç kale, tek tarak. Kazanan bıyığını tarar.' },
   { id: 'k2', ad: 'Reis Avı', ipucu: 'Dev komutanı yen', seed: 64, enemies: [2], diff: 'normal', goal: { tip: 'reis', team: 2, can: 2.4 }, hikaye: 'Dev reis bıyığını sana bakarak burdu. Haddini bildir!' },
   { id: 'b4', ad: 'Sisli Vadi', ipucu: 'Zor, iki rakip', seed: 42, enemies: [1, 3], diff: 'zor', hikaye: 'Sis o kadar yoğun ki bıyığını göremiyorsun.' },
