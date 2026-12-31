@@ -93,7 +93,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await until(host, () => !window.__game().game.teams[0].alive && window.__game().game.winner === -1 && document.getElementById('msg').hidden, 'kurucu elenince oyun ötekiler için sürüyor');
   // kalan iki rakibi sırayla düşür: kazananın tek askeri rakip üsse konur
   for (let k = 0; k < 2; k++) {
-    await host.evaluate(() => { const g = window.__game().game, live = g.teams.filter(t => t.alive).map(t => t.id), w = live[0], b = g.points.find(p => p.base && p.team === live[1]), u = g.units.find(v => v.team === w); g.units = [u]; g.points.forEach(p => { p.cd = 1e9; }); u.x = b.x; u.y = b.y; u.tx = u.ty = null; u.hold = true; b.owner = live[1]; b.capTeam = w; b.prog = 0.99; });
+    await host.evaluate(() => { const g = window.__game().game, live = g.teams.filter(t => t.alive).map(t => t.id), w = live[0], b = g.points.find(p => p.base && p.team === live[1]), u = g.units.find(v => v.team === w); g.units = [u]; g.points.forEach(p => { p.cd = 1e9; }); g.teams.forEach(t => { t.spawnT = -1e9; }); /* kalede yeni asker doğup ele geçirmeyi durdurmasın */ u.hp = 1e6; u.x = b.x; u.y = b.y; u.tx = u.ty = null; u.hold = true; b.owner = live[1]; b.capTeam = w; b.prog = 0.99; });
     await host.waitForTimeout(500);
   }
   for (const [i, p] of all.entries()) await until(p, () => !document.getElementById('msg').hidden && /[Kk]azand/.test(document.querySelector('#msg span').textContent), `${['Ali', ...names][i]}: bitiş ekranı geldi`);
