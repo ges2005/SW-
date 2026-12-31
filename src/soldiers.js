@@ -37,6 +37,14 @@ export const BIYIK = [
 ];
 export const KIL = [{ ad: 'Siyah', c: '#0d0b10' }, { ad: 'Kestane', c: '#5a3216' }, { ad: 'Kızıl', c: '#c65a1e' }, { ad: 'Sarı', c: '#e6b23c' }, { ad: 'Ak', c: '#eef1f4' }];
 
+// Askerin yüzünden ayrı çizilen bıyık (burun dibi 0,0): seçilen bıyık ya da ordunun kendininki. kat: ne kadar büyütüldüğü (çizgi kalınlaşmasın)
+const PALA = 'M3.4 -35 Q-.6 -36.4 -4 -33 Q-7 -32 -7 -37.6 Q-10.6 -31 -4.6 -29.2 Q1 -28.6 3.4 -32 Q6.4 -28.8 11 -29.6 Q16 -31.4 13.4 -38 Q13 -33 9.4 -33.2 Q7 -36.2 3.4 -35 Z';
+export function drawBiyik(ctx, army, look, kat = 1) {
+  const L = look && BIYIK[look.biyik] && look.biyik ? look : null, c = L ? (KIL[L.kil] || KIL[0]).c : ['#0d0b10', '#5a3216', '#20160f', '#d9822b'][army];
+  ctx.save(); if (!L && army === 0) ctx.translate(-3.4, 34); const d = path(L ? BIYIK[L.biyik].d : army === 0 ? PALA : BIYIK[[0, 3, 1, 2][army]].d);
+  ctx.lineJoin = 'round'; if (kat > 1.2) { ctx.strokeStyle = '#ffffffd0'; ctx.lineWidth = 2.4 / kat ** 0.6; ctx.stroke(d); } ctx.fillStyle = c; ctx.fill(d); ctx.strokeStyle = c === '#0d0b10' || c === '#20160f' ? '#ffffff55' : INK; ctx.lineWidth = 0.6 / kat ** 0.5; ctx.stroke(d); ctx.restore();
+}
+
 const D = Math.PI / 180, clamp = v => Math.max(0, Math.min(1, v)), ease = v => v * v * (3 - 2 * v);
 const q = (v, s) => Math.round(v / s) * s; // hareketi küçük adımlara yuvarlar: aynı yollar bellekten tekrar kullanılır
 const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
@@ -115,12 +123,12 @@ export function drawSoldier(ctx, o) {
   if (act === 'bur' && !K.shield && !o.back && K.arm !== 'yay') { const k = Math.sin(o.t * 13) * 1.2 * au; limb(3, -25, 3 + 7 * au, -25 - 7 * au, 3, K.plate || o.army === 1 ? STEEL2 : A.coat); disc(3 + 8 * au + k, -25 - 8 * au, 1.9, A.skin, 0.9); } // bıyık burar
   ctx.restore();
 
-  function eyes2() { // göz kırpma; darbe alınca gözler kısılır
-    ctx.fillStyle = INK; const shut = o.hurt > 0.3 || o.fall || (o.t * 0.9 + o.id * 1.3) % 3.4 < 0.12;
+  function eyes2() { // göz kırpma; darbe alınca gözler kısılır; gülerken ^ ^
+    ctx.fillStyle = INK; if (o.gul) { line('M.6 -35.6 L2.4 -37.8 L4 -35.6 M4.6 -35.6 L6 -37.6 L7 -35.8', INK, 1.1); return; } const shut = o.hurt > 0.3 || o.fall || (o.t * 0.9 + o.id * 1.3) % 3.4 < 0.12;
     if (shut) { ctx.fillRect(1.2, -36.8, 2.2, 0.9); ctx.fillRect(4.3, -36.8, 2.1, 0.9); } else { ctx.fillRect(1.6, -37.6, 1.5, 2.1); ctx.fillRect(4.6, -37.6, 1.4, 2.1); }
   }
   function whisker(x, y, k) { // oyuncunun seçtiği bıyık
-    const L = o.look; if (!L || !L.biyik || !BIYIK[L.biyik]) return;
+    const L = o.look; if (o.kel || !L || !L.biyik || !BIYIK[L.biyik]) return;
     const c = KIL[L.kil] ? KIL[L.kil].c : KIL[0].c, u = act === 'bur' ? 1 + 0.05 * Math.sin(o.t * 13) : 1;
     ctx.save(); ctx.translate(x, y); ctx.scale(k * u, k); ctx.fillStyle = F(c); const d = path(BIYIK[L.biyik].d); ctx.fill(d); ctx.strokeStyle = L.kil === 4 || L.kil === 3 ? INK : '#ffffff55'; ctx.lineWidth = 0.55; ctx.stroke(d); ctx.restore();
   }
@@ -182,10 +190,11 @@ export function drawSoldier(ctx, o) {
     ctx.restore();
     limb(-7, -27, w[0], w[1], 5.8, skin); disc(w[0], w[1], 3.6, skin);
   }
-  function face() {
+  function face() { // kel: 1 bıyıksız, 2 sakalsız da (bıyık ayrı çizilir, bkz. gecit.js)
+    if (o.kel === 2 && o.army !== 0) return;
     if (o.look && o.look.biyik && o.army !== 2) { if (o.army === 0) line('M.4 -39 L3 -38.2 M4.4 -38.2 L6.8 -39', INK, 1.4); return; }
     if (o.army === 0) { // pala bıyık: uçları yukarı kıvrık
-      ctx.fillStyle = '#0d0b10'; ctx.fill(path('M3.4 -35 Q-.6 -36.4 -4 -33 Q-7 -32 -7 -37.6 Q-10.6 -31 -4.6 -29.2 Q1 -28.6 3.4 -32 Q6.4 -28.8 11 -29.6 Q16 -31.4 13.4 -38 Q13 -33 9.4 -33.2 Q7 -36.2 3.4 -35 Z'));
+      if (!o.kel) { ctx.fillStyle = '#0d0b10'; ctx.fill(path(PALA)); }
       line('M.4 -39 L3 -38.2 M4.4 -38.2 L6.8 -39', INK, 1.4); // çatık kaş
     } else if (o.army === 3) shape(o.type === 'zirh' ? 'M-4.6 -35 Q-3 -23 3 -21.5 Q8 -24 7 -35 Q3 -31.5 -4.6 -35 Z' : 'M-4.4 -34.6 Q-2 -25.5 3 -25.5 Q7.6 -27 6.9 -34.6 Q3 -31.8 -4.4 -34.6 Z', '#d9822b');
     else if (o.army === 2) {

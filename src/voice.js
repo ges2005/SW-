@@ -15,7 +15,7 @@ let busyUntil = 0, prevLine = '';
 export async function say(army, key, urgent = false, vol = 0.9, giant = false, pick = -1) {
   if (giant && VOICES[army]['dev' + key]) key = 'dev' + key;
   const ac = audioContext(), lines = VOICES[army][key], now = performance.now();
-  if (!ac || !lines || (!urgent && now < busyUntil)) return;
+  if (!ac || !lines || !lines.length || (!urgent && now < busyUntil)) return;
   busyUntil = now + 900;
   let i = pick >= 0 ? pick : Math.floor(Math.random() * lines.length); if (pick < 0 && lines.length > 1 && `${army}-${key}-${i}` === prevLine) i = (i + 1) % lines.length;
   prevLine = `${army}-${key}-${i}`;
@@ -26,7 +26,7 @@ export async function say(army, key, urgent = false, vol = 0.9, giant = false, p
 }
 
 // Sataşma: kayıt tektir, her ordu kendi perdesinden söyler
-const PERDE = [1, 1.07, 1.15, 0.86];
+export const PERDE = [1, 1.07, 1.15, 0.86];
 export async function sayLaf(i, army) {
   const ac = audioContext(); if (!ac) return; const d = await soundBuffer(`l-${i}`); if (!d) return;
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; s.playbackRate.value = PERDE[army]; g.gain.value = 0.9; s.connect(g).connect(channel('voice')); s.start(); duck(d.duration); busyUntil = performance.now() + d.duration * 1000;
@@ -34,9 +34,9 @@ export async function sayLaf(i, army) {
 
 // Menüdeki şakaların sözleri: yenisi başlayınca eskisi susar; id yoksa yalnızca susar
 let soz = null, sozNo = 0;
-export async function sayLine(id) {
+export async function sayLine(id, hiz = 1) {
   const n = ++sozNo; if (soz) { try { soz.stop(); } catch { /* bitmiş */ } soz = null; } const ac = audioContext(); if (!id || !ac) return;
-  const d = await soundBuffer(id); if (!d || n !== sozNo) return; soz = ac.createBufferSource(); const g = ac.createGain(); soz.buffer = d; g.gain.value = 0.95; soz.connect(g).connect(channel('voice')); soz.start(); duck(d.duration);
+  const d = await soundBuffer(id); if (!d || n !== sozNo) return; soz = ac.createBufferSource(); const g = ac.createGain(); soz.buffer = d; soz.playbackRate.value = hiz; g.gain.value = 0.95; soz.connect(g).connect(channel('voice')); soz.start(); duck(d.duration);
 }
 
 // Sözsüz düşman sesi: kendi sırası vardır, oyuncunun askerlerinin konuşmasını kesmez ve bekletmez

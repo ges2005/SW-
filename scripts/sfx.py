@@ -1,6 +1,6 @@
 """Savaş sesleri (ses/s-<ad>-<sıra>.mp3) ve ordu müzikleri (ses/m-<ordu>-sakin.mp3, -savas.mp3).
 
-Kullanım: python3 scripts/sfx.py  (numpy ve ffmpeg yeter; sonra scripts/voices.py ya da --liste listeyi günceller)
+Kullanım: python3 scripts/sfx.py  (--ek: yalnızca sonradan eklenen sesler; numpy ve ffmpeg yeter; sonra scripts/voices.py ya da --liste listeyi günceller)
 Hepsi burada hesapla üretilir, hazır kayıt kullanılmaz. Yeniçeri müziği kamu malı "Ceddin Deden" marşıdır (beste: Kaptanzade Ali Rıza Bey, 1881-1934), öteki ezgiler bu oyun için yazıldı.
 Müzik döngüleri periyodiktir: dosya PAD + SÜRE + PAD uzunluğundadır, başı ve sonu döngünün devamıdır; oyun SÜRE kadarını dikişsiz döndürür.
 """
@@ -222,6 +222,15 @@ def music():
     return m
 
 
+def ek():  # sonradan eklenenler: kendi zarıyla üretilir ki eski sesler ve müzikler değişmesin
+    global rng; rng = np.random.default_rng(34)
+    t = T(.75); su = band(noise(.75), 500, 5200) * (np.exp(-((t - .06) / .05) ** 2) + .55 * np.exp(-t * 7) * np.minimum(1, t / .05))  # cup: şapırtı, sonra damlalar
+    for d, f in [(.0, 260), (.21, 620), (.3, 840), (.42, 720), (.53, 980)]:
+        q = T(.12); put(su, np.sin(2 * np.pi * (f * q + f * 2.2 * q ** 2)) * np.exp(-q * 34) * (.9 if d == 0 else .42), d)
+    t = T(.7); hisir = band(noise(.7), 1800, 8500) * sum(a * np.exp(-((t - c) / w) ** 2) for c, w, a in [(.06, .05, .9), (.19, .05, .7), (.31, .06, .8), (.46, .08, .45)]) * (.6 + .4 * np.sign(band(noise(.7), 20, 60)))  # yapraklar
+    return {'su': [norm(su, .7)], 'hisir': [norm(hisir, .5)]}
+
+
 def save(name, x, rate='48k'):
     with tempfile.NamedTemporaryFile(suffix='.wav') as t:
         with wave.open(t.name, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes())
@@ -229,6 +238,9 @@ def save(name, x, rate='48k'):
 
 
 if __name__ == '__main__':
+    if '--ek' in sys.argv:  # yalnızca ek() sesleri: ötekilere dokunmaz
+        E = ek(); [save(f's-{k}-{i}', fades(x)) for k, xs in E.items() for i, x in enumerate(xs)]
+        f = OUT.parent / 'src' / 'sounds.js'; s = f.read_text(); a, b = s.index('SFX = ') + 6, s.index(';\nexport const LOOP'); f.write_text(s[:a] + json.dumps({**json.loads(s[a:b]), **{k: len(v) for k, v in E.items()}}) + s[b:]); sys.exit()
     S = sounds()
     for k, xs in S.items():
         for i, x in enumerate(xs): save(f's-{k}-{i}', fades(x))
@@ -237,6 +249,7 @@ if __name__ == '__main__':
         assert w is None or c.n == w.n; lens[a] = c.n / SR
         for ad, l, lv in [('sakin', c, .13 if a not in (0, 'menu') else .115), ('savas', w, .15 if a else .14)]:
             if l: y = l.out(lv); save(f'm-{a}-{ad}', np.concatenate([y[-p:], y, y[:p], np.zeros(SR // 10)]), '56k')
+    E = ek(); [save(f's-{k}-{i}', fades(x)) for k, xs in E.items() for i, x in enumerate(xs)]; S.update(E)
     (OUT.parent / 'src' / 'sounds.js').write_text('// scripts/sfx.py üretir, elle değiştirmeyin. SFX: ses adı -> kayıt sayısı; LOOP: müziklerin döngü süresi (sn; ordu numarası ya da ana ekran), PAD: dosya başındaki pay\n'
         f'export const SFX = {json.dumps({k: len(v) for k, v in S.items()})};\nexport const LOOP = {json.dumps(lens)}, PAD = {PAD};\n')
     (OUT / 'liste.json').write_text(json.dumps(sorted(f'ses/{f.name}' for f in OUT.glob('*.mp3')), indent=0) + '\n')

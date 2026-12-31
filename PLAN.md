@@ -212,11 +212,17 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 - **Ölçüm (yapay zeka, zor, 72 oyun):** taraflar 41/31, ortalama 6 dk; ordular Yeniçeri 27, Haçlı 41, Sahrani 39, Viking 37 galibiyet.
 
 ## Sataşma balonları
-- [x] Yalnızca çevrimiçi oyunda ☰ altındaki balon düğmesi: altı hazır laf ve 2'ye 2'de yalnızca ortağa giden "Yetiş ortak!" (`LAFLAR`, `src/voices.js`). Söyleyenin askeri, adı ve lafı sol üstte çıkar, sesli okunur (`ses/l-*.mp3`). Kurucu her misafirden 1,5 saniyede bir laf kabul eder, geçersizini atar.
+- [x] Yalnızca çevrimiçi oyunda ☰ altındaki balon düğmesi: altı hazır laf ve 2'ye 2'de yalnızca ortağa giden "Kanki, koş!" (`LAFLAR`, `src/voices.js`). Söyleyenin askeri, adı ve lafı sol üstte çıkar, sesli okunur (`ses/l-*.mp3`). Kurucu her misafirden 1,5 saniyede bir laf kabul eder, geçersizini atar.
 
 ## Şaka tuşları
 - [x] ☰ menüsünün altında her oyunda bulunan sekiz tuş var: Mağaza, Günlük ödül, Sıralama, Bizi puanla, Geri bildirim, Dil, Reklamları kaldır, Gizlilik. Hiçbiri bir işe yaramaz; her biri resimli, sesli, şıklı küçük bir şaka oynar. Mağazada para, bildirimde gönderim yoktur.
 - [x] Metinler `src/sakalar.js` (41 söz), çizim ve pencere `src/saka.js`, kayıtlar `ses/k-<tuş>-<adım>.mp3` (`scripts/voices.py`). "Bıyık kılların" sayacı telefonda durur, hiçbir şey açmaz. `npm run saka` bütün yolları dört ekran boyunda dolaşır.
+
+## Dokununca çıkan şakalar
+- [x] **Ana ekrandaki askerler** (`src/gecit.js`): dokununca gıdıklanırlar, bıyıkları yüzlerinden fırlayıp geri konar. Kısa sürede altı kez dokununca küsüp arkalarını dönerler, yedi saniye sonra barışırlar.
+- [x] **Haritadaki boş şeyler** (`src/surpriz.js`, çizimler `src/hayvanlar.js`): ağaçtan uyuyan asker düşer (her üçüncüde kuş çıkar), kaktüse oturan asker zıplar, gölden bıyıklı balık, buzun altından üşümüş balık çıkar, koyun laf atar, beşincide çekip gider. Yalnızca hiçbir asker seçili değilken ve sisin dışında çalışır; tamamen görüntüdür, simülasyona ve arkadaşın ekranına dokunmaz. Öğreticide kapalıdır.
+- [x] **Bıyık gürlüğü** (Ayarlar): hiçbir işe yaramayan kaydırıcı. Ana ekrandaki bıyıkları köseden ekrana sığmayana kadar büyütür, telefonda hatırlanır.
+- [x] Sözler `TEPKI` (`src/sakalar.js`), kayıtlar `ses/k-*.mp3`; `npm run dokun` hepsini dener. "Ver mehteri!" ile "As bayrakları" üç sesli koro, dev tellalı bağırarak okunur (`KORO`, `HAYKIR`, `scripts/voices.py`).
 
 ## Doğrulanmadı / açık işler
 - Gerçek telefonda dokunma hissi, performans (çok birimli savaşlar), ses.

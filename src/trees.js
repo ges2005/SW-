@@ -27,8 +27,8 @@ function sprite(type, dim) {
   made.set(key, c); return c;
 }
 // light: 0 keşfedilmemiş, 0.5 hatırlanan, 1 görünen
-export function drawTree(ctx, t, x, y, z, time, light, alpha) {
-  const k = z * t.s, sway = t.type === 'kaktus' ? 0 : Math.sin(time * 1.25 + t.i * 0.9 + t.j * 0.6) * 0.035 + Math.sin(time * 2.9 + t.i * 2.1) * 0.012;
+export function drawTree(ctx, t, x, y, z, time, light, alpha, egim = 0) {
+  const k = z * t.s, sway = t.type === 'kaktus' ? 0 : Math.sin(time * 1.25 + t.i * 0.9 + t.j * 0.6) * 0.035 + Math.sin(time * 2.9 + t.i * 2.1) * 0.012 + egim;
   ctx.save(); ctx.translate(x, y); ctx.transform(k, 0, -sway * k, k, 0, 0);
   if (light < 0.98) { ctx.globalAlpha = Math.min(1, light * 2) * alpha; ctx.drawImage(sprite(t.type, true), -OX, -OY, W, H); }
   if (light > 0.52) { ctx.globalAlpha = (light - 0.5) * 2 * alpha; ctx.drawImage(sprite(t.type, false), -OX, -OY, W, H); }

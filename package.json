@@ -9,6 +9,7 @@
     "online": "node test/online.cjs",
     "kredi": "node test/kredi.cjs",
     "saka": "node test/saka.cjs",
+    "dokun": "node test/dokun.cjs",
     "tutorial": "node test/ogretici.cjs",
     "pwa": "node test/pwa.cjs",
     "armies": "node test/army-balance.js",

@@ -31,12 +31,3 @@ export function createLookTab($, get, change) {
   };
   mark(); return { look, mark, draw };
 }
-
-// Giriş ekranının tepesindeki geçit: dört ordudan birer asker
-export function drawParade(c, t, army, look) {
-  const x = c.getContext('2d'), W = c.width, H = c.height; x.clearRect(0, 0, W, H);
-  x.fillStyle = '#6db944'; x.strokeStyle = '#1c1522'; x.lineWidth = 5; x.beginPath(); x.ellipse(W / 2, H + 70, W * 0.62, 132, 0, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#86cf55'; x.beginPath(); x.ellipse(W / 2, H + 78, W * 0.56, 118, 0, 0, 7); x.fill();
-  const order = [0, 1, 2, 3].filter(a => a !== army), spot = [[order[0], 190, H - 34, 3, 1, 'zirh'], [order[1], 725, H - 34, 3, -1, 'piyon'], [order[2], 585, H - 26, 3.1, -1, 'okcu'], [army, 400, H - 16, 3.9, 1, 'piyon']];
-  drawFlag(x, 300, H - 30, 72, 2.6, t, CFG.armies[army].color, markOf(army, look));
-  for (const [a, sx, sy, z, dir, type] of spot) { x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(sx, sy, 15 * z, 5.5 * z, 0, 0, 7); x.fill(); drawSoldier(x, { x: sx, y: sy, z, army: a, type, lvl: 1, id: a + 1, dir, back: false, moving: false, cd: 0, t, look: a === army ? look : null }); }
-}

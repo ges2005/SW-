@@ -32,6 +32,7 @@ jobs:
           npm run e2e
           npm run kredi
           npm run saka
+          npm run dokun
           npm run tutorial
           npm run pwa
           npm run online
