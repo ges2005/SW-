@@ -3,7 +3,7 @@ import { createGame, step, spawnProgress, prodBlock, ownedCount, unitCount, capa
 import { createAI, stepAI, DIFFICULTY } from './ai.js';
 import { render, toScreen, toWorld, clampCam, setArmies, setLooks, lookOf, teamColor } from './iso.js';
 import { drawSoldier } from './soldiers.js';
-import { say, sayLaf, loadVoices, loadCries, loadLaflar, playVoiceEvent } from './voice.js';
+import { say, sayLaf, sayLine, loadVoices, loadCries, loadLaflar, playVoiceEvent } from './voice.js';
 import { LAFLAR } from './voices.js';
 import { bindInput, lockPage } from './input.js';
 import { createFx, calm } from './fx.js';
@@ -22,6 +22,7 @@ import { createTutorial } from './tutorial.js';
 import { createPicker } from './secim.js';
 import { createCard } from './binakart.js';
 import { createCredits } from './kredi.js';
+import { createSaka } from './saka.js';
 import { unlockAudio, playEvent, playSound, loadSound, playMusic, MENU, setHeat, musicState, loadEffects, clickSound, alarmSound } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -393,7 +394,7 @@ function leaveOnline() {
 }
 const netCb = {
   toast, lobby: l => { lobbyState = l; if (started && online && online.role === 'guest' && !l.playing) backToRoom(); drawRoom(); },
-  start(g, names, st, seatLooks) { kredi.kapat(); anaMenu.hidden = true; current = { seed: st.seed }; enter(g, seatLooks); const m = mateOf(g, 0); banner(`${CFG.armies[g.teams[0].army].ad} ordusu`, 'Rakip: ' + names.filter((_, i) => g.teams[i].alive && !friend(g, i, 0)).join(', '), m && `Ortağın: ${names[m.id]}`); buildLaflar(); },
+  start(g, names, st, seatLooks) { kredi.kapat(); saka.kapat(); anaMenu.hidden = true; current = { seed: st.seed }; enter(g, seatLooks); const m = mateOf(g, 0); banner(`${CFG.armies[g.teams[0].army].ad} ordusu`, 'Rakip: ' + names.filter((_, i) => g.teams[i].alive && !friend(g, i, 0)).join(', '), m && `Ortağın: ${names[m.id]}`); buildLaflar(); },
   laf: soyle,
   closed(why) { const o = online; online = null; setOrderSink(null); if (o) o.leave(); if (started) backToRoom(); showRoom(false); netNote(WHY[why] || 'Bağlantı kesildi.'); if (lock) { lock.release().catch(() => {}); lock = null; } },
 };
@@ -421,8 +422,8 @@ async function sendLink(text, ek, done) { // telefonun paylaşma penceresi; yoks
 $('net-share').onclick = () => sendLink(`BıyıkLord odama gel! Oda kodu: ${online.code}`, '?oda=' + online.code, () => toast('Davet linki kopyalandı'));
 // Ana ekranın sağ üstündeki menü
 $('am-kredi').onclick = () => { anaMenu.hidden = true; kredi.ac(); };
-const anaMenu = $('anamenu');
-$('m-menu').onclick = () => { $('am-paylas').lastChild.textContent = 'Oyunu arkadaşına gönder'; anaMenu.hidden = false; kredi.hazirla(); };
+const anaMenu = $('anamenu'), saka = createSaka($('saka'), anaMenu, { soyle: sayLine, ses: (ad, v) => playSound(ad, v) }); // menünün işe yaramayan tuşları
+$('m-menu').onclick = () => { $('am-paylas').lastChild.textContent = 'Oyunu arkadaşına gönder'; anaMenu.hidden = false; kredi.hazirla(); saka.kayitlar.forEach(loadSound); };
 anaMenu.onclick = e => { if (e.target === anaMenu || e.target.closest('#am-kapat')) anaMenu.hidden = true; };
 $('am-ogren').onclick = () => { anaMenu.hidden = true; playLevel(LEVELS.findIndex(l => l.tutorial)); };
 $('am-paylas').onclick = () => sendLink('BıyıkLord oynuyorum, sen de gel!', '', () => { $('am-paylas').lastChild.textContent = 'Link kopyalandı'; });
@@ -469,7 +470,7 @@ function drawNames() {
 { const c = cleanCode(new URLSearchParams(location.search).get('oda')); if (c.length === 6) { $('net-code').value = c; showTab('net'); netNote('Adını yaz ve Katıl\'a dokun.'); } }
 
 $('tut-skip').onclick = () => { if (tut) tut.skip(); };
-window.__game = () => ({ game, cam, ui, online, rig, tut, music: musicState(), kredi }); // test/hata ayıklama için
+window.__game = () => ({ game, cam, ui, online, rig, tut, music: musicState(), kredi, saka }); // test/hata ayıklama için
 
 // PWA: internetsiz çalışma için hizmet çalışanı (yalnızca https ya da localhost'ta kayıt olur)
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

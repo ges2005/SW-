@@ -32,11 +32,11 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
     await q.tap('#menubtn'); await q.tap('#p-menu'); await q.waitForTimeout(200);
     const kr = () => q.evaluate(() => { const { kredi, music } = window.__game(), d = kredi.durum(); return { acik: kredi.acik(), t: d.saat, film: d.film.currentTime, bozuk: d.bozuk, dur: d.film.paused, muzik: music.want }; });
     await q.tap('#m-menu'); await q.tap('#am-kredi'); await q.waitForFunction(() => window.__game().kredi.durum().saat > 0.6, null, { timeout: 15000 }); await q.waitForTimeout(500); let k = await kr();
-    ok(k.acik && !k.bozuk && !k.dur && Math.abs(k.t - k.film) < 0.3 && k.muzik === null, `credits açılıyor: film oynuyor, sahne filmle aynı saniyede (${k.t.toFixed(1)}), oyun müziği susuyor`);
+    ok(k.acik && !k.bozuk && !k.dur && Math.abs(k.t - k.film) < 0.3 && k.muzik === null, `Emeği Geçenler açılıyor: film oynuyor, sahne filmle aynı saniyede (${k.t.toFixed(1)}), oyun müziği susuyor`);
     const dolu = await q.evaluate(async () => { const { kredi } = window.__game(), c = document.querySelector('#kredi canvas'), o = []; for (const t of [5, 10, 15, 19, 26, 34, 41, 47]) { kredi.git(t); await new Promise(r => setTimeout(r, 260)); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 404) s.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4)); o.push(s.size); } return o; });
     ok(dolu.every(n => n > 150), 'bütün sahneler çiziliyor (renk sayısı ' + dolu.join() + ')');
     await q.evaluate(() => window.__game().kredi.git(49)); await q.waitForSelector('#kr-son:not([hidden])', { timeout: 6000 }); await q.tap('#kr-bir'); await q.waitForTimeout(400); k = await kr(); ok(k.acik && k.t < 3, '"Bir daha" baştan oynatıyor');
-    await q.tap('#kr-kapat'); k = await kr(); ok(!k.acik && k.dur && k.muzik === 'menu', 'credits kapanınca film duruyor, ana ekran müziği dönüyor');
+    await q.tap('#kr-kapat'); k = await kr(); ok(!k.acik && k.dur && k.muzik === 'menu', 'Emeği Geçenler kapanınca film duruyor, ana ekran müziği dönüyor');
     await q.route('**/film.mp4', r => r.abort()); await q.reload(); await q.tap('#m-menu'); await q.tap('#am-kredi'); await q.waitForFunction(() => window.__game().kredi.durum().saat > 0.5, null, { timeout: 8000 }); ok((await kr()).bozuk, 'film inmezse sahne sessiz oynuyor'); await q.tap('#kr-kapat');
     await c3.close(); }
 
