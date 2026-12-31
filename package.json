@@ -8,6 +8,7 @@
     "e2e": "node test/e2e.cjs",
     "online": "node test/online.cjs",
     "kredi": "node test/kredi.cjs",
+    "saka": "node test/saka.cjs",
     "tutorial": "node test/ogretici.cjs",
     "pwa": "node test/pwa.cjs",
     "armies": "node test/army-balance.js",

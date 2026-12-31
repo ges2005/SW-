@@ -32,6 +32,13 @@ export async function sayLaf(i, army) {
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; s.playbackRate.value = PERDE[army]; g.gain.value = 0.9; s.connect(g).connect(channel('voice')); s.start(); duck(d.duration); busyUntil = performance.now() + d.duration * 1000;
 }
 
+// Menüdeki şakaların sözleri: yenisi başlayınca eskisi susar; id yoksa yalnızca susar
+let soz = null, sozNo = 0;
+export async function sayLine(id) {
+  const n = ++sozNo; if (soz) { try { soz.stop(); } catch { /* bitmiş */ } soz = null; } const ac = audioContext(); if (!id || !ac) return;
+  const d = await soundBuffer(id); if (!d || n !== sozNo) return; soz = ac.createBufferSource(); const g = ac.createGain(); soz.buffer = d; g.gain.value = 0.95; soz.connect(g).connect(channel('voice')); soz.start(); duck(d.duration);
+}
+
 // Sözsüz düşman sesi: kendi sırası vardır, oyuncunun askerlerinin konuşmasını kesmez ve bekletmez
 let cryUntil = 0;
 async function cry(kind, vol, rest = 700) {

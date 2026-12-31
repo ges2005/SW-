@@ -201,7 +201,7 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 
 ## Ana ekran düğmeleri
 - [x] Ses düğmesi sol üstte, menü (☰) sağ üstte. Menüde "Nasıl oynanır?" (öğreticiyi başlatır) ve "Oyunu arkadaşına gönder" var.
-- [x] **Credits:** kullanıcı üçüncü örneği (BIYIK GECESİ) seçti. ☰ menüsünde "Credits". `src/kredi-sahne.js` t. saniyenin karesini çizer, `src/kredi.js` pencereyi ve saati yönetir, `kredi/film.mp4` (3,4 MB) dans videosunu, kendi müziğini ve efektleri taşır (`scripts/kredi.py` üretir). Film inmezse sahne sessiz oynar; film önceden indirilmez. Oyun müziği açılınca susar, kapanınca döner. Kel fotoğraf yerine güneş gözlüklüsü (GÜNEŞ PAŞASI), cübbeli fotoğrafta bıyık devir teslimi var. Fotoğraflar konum bilgisi olmadan kırpıldı, arkadaki klasörlerdeki adlar bulanık. Depo ve site herkese açık.
+- [x] **Emeği Geçenler** (eski adı Credits)**:** kullanıcı üçüncü örneği (BIYIK GECESİ) seçti. ☰ menüsünde "Emeği Geçenler". `src/kredi-sahne.js` t. saniyenin karesini çizer, `src/kredi.js` pencereyi ve saati yönetir, `kredi/film.mp4` (3,4 MB) dans videosunu, kendi müziğini ve efektleri taşır (`scripts/kredi.py` üretir). Film inmezse sahne sessiz oynar; film önceden indirilmez. Oyun müziği açılınca susar, kapanınca döner. Kel fotoğraf yerine güneş gözlüklüsü (GÜNEŞ PAŞASI), cübbeli fotoğrafta bıyık devir teslimi var. Fotoğraflar konum bilgisi olmadan kırpıldı, arkadaki klasörlerdeki adlar bulanık. Depo ve site herkese açık.
 
 ## Can çubukları
 - [x] Kırmızı yalnızca bizim taraftadır ve "yetiş" demektir: bizimki yeşil, ortağınki mavi, ikisi de %40'ın altında kırmızı. Düşmanınki her zaman gri, yeni kaybettiği can turuncu (`canRengi`, `src/iso.js`). Mini haritada bizimkiler yeşil, ortağınkiler açık mavi nokta.
@@ -213,6 +213,10 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 
 ## Sataşma balonları
 - [x] Yalnızca çevrimiçi oyunda ☰ altındaki balon düğmesi: altı hazır laf ve 2'ye 2'de yalnızca ortağa giden "Yetiş ortak!" (`LAFLAR`, `src/voices.js`). Söyleyenin askeri, adı ve lafı sol üstte çıkar, sesli okunur (`ses/l-*.mp3`). Kurucu her misafirden 1,5 saniyede bir laf kabul eder, geçersizini atar.
+
+## Şaka tuşları
+- [x] ☰ menüsünün altında her oyunda bulunan sekiz tuş var: Mağaza, Günlük ödül, Sıralama, Bizi puanla, Geri bildirim, Dil, Reklamları kaldır, Gizlilik. Hiçbiri bir işe yaramaz; her biri resimli, sesli, şıklı küçük bir şaka oynar. Mağazada para, bildirimde gönderim yoktur.
+- [x] Metinler `src/sakalar.js` (41 söz), çizim ve pencere `src/saka.js`, kayıtlar `ses/k-<tuş>-<adım>.mp3` (`scripts/voices.py`). "Bıyık kılların" sayacı telefonda durur, hiçbir şey açmaz. `npm run saka` bütün yolları dört ekran boyunda dolaşır.
 
 ## Doğrulanmadı / açık işler
 - Gerçek telefonda dokunma hissi, performans (çok birimli savaşlar), ses.
