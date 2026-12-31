@@ -93,28 +93,47 @@ for (let i = 0; i < 20 * 600; i++) { ais.forEach(a => stepAI(g2, a, 0.05)); step
 for (const t of g2.teams) assert.ok(unitCount(g2, t.id) <= CFG.economy.capMax, 'hiçbir takım asker sınırını aşamaz');
 console.log('ok; kazanan:', g2.winner, 'sahip olunan:', [0, 1, 2, 3].map(t => ownedCount(g2, t)));
 
-// Harita üretimi: tekrarlanabilir, adil (4 köşe birebir aynı), geçerli
+// Harita üretimi: tekrarlanabilir, adil (herkesin payı birebir aynı), geçerli. Alan 2 kişide dikdörtgen, 3 kişide üçgen, 4 kişide kare.
 import { buildPoints } from '../src/mapgen.js';
-for (const seed of [0, 11, 23, 37, 42, 77, 123, 999, 31337]) {
-  const a = buildPoints(seed), b = buildPoints(seed);
+import { fieldOf } from '../src/alan.js';
+for (const k of [2, 3, 4]) for (const seed of [0, 11, 23, 37, 42, 77, 123, 999, 31337]) {
+  const F = fieldOf(k), seats = [0, 1, 2, 3].slice(0, k), a = buildPoints(seed, seats), b = buildPoints(seed, seats), at = `${k} kişi, seed ${seed}`;
   assert.deepEqual(a.map(p => [p.x, p.y, p.kind]), b.map(p => [p.x, p.y, p.kind]), 'aynı seed aynı harita');
   const profile = t => {
     const base = a.find(p => p.base && p.team === t);
-    return a.filter(p => p !== base).map(p => Math.hypot(p.x - base.x, p.y - base.y).toFixed(2) + p.kind).sort().join(',');
+    return a.filter(p => p !== base).map(p => [Math.round(Math.hypot(p.x - base.x, p.y - base.y) * 1000), p.kind]).sort((x, y) => x[0] - y[0] || (x[1] < y[1] ? -1 : 1));
   };
-  for (let t = 1; t < 4; t++) assert.equal(profile(t), profile(0), `seed ${seed}: takım ${t} adil değil`);
-  for (const p of a) assert.ok(p.x >= 0.5 && p.x <= 23.5 && p.y >= 0.5 && p.y <= 23.5, 'harita içinde');
-  for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) assert.ok(Math.hypot(a[i].x - a[j].x, a[i].y - a[j].y) >= 2.7, `seed ${seed}: noktalar çok yakın`);
+  for (let t = 1; t < k; t++) profile(t).forEach((q, i) => { const w = profile(0)[i]; assert.ok(Math.abs(q[0] - w[0]) <= 2, `${at}: takım ${t} adil değil`); });
+  for (const p of a) assert.ok(F.depth(p.x, p.y) >= 1.49, `${at}: bina kenarda`);
+  for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) assert.ok(Math.hypot(a[i].x - a[j].x, a[i].y - a[j].y) >= 2.7, `${at}: noktalar çok yakın`);
   const kinds = a.map(p => p.kind);
-  for (const [k, n] of Object.entries({ ana: 4, eko: 8, demirci: 4, kule: 4, kisla: 4, saray: 1 })) assert.equal(kinds.filter(x => x === k).length, n, `seed ${seed}: ${k} sayısı`);
+  for (const [q, n] of Object.entries({ ana: k, eko: k === 2 ? 6 : 2 * k, demirci: k, kule: k, kisla: k, saray: 1 })) assert.equal(kinds.filter(x => x === q).length, n, `${at}: ${q} sayısı`);
   // ortası boş kalmaz: saray tam merkezde, her kışla iki komşu kalenin arasında (hiçbirinin yanı başında değil) ve kaleden çok ortaya yakın
   const palace = a.find(p => p.kind === 'saray'), bases = a.filter(p => p.base), to = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
-  assert.ok(palace.x === 12 && palace.y === 12);
-  for (const p of a) if (p.kind === 'kisla') { const d = bases.map(b => to(p, b)).sort((x, y) => x - y); assert.ok(d[1] - d[0] < 2.2 && d[0] > 7 && to(p, palace) < d[0], `seed ${seed}: kışla çekişmeli yerde değil ${d}`); }
+  assert.ok(palace.x === F.c.x && palace.y === F.c.y);
+  for (const p of a) if (p.kind === 'kisla') { const d = bases.map(b => to(p, b)).sort((x, y) => x - y); assert.ok(d[1] - d[0] < 2.2 && d[0] > 7 && to(p, palace) < d[0], `${at}: kışla çekişmeli yerde değil ${d}`); }
+  // ilk takım ekranın en solunda (ekranda sağ = i - j), rakipler ondan uzakta ve birbirine eşit uzaklıkta
+  const sx = p => p.x - p.y, me = bases.find(p => p.team === 0); assert.ok(bases.every(p => p === me || sx(p) > sx(me) + 5), `${at}: oyuncu solda değil`);
+  if (k === 3) { const d = [0, 1, 2].map(i => to(bases[i], bases[(i + 1) % 3])); assert.ok(Math.max(...d) - Math.min(...d) < 1e-6, 'üçgende kaleler eşit uzaklıkta'); }
+  // çevrimiçi: köşeler karışabilir, harita aynı kalır
+  const yer = seats.map((_, i) => (i + 1) % k), c = buildPoints(seed, seats, yer), own = c.find(p => p.base && p.team === 0), other = a.find(p => p.base && p.team === 1); assert.ok(own.x === other.x && own.y === other.y);
+  assert.deepEqual(c.map(p => [p.x, p.y, p.kind]), a.map(p => [p.x, p.y, p.kind])); assert.deepEqual(c.filter(p => p.base).map(p => p.team).sort(), seats);
+  for (const bad of [[0], [0, 0, 1, 1], ['x'], 5, seats.map(() => 9)]) assert.deepEqual(buildPoints(seed, seats, bad), a, 'bozuk köşe sırası yok sayılır');
+}
+{ // alanın dışına gönderilen kenarda durur; asker hiçbir biçimde dışarı taşmaz
+  const { commandGo } = await import('../src/sim.js');
+  for (const seats of [[0, 2], [0, 1, 3], [0, 1, 2, 3]]) {
+    const f = createGame({ seats }), F = f.field; f.units = []; f.teams.forEach(t => { t.spawnT = -1e9; }); f.points = f.points.filter(p => p.base);
+    for (let i = 0; i < 9; i++) spawnUnit(f, 0, ['piyon', 'okcu', 'zirh'][i % 3], F.c.x + i * 0.3, F.c.y);
+    for (const [x, y] of [[-20, 5], [60, 60], [F.c.x, -30], [F.n, F.n], [0, F.n]]) {
+      commandGo(f, f.units.map(u => u.id), x, y); assert.ok(f.units.every(u => F.depth(u.tx, u.ty) > 0.35), 'hedef alanın içinde');
+      for (let i = 0; i < 20 * 5; i++) step(f, 0.05); assert.ok(f.units.every(u => F.depth(u.x, u.y) > -1e-9), 'asker alanın içinde');
+    }
+  }
 }
 assert.notDeepEqual(buildPoints(11).map(p => [p.x, p.y]), buildPoints(23).map(p => [p.x, p.y]), 'farklı seed farklı harita');
 
-// Takım sayısı: kullanılmayan köşe tarafsız noktaya döner; 1'e 1'de rakip elenince oyuncu kazanır
+// Takım sayısı: 1'e 1'de rakip elenince oyuncu kazanır
 {
   const g1 = createGame({ seed: 11, seats: [0, 2] });
   assert.equal(g1.points.filter(p => p.base).length, 2);
@@ -294,8 +313,8 @@ console.log('asker değeri, dev, tecrübe ve ordu gücü testleri tamam');
   const files = VOICES.flatMap((v, a) => Object.entries(v).flatMap(([k, l]) => l.map((_, i) => `ses/${a}-${k}-${i}.mp3`))).concat(Object.entries(CRIES).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => `ses/c-${k}-${i}.mp3`)));
   for (const v of VOICES) assert.deepEqual(Object.keys(v), ['sec', 'git', 'saldir', 'cekil', 'olum', 'seviye', 'kidemli', 'guc', 'dev', 'zafer', 'devsec', 'devgit', 'devsaldir', 'devcekil', 'devolum', 'us']);
   const { SFX, LOOP } = await import('../src/sounds.js'); // savaş sesleri ve müzikler (scripts/sfx.py)
-  files.push(...Object.entries(SFX).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => `ses/s-${k}-${i}.mp3`)), ...LOOP.flatMap((_, a) => ['sakin', 'savas'].map(k => `ses/m-${a}-${k}.mp3`)));
-  assert.equal(LOOP.length, CFG.armies.length); for (const S of Object.keys(CFG.skills)) assert.ok(SFX[S], S + ' yeteneğinin sesi yok');
+  files.push(...Object.entries(SFX).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => `ses/s-${k}-${i}.mp3`)), ...Object.keys(LOOP).flatMap(a => (a === 'menu' ? ['sakin'] : ['sakin', 'savas']).map(k => `ses/m-${a}-${k}.mp3`)));
+  assert.equal(Object.keys(LOOP).length, CFG.armies.length + 1); for (const S of Object.keys(CFG.skills)) assert.ok(SFX[S], S + ' yeteneğinin sesi yok');
   for (const f of files) assert.ok(existsSync(new URL(f, root)), f + ' kaydı yok: scripts/voices.py çalıştır');
   assert.deepEqual(JSON.parse(readFileSync(new URL('ses/liste.json', root), 'utf8')).sort(), files.sort());
 }

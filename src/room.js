@@ -2,7 +2,7 @@
 // kurulana kadar ya da hiç kurulamazsa her şey şifreli olarak aktarma sunucularından geçer (relay.js).
 import { openRelay } from './relay.js';
 
-export const PROTO = 4; // iki uçta farklıysa oyun güncel değildir; ağ biçimi değişince artır
+export const PROTO = 5; // iki uçta farklıysa oyun güncel değildir; ağ biçimi değişince artır
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 export const newCode = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => ABC[b % ABC.length]).join('');
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);

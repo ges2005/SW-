@@ -1,7 +1,5 @@
 // Haritanın canlılığı: su parıltısı, bulut gölgeleri, gökyüzü bulutları, kuşlar ve bölgeye göre kar, yaprak, kum. Yalnızca görüntüdür.
-import { toScreen, toWorld, fromWorld, TW, TH } from './iso.js';
-import { CFG } from './config.js';
-const N = CFG.mapSize;
+import { toScreen, fromWorld } from './iso.js';
 let puff = null;
 const cloud = () => { if (puff) return puff; puff = document.createElement('canvas'); puff.width = 256; puff.height = 128; const x = puff.getContext('2d'); for (const [a, b, r] of [[70, 74, 44], [118, 54, 52], [168, 68, 46], [204, 82, 30], [40, 84, 26], [130, 84, 40]]) { const g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); } return puff; };
 let shade = null;
@@ -22,16 +20,16 @@ export function drawWater(ctx, cam, ponds, t) {
     ctx.restore();
   }
 }
-export function drawShadows(ctx, cam, t) { // ada üstünde gezen bulut gölgeleri
-  const z = cam.zoom, c = [[0, 0], [N, 0], [N, N], [0, N]].map(p => toScreen(cam, ...p)); ctx.save(); ctx.beginPath(); c.forEach(p => ctx.lineTo(p.x, p.y)); ctx.clip(); ctx.globalAlpha = 0.17;
-  for (let k = 0; k < 4; k++) { const span = N * TW + 700, wx = ((k * 547 + t * 17) % span) - span / 2, wy = (k * 263) % (N * TH), w = (420 + k * 60) * z; ctx.drawImage(shadow(), (wx - cam.x) * z + cam.w / 2 - w / 2, (wy - cam.y) * z + cam.h / 2 - w / 4, w, w * 0.5); }
+export function drawShadows(ctx, cam, t, F) { // ada üstünde gezen bulut gölgeleri
+  const z = cam.zoom, c = F.poly.map(p => toScreen(cam, ...p)), L = F.land, mid = L.x + L.w / 2; ctx.save(); ctx.beginPath(); c.forEach(p => ctx.lineTo(p.x, p.y)); ctx.clip(); ctx.globalAlpha = 0.17;
+  for (let k = 0; k < 4; k++) { const span = L.w + 700, wx = mid + ((k * 547 + t * 17) % span) - span / 2, wy = L.y + (k * 263) % L.h, w = (420 + k * 60) * z; ctx.drawImage(shadow(), (wx - cam.x) * z + cam.w / 2 - w / 2, (wy - cam.y) * z + cam.h / 2 - w / 4, w, w * 0.5); }
   ctx.restore();
 }
 // ekrandaki bölgenin havasına göre tanecikler ve kuş sürüsü. see(i, j): kare şu an görünüyor mu
 const bits = []; let lastT = 0;
-export function drawAir(ctx, cam, t, biome, see) {
-  const z = cam.zoom, dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
-  for (let n = 0; n < 3 && bits.length < 26; n++) { const w = fromWorld((Math.random() * cam.w - cam.w / 2) / z + cam.x, (Math.random() * cam.h - cam.h / 2) / z + cam.y), i = Math.floor(w.i), j = Math.floor(w.j); if (i < 0 || j < 0 || i >= N || j >= N || !see(i, j)) continue; const b = biome[i * N + j]; if (b === 4 || b === 0) continue; bits.push({ x: w.i, y: w.j, b, t: 0, life: 3.4, h: b === 2 ? 10 : 90, s: Math.random() * 7 }); }
+export function drawAir(ctx, cam, t, biome, see, F) {
+  const N = F.n, L = F.land, z = cam.zoom, dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
+  for (let n = 0; n < 3 && bits.length < 26; n++) { const w = fromWorld((Math.random() * cam.w - cam.w / 2) / z + cam.x, (Math.random() * cam.h - cam.h / 2) / z + cam.y), i = Math.floor(w.i), j = Math.floor(w.j); if (i < 0 || j < 0 || i >= N || j >= N || F.depth(w.i, w.j) < 0 || !see(i, j)) continue; const b = biome[i * N + j]; if (b === 4 || b === 0) continue; bits.push({ x: w.i, y: w.j, b, t: 0, life: 3.4, h: b === 2 ? 10 : 90, s: Math.random() * 7 }); }
   for (let k = bits.length - 1; k >= 0; k--) {
     const q = bits[k]; q.t += dt; if (q.t > q.life) { bits.splice(k, 1); continue; } const r = q.t / q.life, s = toScreen(cam, q.x, q.y); ctx.globalAlpha = Math.min(1, r * 6, (1 - r) * 4);
     if (q.b === 3) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x + Math.sin(q.t * 2 + q.s) * 9 * z, s.y - q.h * (1 - r) * z, 1.9 * z, 0, 7); ctx.fill(); }
@@ -40,7 +38,7 @@ export function drawAir(ctx, cam, t, biome, see) {
   }
   ctx.globalAlpha = 1;
   const cyc = t % 22; if (cyc < 11) { // kuş sürüsü
-    const r = cyc / 11, a = toWorld(N * 0.1, N * 0.9), b = toWorld(N * 0.95, N * 0.25), wx = a.x - 250 + (b.x - a.x + 500) * r, wy = a.y + (b.y - a.y) * r - 60;
+    const r = cyc / 11, wx = L.x - 100 + (L.w + 200) * r, wy = L.y + L.h * (0.5 + 0.1 * r) - 60;
     for (let k = 0; k < 6; k++) { const x = (wx - Math.abs(k - 2.5) * 22 - cam.x) * z + cam.w / 2, y = (wy + (k - 2.5) * 17 - cam.y) * z + cam.h / 2; if (x < -30 || x > cam.w + 30) continue; const f = Math.sin(t * 9 + k * 1.1) * 5; ctx.fillStyle = 'rgba(4,18,46,.16)'; ctx.beginPath(); ctx.ellipse(x, y + 110 * z, 7 * z, 2.4 * z, 0, 0, 7); ctx.fill(); for (const [w, c] of [[4, '#1c1522'], [2.2, '#fff']]) { ctx.strokeStyle = c; ctx.lineWidth = w * z; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 9 * z, y - f * z); ctx.quadraticCurveTo(x - 4 * z, y - 3 * z, x, y); ctx.quadraticCurveTo(x + 4 * z, y - 3 * z, x + 9 * z, y - f * z); ctx.stroke(); } }
     ctx.lineCap = 'butt';
   }

@@ -5,7 +5,7 @@ const CACHE = 'sw-strateji-' + VERSION;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'src/main.js', 'src/online.js', 'src/room.js', 'src/relay.js', 'src/netstate.js', 'src/orders.js', 'src/config.js', 'src/sim.js', 'src/ai.js', 'src/iso.js', 'src/ground.js', 'src/buildings.js', 'src/banner.js', 'src/trees.js', 'src/fogview.js', 'src/ambient.js', 'src/input.js', 'src/fx.js', 'src/soldiers.js',
-  'src/audio.js', 'src/sounds.js', 'src/camera.js', 'src/voice.js', 'src/voices.js', 'src/vision.js', 'src/mapgen.js', 'src/levels.js', 'src/tutorial.js', 'src/icons.js', 'src/look.js', 'src/stats.js', 'src/volume.js', 'src/secim.js', 'src/binakart.js',
+  'src/audio.js', 'src/sounds.js', 'src/camera.js', 'src/voice.js', 'src/voices.js', 'src/vision.js', 'src/mapgen.js', 'src/levels.js', 'src/tutorial.js', 'src/icons.js', 'src/look.js', 'src/stats.js', 'src/volume.js', 'src/secim.js', 'src/alan.js', 'src/binakart.js',
   'yazi/baloo-800.woff2', 'yazi/baloo-800-ext.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/icon.svg',
 ];

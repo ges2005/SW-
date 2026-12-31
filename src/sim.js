@@ -1,19 +1,19 @@
 // Saf oyun mantığı: çizim ve girdiden bağımsız. Tarayıcıda da Node'da da çalışır.
 import { CFG } from './config.js';
 import { buildPoints } from './mapgen.js';
+import { fieldOf } from './alan.js';
 
-const N = CFG.mapSize;
-// opts: { seed: 0 = klasik harita, seats: oyundaki takımlar, armies: köşe -> ordu no, startUnits: başlangıç birimi, goal: bölüm hedefi (levels.js), humans: insan oyuncuların köşeleri }
+// opts: { seed: 0 = klasik harita, seats: oyundaki takımlar (sayısı alanın biçimini belirler), yer: takımların köşeleri (yoksa ilk takım solda), armies: köşe -> ordu no, startUnits: başlangıç birimi, goal: bölüm hedefi (levels.js), humans: insan oyuncuların köşeleri }
 export function createGame(opts = {}) {
-  const { seed = 0, seats = [0, 1, 2, 3], armies = [0, 1, 2, 3], startUnits = CFG.economy.start, humans = [], goal = null } = opts;
+  const { seed = 0, seats = [0, 1, 2, 3], armies = [0, 1, 2, 3], startUnits = CFG.economy.start, humans = [], goal = null, yer = null } = opts;
   const g = {
-    t: 0, nextId: 1, units: [], points: buildPoints(seed, seats), seed, seats,
+    t: 0, nextId: 1, units: [], points: buildPoints(seed, seats, yer), field: fieldOf(Math.max(2, Math.min(4, seats.length))), seed, seats,
     teams: armies.map((army, i) => ({ id: i, army, human: humans.includes(i), alive: seats.includes(i), spawnT: 0, prod: 'piyon', lastProd: 'piyon', onDev: false, devT: 0, skills: Object.fromEntries(['sifa', 'yagmur', CFG.armies[army].guc].map(k => [k, CFG.skillStartCd])) })),
     goal: goal && { ...goal }, winner: -1, zones: [], events: [], // çizim/ses katmanının tükettiği olaylar
   };
   for (const t of seats) for (let k = 0; k < startUnits; k++) spawn(g, t, k, 'piyon');
   if (g.goal && g.goal.tip === 'reis') { // düşman komutanı: kalesinin önünde bekleyen dayanıklı bir dev
-    const b = basePoint(g, goal.team), u = spawnUnit(g, goal.team, 'dev', b.x + (b.x > N / 2 ? -1.6 : 1.6), b.y + (b.y > N / 2 ? -1.6 : 1.6));
+    const b = basePoint(g, goal.team), c = g.field.c, L = Math.hypot(c.x - b.x, c.y - b.y), u = spawnUnit(g, goal.team, 'dev', b.x + (c.x - b.x) / L * 2.2, b.y + (c.y - b.y) / L * 2.2);
     u.lvl = 4; u.hp = u.maxHp = u.base * goal.can; u.reis = u.hold = true; g.goal.id = u.id;
   }
   return g;
@@ -100,8 +100,7 @@ export function commandMove(g, ids, x, y, mode = 'attack') {
   us.forEach((u, i) => { // hedef çevresinde dağıt
     u.mode = mode; u.hold = false; u.retreat = false; u.focus = 0; u.form = 0; u.post = null; u.away = false; u.flee = null;
     const a = i * 2.4, r = Math.sqrt(i) * 0.45;
-    u.tx = Math.min(N - .5, Math.max(.5, x + Math.cos(a) * r));
-    u.ty = Math.min(N - .5, Math.max(.5, y + Math.sin(a) * r));
+    const p = g.field.clamp(x + Math.cos(a) * r, y + Math.sin(a) * r, 0.5); u.tx = p.x; u.ty = p.y;
   });
 }
 
@@ -136,9 +135,9 @@ function lineUp(g, us, x, y) {
     r.sort((a, b) => side(a) - side(b)).forEach((u, k) => { const s = (k - (r.length - 1) / 2) * gap; slots.push([u, x - dx * back - dy * s, y - dy * back + dx * s]); });
   });
   // harita kenarında düzen bozulmasın: bütünüyle içeri kaydırılır
-  const shift = v => Math.max(0, 0.5 - Math.min(...v)) + Math.min(0, N - 0.5 - Math.max(...v)), sx = shift(slots.map(s => s[1])), sy = shift(slots.map(s => s[2]));
+  let sx = 0, sy = 0; for (let k = 0; k < 4; k++) for (const e of g.field.edges) { const over = Math.max(...slots.map(s => e.nx * (s[1] + sx) + e.ny * (s[2] + sy))) - e.d + 0.5; if (over > 1e-9) { sx -= e.nx * over; sy -= e.ny * over; } }
   g.forms = (g.forms || 0) + 1;
-  for (const [u, tx, ty] of slots) { u.tx = tx + sx; u.ty = ty + sy; u.form = g.forms; }
+  for (const [u, tx, ty] of slots) { const p = g.field.clamp(tx + sx, ty + sy, 0.4); u.tx = p.x; u.ty = p.y; u.form = g.forms; }
 }
 
 // Hedef seç: birimler o düşman ölene (ya da çok uzaklaşana) kadar yalnızca ona saldırır
@@ -163,7 +162,7 @@ function zoneHit(g, u, K, share) {
 export function castSkill(g, team, id, x, y) {
   const K = CFG.skills[id], tm = g.teams[team];
   if (!K || !tm || !tm.alive || !(id in tm.skills) || tm.skills[id] > 0 || g.winner !== -1) return false;
-  x = Math.max(0, Math.min(CFG.mapSize, x)); y = Math.max(0, Math.min(CFG.mapSize, y));
+  ({ x, y } = g.field.clamp(x, y));
   const inArea = u => Math.hypot(u.x - x, u.y - y) <= K.radius;
   for (const u of g.units) {
     if (!inArea(u) || (u.team === team) === !!(K.foe || K.dmg)) continue; // dost gücü dostlara, düşman gücü düşmanlara
@@ -313,7 +312,7 @@ export function step(g, dt) {
     const near = (a.type === 'dev' || b.type === 'dev' ? 0.8 : 0.5) * (a.form && a.form === b.form && a.moving && b.moving ? 0.35 : 1); // sıraya girerken aradan geçebilirler
     if (d > 0 && d < near) { const p = (near - d) / 2 / d; a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p; }
   }
-  for (const u of g.units) { u.x = Math.max(0, Math.min(N, u.x)); u.y = Math.max(0, Math.min(N, u.y)); if (u.tx !== null) { u.tx = Math.max(0, Math.min(N, u.tx)); u.ty = Math.max(0, Math.min(N, u.ty)); } } // harita dışına itilmesin
+  for (const u of g.units) { let p = g.field.clamp(u.x, u.y); u.x = p.x; u.y = p.y; if (u.tx !== null) { p = g.field.clamp(u.tx, u.ty); u.tx = p.x; u.ty = p.y; } } // harita dışına itilmesin
   // kuleler: sahibi olan takımın birimi dışındaki en yakın düşmana ateş eder
   for (const p of g.points) {
     if (!(p.kind === 'kule' || (p.kind === 'ana' && CFG.baseTower)) || p.owner < 0) continue;

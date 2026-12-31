@@ -1,6 +1,5 @@
 // Tüm denge değerleri tek yerde; oyun hissi buradan ayarlanır.
 export const CFG = {
-  mapSize: 24,
   // Ordular: görünüm (src/soldiers.js), renk, ses ve özel güç buradan gelir. Birim değerleri bütün ordularda aynıdır.
   // Hangi köşede hangi ordunun olduğu createGame({ armies }) ile seçilir (varsayılan: köşe no = ordu no).
   armies: [
@@ -28,7 +27,7 @@ export const CFG = {
   skills: {
     sifa:   { ad: 'Şifa', kisa: 'Şifa', ikon: '💚', radius: 3.2, heal: 0.3, over: 5, cd: 45, renk: '#4cd964' },
     yagmur: { ad: 'Ok Yağmuru', kisa: 'Yağmur', ikon: '☄️', radius: 2.6, dmg: 0.25, dmgDev: 0.15, burst: 0.4, over: 5, cd: 40, renk: '#ff7a3d' },
-    mehter: { ad: 'Mehter', kisa: 'Mehter', ikon: '🥁', radius: 3.4, dur: 8, cd: 45, dmgMult: 1.3, renk: '#e8323c', ipucu: 'dostlar daha sert vurur' },
+    mehter: { ad: 'Mehter', kisa: 'Mehter', ikon: '🥁', radius: 3.4, dur: 8, cd: 45, dmgMult: 1.4, renk: '#e8323c', ipucu: 'dostlar daha sert vurur' },
     kalkan: { ad: 'Kutsal Kalkan', kisa: 'Kalkan', ikon: '✝️', radius: 3.4, dur: 5, cd: 45, takenMult: 0.5, renk: '#dfe8ff', ipucu: 'dostlar yarı hasar alır' },
     kum:    { ad: 'Kum Fırtınası', kisa: 'Fırtına', ikon: '🌪️', radius: 3.4, dur: 6, cd: 45, foe: true, speedMult: 0.55, rangeMult: 0.65, atkMult: 0.8, renk: '#e6b655', ipucu: 'düşman yavaşlar, menzili kısalır' },
     ofke:   { ad: 'Öfke', kisa: 'Öfke', ikon: '🪓', radius: 3.4, dur: 7, cd: 45, leech: 0.5, renk: '#58c26a', ipucu: 'dostlar vurdukça iyileşir' },

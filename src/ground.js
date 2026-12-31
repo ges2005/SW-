@@ -1,10 +1,9 @@
 // Savaş alanının zemini: her ordunun köşesi kendi iklimindedir, ortada toprak ve çimen karışır.
 // Bir kez ayrı bir tuvale çizilir, her karede yalnızca kopyalanır. Tamamen görüntüdür; oynanışa etkisi yoktur.
-import { CFG } from './config.js';
 import { mulberry32 } from './mapgen.js';
 import { treeType } from './trees.js';
 
-const N = CFG.mapSize, S = 2, TW = 64, TH = 32, EDGE = 26, TOP = 80; // S: çözünürlük, TOP: kenardaki ağaçların taşma payı
+const S = 2, TW = 64, TH = 32, EDGE = 26, TOP = 80; // S: çözünürlük, TOP: kenardaki ağaçların taşma payı
 // 0 Yeniçeri: yemyeşil çayır, 1 Haçlı: taşlı güz kırı, 2 Sahrani: kum, 3 Viking: karlı ve buzlu kuzey, 4 orta alan
 const COL = [[[104, 168, 62], [138, 194, 84]], [[166, 150, 82], [190, 170, 102]], [[222, 184, 112], [238, 206, 140]], [[158, 192, 210], [198, 222, 232]], [[142, 146, 82], [168, 158, 100]]];
 
@@ -17,15 +16,13 @@ function noise(x, y, s) { // yumuşak gürültü 0..1
 
 let made = { key: '' };
 export function ground(g, armyOf) {
-  const bases = g.points.filter(p => p.base), key = g.points.map(p => `${p.x},${p.y}`).join() + bases.map(b => `${b.x},${b.y}:${armyOf(b.team)}`).join('|');
-  if (made.key !== key) made = { key, ...build(g.points, bases.map(b => ({ x: b.x, y: b.y, b: armyOf(b.team) }))) };
+  const bases = g.points.filter(p => p.base), F = g.field, key = F.k + ':' + g.points.map(p => `${p.x},${p.y}`).join() + bases.map(b => `${b.x},${b.y}:${armyOf(b.team)}`).join('|');
+  if (made.key !== key) made = { key, ...build(F, g.points, bases.map(b => ({ x: b.x, y: b.y, b: armyOf(b.team) }))) };
   return made;
 }
-// Dünya koordinatındaki tuvalin sol üst köşesi ve boyu
-export const GROUND = { x: -N * TW / 2, y: -TOP, w: N * TW, h: N * TH + TOP + EDGE };
-
-function build(points, bases) {
-  const c = document.createElement('canvas'); c.width = GROUND.w * S; c.height = GROUND.h * S;
+function build(F, points, bases) {
+  // rect: dünya koordinatında tuvalin sol üst köşesi ve boyu
+  const N = F.n, GROUND = { x: F.land.x, y: F.land.y - TOP, w: F.land.w, h: F.land.h + TOP + EDGE }, c = document.createElement('canvas'); c.width = GROUND.w * S; c.height = GROUND.h * S;
   const x = c.getContext('2d'); x.scale(S, S); x.translate(-GROUND.x, -GROUND.y); x.lineCap = x.lineJoin = 'round';
   const W = (i, j) => [(i - j) * TW / 2, (i + j) * TH / 2];
   const weights = (i, j) => {
@@ -40,15 +37,17 @@ function build(points, bases) {
   const rgb = (v, m = 1) => `rgb(${v.map(q => Math.round(q * m)).join()})`;
   const quad = (i, j, r, f) => { x.fillStyle = f; x.beginPath(); [[i, j], [i + r, j], [i + r, j + r], [i, j + r]].forEach(p => x.lineTo(...W(...p))); x.fill(); };
 
-  // toprak kesiti: alt iki kenar
-  for (let k = 0; k < N; k++) for (const side of [0, 1]) {
-    const a = side ? W(N, k) : W(k, N), b = side ? W(N, k + 1) : W(k + 1, N), col = colour(side ? N - 0.5 : k + 0.5, side ? k + 0.5 : N - 0.5);
+  // toprak kesiti: ekranda aşağıya bakan kenarlar, birer karelik dilimler hâlinde
+  for (const E of F.edges) if (E.nx + E.ny > 0.01) for (let k = 0, L = Math.ceil(Math.hypot(E.b[0] - E.a[0], E.b[1] - E.a[1])); k < L; k++) {
+    const P = f => [E.a[0] + (E.b[0] - E.a[0]) * f, E.a[1] + (E.b[1] - E.a[1]) * f], a = W(...P(k / L)), b = W(...P((k + 1) / L)), m0 = P((k + 0.5) / L), side = E.nx > E.ny, col = colour(m0[0] - E.nx / 2, m0[1] - E.ny / 2);
     for (const [y0, y1, m] of [[0, 9, 0.72], [9, EDGE, 0.45]]) { x.fillStyle = rgb(col, m * (side ? 0.9 : 1)); x.beginPath(); x.moveTo(a[0], a[1] + y0); x.lineTo(b[0], b[1] + y0); x.lineTo(b[0], b[1] + y1); x.lineTo(a[0], a[1] + y1); x.fill(); }
   }
   // renk dokusu (çeyrek kareler, dikiş kalmasın diye biraz taşar)
   const q = 0.25, e = 0.03, tiles = [];
-  for (let i = 0; i < N; i += q) for (let j = 0; j < N; j += q) quad(i, j, Math.min(q + e, N - Math.max(i, j)), rgb(colour(i + q / 2, j + q / 2)));
-  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) tiles.push(rgb(colour(i + 0.5, j + 0.5), 0.62));
+  x.save(); x.beginPath(); F.poly.forEach(p => x.lineTo(...W(...p))); x.clip();
+  for (let i = 0; i < N; i += q) for (let j = 0; j < N; j += q) if (F.depth(i + q / 2, j + q / 2) > -q) quad(i, j, q + e, rgb(colour(i + q / 2, j + q / 2)));
+  x.restore();
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) tiles.push(F.depth(i + 0.5, j + 0.5) > -0.8 ? rgb(colour(i + 0.5, j + 0.5), 0.62) : null);
 
   // patikalar: noktaları en kısa ağla birbirine bağlar
   const inn = [points[0]], out = points.slice(1);
@@ -61,10 +60,11 @@ function build(points, bases) {
 
   // süsler: arkadan öne; büyükler yalnızca harita kenarında, noktaların dibi boş kalır
   const R = mulberry32(Math.round(points.reduce((s, p) => s + p.x * 31 + p.y * 17, 0))), list = [];
-  for (let k = 0; k < 1500; k++) {
-    const i = 0.25 + R() * (N - 0.5), j = 0.25 + R() * (N - 0.5), near = Math.min(...points.map(p => Math.hypot(p.x - i, p.y - j)));
+  for (let k = 0; k < 2.6 * N * N; k++) {
+    const i = 0.25 + R() * (N - 0.5), j = 0.25 + R() * (N - 0.5), rimAt = F.depth(i, j); if (rimAt < 0.25) continue;
+    const near = Math.min(...points.map(p => Math.hypot(p.x - i, p.y - j)));
     const w = weights(i, j); let r = R(), b = 0; while (b < 4 && (r -= w[b]) > 0) b++;
-    const rim = Math.min(i, j, N - i, N - j) < 1, kind = R();
+    const rim = rimAt < 1, kind = R();
     if (near < (kind < 0.09 ? 2.1 : 1.5)) continue;
     if (kind < (rim ? 0.5 : 0.085) && points.some(p => { const f = i + j - p.x - p.y; return f > -0.6 && f < 4.4 && Math.abs(i - j - p.x + p.y) < 2.1; })) continue; // ağaç, noktanın önünü kapatmasın
     const s = 0.8 + R() * 0.45, pick = R(), thin = (k * 0.618) % 1; // sade harita: her on ağaç ve süsten dördü ayıklanır (göller kalır)
@@ -78,7 +78,7 @@ function build(points, bases) {
   for (const d of [...list.filter(flat), ...list.filter(d => !flat(d) && !big(d))]) { x.save(); x.translate(...W(d.i, d.j)); x.scale(d.s, d.s); deco(x, d, flat(d)); x.restore(); }
   const biome = new Uint8Array(N * N); for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const w = weights(i + 0.5, j + 0.5); biome[i * N + j] = w.indexOf(Math.max(...w)); }
   const trees = list.filter(big).map(d => ({ i: d.i, j: d.j, s: d.s * 0.95, type: treeType(d.b, d.r) })), ponds = list.filter(d => flat(d) && (d.b === 0 || d.b === 3)).map(d => ({ i: d.i, j: d.j, s: d.s, b: d.b }));
-  return { canvas: c, tiles, biome, trees, ponds };
+  return { canvas: c, rect: GROUND, tiles, biome, trees, ponds };
 }
 
 function deco(x, { b, rim, kind, r }, flat) {

@@ -65,7 +65,8 @@ export async function hostRoom({ name, army, look, ai = true, diff = 'normal' },
       seatOf = new Map(guests.map((g, i) => [g.id, order[i]]));
       guests.forEach((g, i) => { armies[order[i]] = g.army; names[order[i]] = g.name; looks[order[i]] = g.look; });
       const left = [0, 1, 2, 3].filter(a => !armies.includes(a)); armies.forEach((a, i) => { if (a < 0) armies[i] = left.shift(); });
-      start = { seed: 1 + Math.floor(Math.random() * 999999), seats: [0, ...spots], armies, names, looks };
+      const yer = [0, ...spots].map((_, i) => i); for (let i = yer.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [yer[i], yer[j]] = [yer[j], yer[i]]; } // herkes rastgele bir köşede başlar
+      start = { seed: 1 + Math.floor(Math.random() * 999999), seats: [0, ...spots], yer, armies, names, looks };
       o.game = createGame({ ...start, humans: [0, ...seatOf.values()] }); o.game.multi = true; o.names = names; o.playing = true; match++;
       ais = spots.map(s => ({ seat: s, ai: createAI(s, o.diff) }));
       vis = Object.fromEntries(spots.map(s => [s, createVision()])); evs = Object.fromEntries(spots.map(s => [s, []])); acc = {};

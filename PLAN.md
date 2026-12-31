@@ -189,8 +189,15 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 - [x] **Hızlı oyun:** zorluk, rakip ve harita birer düğme; seçenekler açılır pencerede (`src/secim.js`).
 - [x] **Mehter:** Yeniçeri müziği "Ceddin Deden" (Kaptanzade Ali Rıza Bey, 1881-1934; kamu malı). Nota SymbTr arşivindeki transkripsiyonla karşılaştırıldı, düzen `scripts/sfx.py` içinde sentezlenir: üç zurna, kös, davul, nakkare, halile, çevgen, boru, erkek koro. Kulakla dinlenmedi; ezginin iki katmanda da doğru perdeden ve belirgin olduğu ölçüldü.
 - [x] **Çift dokunuş:** seçiliyken bir yere çift dokununca varana kadar savaşmadan, durmadan gider; tek dokunuşta yolda gördüğüne saldırır. Savaştan geri çağrılan asker de peşindekilerden kurtulunca yeniden önüne çıkanla savaşır (`u.flee`).
-- Ağ: harita ve ekonomi değiştiği için `PROTO` 4.
-- **Ölçüm:** ordular (zor, 160 oyun) Yeniçeri %19, Haçlı %29, Sahrani %26, Viking %27. Zorluk (16'şar oyun): zor–normal 7,3–4,3 nokta, 3–0 kazanma; normal–kolay 9,4–2,1 nokta, 9–0 kazanma. En büyük ordu ortalama 16-18 (eskiden 12), haritada aynı anda en çok 28 asker. 120. saniyedeki lider 12 oyunun 4'ünde sonda da önde. Bölümler (yapay zeka normal): dayanma akını 2 + 0,5 oldu (44 oyunda %59), reis avı 10'da 7.
+- **Ölçüm:** ordular (zor, 160 oyun) Yeniçeri %19, Haçlı %29, Sahrani %26, Viking %27. Zorluk (16'şar oyun): zor–normal 7,3–4,3 nokta, 3–0 kazanma; normal–kolay 9,4–2,1 nokta, 9–0 kazanma. En büyük ordu ortalama 16-18 (eskiden 12), haritada aynı anda en çok 28 asker. 120. saniyedeki lider 12 oyunun 4'ünde sonda da önde. Bölümler (yapay zeka normal): dayanma akını ve reis avı için aşağıya bak.
+
+## Alanın biçimi oyuncu sayısına göre
+- [x] **`src/alan.js`:** 2 kişi dikdörtgen (14×28), 3 kişi ucu küt üçgen, 4 kişi kare (24×24). Alan bir çokgendir; `depth` kenara uzaklığı, `clamp` alanın içindeki en yakın yeri verir. Kural, sis, zemin, mini harita ve kamera sınırı buradan okur; sabit harita boyu kalmadı.
+- [x] **Adalet:** `src/mapgen.js` tek bir payı üretip oyuncu sayısı kadar döndürür; kullanılmayan köşe kalmadı. Kişi başına aynı binalar (teke tekte bir köy fazla). Kışla iki komşunun arasında, saray tam ortada.
+- [x] **Biz soldayız:** tek kişilikte 0. takım hep ekranın solundadır; açılışta kamera kaleyi ekranın soluna alır. Çevrimiçinde köşeler rastgeledir: kurucu `yer` sırasını gönderir, bozuksa yok sayılır. `PROTO` 5.
+- [x] **Ana ekran müziği:** "Bûselik Mehter", Zurnazen İbrahim Ağa (17. yüzyıl, kamu malı), ney ve uzaktan zurnayla hafif düzen (`m-menu-sakin`). Ordu müziği savaş başlayınca çalar. Kulakla dinlenmedi; 190 notanın 190'ı doğru perdede ölçüldü. Telefonlar ilk dokunuştan önce ses çalmaz.
+- [x] **Yeniçeri:** Mehter gücü %30 yerine %40 hasar. Kazanma payı 4 ve 3 kişide %27 (25 = eşit; öncesi %19).
+- **Ölçüm (yapay zeka, zor):** teke tek ortalama 4 dk, 3 kişi 10-11 dk, 4 kişi 15-16 dk. Köşe payları: 2 kişi 50/50, 3 kişi (90 oyun) 38/34/28. Zorluk sırası 2 kişide 23/24 ve 24/24, 3 kişide nokta 7,6-4,9. Dayanma bölümünün akını 2 + 0,7 (30 oyunda %67), reis avı 10'da 7.
 
 ## Doğrulanmadı / açık işler
 - Gerçek telefonda dokunma hissi, performans (çok birimli savaşlar), ses.

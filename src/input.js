@@ -1,4 +1,4 @@
-import { toTile, clampCam, minimapRect } from './iso.js';
+import { toTile, clampCam, minimapRect, minimap } from './iso.js';
 import { orderMove, orderAttack, orderRetreat, orderRestore } from './orders.js';
 import { isVisible, isSeen } from './vision.js';
 import { kindOf, wide, HEIGHT } from './buildings.js';
@@ -33,15 +33,13 @@ export function bindInput(canvas, cam, getGame, ui) {
   };
   const inMini = p => { const m = minimapRect(cam); return p.x >= m.x && p.x <= m.x + m.w && p.y >= m.y && p.y <= m.y + m.h; };
   const miniTo = (p, glide) => { // dokununca süzülür, sürüklerken parmağı izler
-    const m = minimapRect(cam), N = 24;
-    const a = ((p.x - m.x) / m.w - 0.5) * 2 / 0.92, b = ((p.y - m.y) / m.h - 0.5) * 2 / 0.92;
-    const i = N / 2 + (a + b) * N / 2, j = N / 2 + (b - a) * N / 2;
-    if (glide) ui.rig.glide((i - j) * 32, (i + j) * 16, cam.zoom, 0.45); else { ui.rig.stop(); cam.x = (i - j) * 32; cam.y = (i + j) * 16; clampCam(cam); } ui.camMoved = true;
+    const w = minimap(cam, getGame().field).from(p.x, p.y);
+    if (glide) ui.rig.glide(w.x, w.y, cam.zoom, 0.45); else { ui.rig.stop(); cam.x = w.x; cam.y = w.y; clampCam(cam); } ui.camMoved = true;
   };
   // Yetenek hedefi: dokunmatikte parmağın kapatmaması için alan parmağın 44 px üstünde gösterilir
   const aimAt = (p, e) => tileAt({ x: p.x, y: p.y - (e && e.pointerType === 'mouse' ? 0 : 44) });
   ui.aimFromEvent = e => aimAt(pos(e), e); // (yetenek düğmesinden sürüklerken hedefi hesaplamak için)
-  const tileAt = p => { const t = toTile(cam, p.x, p.y); return { x: Math.max(0, Math.min(24, t.i)), y: Math.max(0, Math.min(24, t.j)) }; };
+  const tileAt = p => { const t = toTile(cam, p.x, p.y); return getGame().field.clamp(t.i, t.j); };
 
   // Parmağa uygun geniş dokunma alanı; gövdenin ortasına olan uzaklık ölçülür.
   function hitUnit(p, foe = false) {

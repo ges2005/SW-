@@ -20,7 +20,7 @@ import { createVolume } from './volume.js';
 import { createTutorial } from './tutorial.js';
 import { createPicker } from './secim.js';
 import { createCard } from './binakart.js';
-import { unlockAudio, playEvent, playSound, loadSound, playMusic, setHeat, musicState, loadEffects, clickSound, alarmSound } from './audio.js';
+import { unlockAudio, playEvent, playSound, loadSound, playMusic, MENU, setHeat, musicState, loadEffects, clickSound, alarmSound } from './audio.js';
 
 const $ = id => document.getElementById(id);
 fillIcons();
@@ -70,9 +70,10 @@ const setPause = on => { if (on && (!started || ended)) return; paused = on; pau
 document.getElementById('menubtn').onclick = () => setPause(!paused);
 $('p-resume').onclick = () => setPause(false);
 $('p-restart').onclick = () => { setPause(false); startGame(current); };
-playMusic(army, 0.6); // menüde seçili ordunun ezgisi (ilk dokunuştan sonra duyulur)
+const menuMusic = () => playMusic(MENU, 0.75); // ana ekranın hafif mehteri; ordunun kendi müziği savaşta çalar
+loadSound('m-menu-sakin'); menuMusic(); // telefonlar ilk dokunuştan önce ses çalmaz
 $('p-menu').onclick = () => { if (online && online.role === 'host' && online.playing && !confirm('Sen çıkarsan oyun herkes için biter. Çıkılsın mı?')) return;
-  setPause(false); leaveOnline(); started = false; msg.hidden = true; buildLevels(); menu.hidden = false; playMusic(army, 0.6); };
+  setPause(false); leaveOnline(); started = false; msg.hidden = true; buildLevels(); menu.hidden = false; menuMusic(); };
 document.addEventListener('visibilitychange', () => {
   if (online) { if (online.waiting) online.waiting(document.hidden); if (!document.hidden) keepAwake(); return; } // çevrimiçi oyun duraklamaz; kurucu çıkarsa ötekiler bekler
   if (document.hidden) setPause(true);
@@ -223,7 +224,7 @@ const mark = (sel, attr, val) => document.querySelectorAll(sel).forEach(b => b.c
 // Ordu seçimi: her düğmede o ordunun piyonu
 const armiesEl = $('armies');
 const armyFace = i => { const c = document.createElement('canvas'); c.width = 192; c.height = 216; drawSoldier(c.getContext('2d'), { x: 88, y: 204, z: 2.9, army: i, type: 'piyon', lvl: 1, id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0.5 }); return c; };
-const pickArmy = i => { army = i; try { localStorage.setItem('sw-ordu', i); } catch { /* sessiz */ } unlockAudio(); loadVoices([i]); showQuick(); looks.mark(); playMusic(i, 0.6); say(i, 'sec', true); };
+const pickArmy = i => { army = i; try { localStorage.setItem('sw-ordu', i); } catch { /* sessiz */ } unlockAudio(); loadVoices([i]); showQuick(); looks.mark(); say(i, 'sec', true); };
 CFG.armies.forEach((a, i) => { const b = document.createElement('button'); b.className = 'chip'; b.dataset.army = i; b.append(armyFace(i), a.ad); b.onclick = () => pickArmy(i); armiesEl.append(b); });
 const showQuick = () => {
   mark('[data-army]', 'army', army); const S = CFG.skills[CFG.armies[army].guc]; $('armynote').textContent = `${S.ad}: ${S.ipucu}`;
@@ -231,7 +232,7 @@ const showQuick = () => {
 // Zorluk, rakip sayısı ve harita: her biri tek düğme, seçenekleri açılır pencerede (secim.js)
 const picker = createPicker($('ayarlar'), $('secim'), {
   diff: { ad: 'Zorluk', get: () => diff, set: v => { diff = v; try { localStorage.setItem('sw-diff', v); } catch { /* sessiz */ } }, list: [['kolay', 'kolay', 'Kolay', 'Rakipler ağırdan alır'], ['normal', 'normal', 'Normal', 'Dengeli kapışma'], ['zor', 'zor', 'Zor', 'Rakipler acımaz']] },
-  en: { ad: 'Rakip', get: () => enemyCount, set: v => { enemyCount = v; }, list: [[1, 'kisi', '1 rakip', 'Teke tek'], [2, ['kisi', 'kisi'], '2 rakip', 'İki yandan gelirler'], [3, ['kisi', 'kisi', 'kisi'], '3 rakip', 'Dört ordu, herkes herkese karşı']] },
+  en: { ad: 'Rakip', get: () => enemyCount, set: v => { enemyCount = v; }, list: [[1, 'kisi', '1 rakip', 'Teke tek, dikdörtgen harita'], [2, ['kisi', 'kisi'], '2 rakip', 'Üç ordu, üçgen harita'], [3, ['kisi', 'kisi', 'kisi'], '3 rakip', 'Dört ordu, kare harita']] },
   map: { ad: 'Harita', get: () => mapMode, set: v => { mapMode = v; }, list: [['rand', 'karisik', 'Rastgele', 'Binaların yeri her oyunda değişir'], ['classic', 'pusula', 'Klasik', 'Hep aynı yerleşim']] },
 });
 $('play').onclick = () => {
@@ -251,7 +252,7 @@ function startGame(cfg) {
 // Hazır bir oyuna girer (tek kişilik ya da çevrimiçi)
 function banner(b, em, small) { const e = $('banner'); e.textContent = ''; for (const [t, x] of [['b', b], ['em', em], ['small', small]]) if (x) { const n = document.createElement(t); n.textContent = x; e.append(n); } e.hidden = true; void e.offsetWidth; e.hidden = false; clearTimeout(banner.t); banner.t = setTimeout(() => { e.hidden = true; }, calm() ? 1200 : 3400); }
 function enter(g, seatLooks) {
-  game = g; const armies = g.teams.map(t => t.army), mine = armies[0];
+  game = g; cam.field = g.field; const armies = g.teams.map(t => t.army), mine = armies[0];
   setArmies(armies); setLooks(seatLooks); stats = createStats(); hudKey = ''; $('banner').hidden = true; loadVoices([armies[0]]); loadCries();
   { const S = CFG.skills[CFG.armies[mine].guc], b = $('guc'); b.dataset.skill = CFG.armies[mine].guc; b.title = `${S.ad}: ${S.ipucu} (E)`; b.querySelector('b').innerHTML = svg(CFG.armies[mine].guc); }
   for (const b of prodBtns) { const c = b.querySelector('canvas').getContext('2d'), dev = b.dataset.prod === 'dev'; c.clearRect(0, 0, 198, 186); drawSoldier(c, { x: 88, y: dev ? 206 : 200, z: dev ? 1.62 : 2.95, army: mine, type: b.dataset.prod, lvl: 1, id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0.5, look: seatLooks && seatLooks[0] }); }
@@ -259,7 +260,8 @@ function enter(g, seatLooks) {
   ui.vision = createVision(); ui.info = null; elde = new Set(); saray = -1; ui.selected.clear(); ui.groups = [[], [], []]; ui.camMoved = false; ui.usedRun = false; ui.usedSkill = false; ui.usedRetreat = false; ui.aimSkill = null; ui.aim = null; ui.pings.length = 0;
   ais = []; tut = null; watching = false;
   fit(); defaultZoom(); fx.clear(); heat = 0; endAt = 0; ui.cheer = false; loadEffects(); playMusic(mine);
-  if (calm()) focusBase(); else { const b = game.points.find(p => p.base && p.team === 0), w = toWorld(12, 12), z = cam.zoom; cam.x = w.x; cam.y = w.y; cam.zoom = Math.max(0.28, Math.min(0.5, cam.w / 1400)); rig.toTile(b.x, b.y, z, 2.4); } // açılış turu
+  { const b = game.points.find(p => p.base && p.team === 0), w = toWorld(b.x, b.y), L = game.field.land, z = cam.zoom, cx = L.x + L.w / 2 - w.x, cy = L.y + L.h / 2 - w.y, k = Math.min(1, cam.w / z * 0.16 / Math.hypot(cx, cy)); // bakış kaleden biraz haritanın ortasına kayık: kale kenarda, önü açık görünür
+    if (calm()) { rig.glide(w.x + cx * k, w.y + cy * k, z, 0); } else { cam.x = L.x + L.w / 2; cam.y = L.y + L.h / 2; cam.zoom = Math.max(0.28, Math.min(0.5, cam.w / L.w * 1.1)); rig.glide(w.x + cx * k, w.y + cy * k, z, 2.4); } } // açılış turu
   started = true; ended = false; paused = false; pauseEl.hidden = true; menu.hidden = true; msg.hidden = true;
 }
 function celebrate() {
@@ -280,7 +282,7 @@ function showEnd(won) {
   $('next').onclick = () => startGame({ ...nextLv, levelId: nextLv.id, idx: current.idx + 1, army });
 }
 $('retry').onclick = () => { if (online) { online.toLobby(); backToRoom(); } else startGame(current); };
-$('restart').onclick = () => { leaveOnline(); started = false; msg.hidden = true; buildLevels(); menu.hidden = false; playMusic(army, 0.6); };
+$('restart').onclick = () => { leaveOnline(); started = false; msg.hidden = true; buildLevels(); menu.hidden = false; menuMusic(); };
 buildLevels(); showQuick(); showTab('camp');
 
 // Kıdemli asker ölmek üzereyken
@@ -376,7 +378,7 @@ try { $('net-name').value = localStorage.getItem('sw-isim') || ''; } catch { /* 
 const keepAwake = async () => { try { if (online && navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch { /* desteklenmiyorsa ekran ayarı geçerli */ } };
 const netNote = t => { $('net-note').textContent = t || ''; };
 const showRoom = on => { $('net-join').hidden = on; $('net-room').hidden = !on; };
-function backToRoom() { started = false; ended = false; msg.hidden = true; pauseEl.hidden = true; paused = false; menu.hidden = false; showTab('net'); }
+function backToRoom() { started = false; ended = false; msg.hidden = true; pauseEl.hidden = true; paused = false; menu.hidden = false; showTab('net'); menuMusic(); }
 function leaveOnline() {
   if (!online) return; const o = online; online = null; setOrderSink(null); o.leave(); lobbyState = null; showRoom(false); netNote('');
   if (lock) { lock.release().catch(() => {}); lock = null; }

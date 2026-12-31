@@ -164,6 +164,28 @@ def music():
         if b % 4 == 0: c.put(halile(.16), B4)
         f = hz(DEM[b] + '3'); w.put(horn(f, w.b * 1.6, .13, 3), B4); w.put(horn(f, w.b * .7, .11, 3), B4 + 2); w.put(horn(f, w.b * .7, .11, 3), B4 + 3); c.put(horn(f / 2, c.b * 3.8, .1, 3), B4)
     m[0] = (c, w)
+    # Ana ekran: "Bûselik Mehter", Zurnazen İbrahim Ağa (17. yüzyıl), gerçek bir mehter saz semaisi, kamu malı. Hafif düzen: ney, uzaktan tek zurna,
+    # ud, yumuşak nakkare (yürük semai: düm tek tek düm tek), arada çevgen. Tek katmandır, savaş hâli yoktur.
+    H1 = N('E5:.5 F5:.5 E5:.5 D5:.5 C5:.5 B4:.5 C5:.5 B4:.5 C5:.5 D5:.5 E5:1 G4:.5 A4:.5 B4:.5 C5:.5 D5:.5 E5:.5 C5:.5 D5:.5 C5:.5 D5:.5 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:.5 B4:.5 C5:.5 B4:.5 C5:.5 D5:.5 E5:1')
+    SON = N('A4:.5 G4:.5 A4:.5 C5:.5 D5:.5 B4:.5 C5:.5 A4:.5 B4:.5 G4:.5 A4:1')
+    H2 = N('A4:.5 G4:.5 A4:.5 B4:.5 C5:1 B4:.5 C5:.5 D5:.5 B4:.5 C5:.5 B4:.5 A4:.5 G4:.5 A4:.5 B4:.5 C5:1 B4:.5 C5:.5 D5:.5 B4:.5 C5:1 C5:.5 B4:.5 C5:.5 D5:.5 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:.5 B4:.5')
+    H3 = N('G4:.5 A4:.5 B4:.5 C5:.5 D5:.5 E5:.5 F#5:.5 G5:.5 F#5:.5 G5:.5 A5:1 A5:.5 Bk5:.5 C6:.5 Bk5:.5 A5:1 G5:.5 F#5:.5 G5:.5 F#5:.5 E5:1 E5:1.5 A5:.5 E5:1 D5:.5 C5:.5 D5:.5 C5:.5 B4:1')
+    H4 = N('A4:1 A4:1 E5:1 E5:.5 D5:.5 C5:.5 D5:.5 E5:1 A4:1 A4:1 E5:1 D5:.5 C5:.5 B4:.5 C5:.5 D5:1 B4:.5 C5:.5 D5:.5 E5:.5 C5:.5 D5:.5 E5:1.5 D5:.5 E5:1 A4:1 A4:1 E5:1 E5:.5 D5:.5 C5:.5 D5:.5 E5:1 A4:1 A4:1 E5:1 D5:.5 C5:.5 B4:.5 C5:.5 D5:1 B4:.5 C5:.5 D5:.5 E5:.5 D5:.5 F5:.5 E5:.5 D5:.5 C5:.5 B4:.5 A4:1')
+    n = 38; c = Loop(106, n, 3); at = 0
+    for k, (E, zn) in enumerate([(H1 + SON, 0), (H2 + SON, .13), (H3 + SON, .15), (H4 + SON, .17)]):
+        c.tune(ney, E, at, a=.4)
+        if zn: c.tune(reed, E, at, a=zn, br=9, grace=.04, vib=.007)
+        c.put(halile(.1), at); at += sum(d for _, d in E)
+    assert at == n * 3
+    KOK = 'A A G A A A D A A G A G A A D A G D A E A G D A A A A D G A A A A D G A D A'.split()  # udun tuttuğu ses, ölçü başına
+    for b in range(n):
+        B3 = b * 3; f = hz(KOK[b] + ('2' if KOK[b] in 'AG' else '3')) * (2 if KOK[b] in 'AG' else 1)
+        for o, q, a in [(0, 1, .5), (1, 1.5, .22), (1.5, 1, .34), (2, 2, .24)]: c.put(pluck(f * q, 1.2, a, .3), B3 + o)
+        for o, a in [(0, .62), (1.5, .45)]: c.put(kos(a * .55), B3 + o)
+        for o, a, h in [(.5, .4, 330), (1, .34, 330), (2, .42, 330), (2.5, .16, 250)]: c.put(nakkare(a * .5, h), B3 + o)
+        c.put(cevgen(.3), B3)
+        if b % 2: c.put(cevgen(.2), B3 + 2)
+    m['menu'] = (c, None)
     # Haçlı: re dor, üçlü ölçü, beşli paralel ilahi
     A = N('D4:2 F4:1 E4:2 D4:1 F4:1 G4:1 A4:1 G4:3 A4:2 C5:1 B4:1 A4:1 G4:1 F4:1 E4:1 F4:1 D4:3'); c, w = Loop(108, 16, 3), Loop(108, 16, 3)
     for k in (0, 24): c.tune(choir, A, k, a=.5, gate=1.12); c.tune(choir, [(q, d) for q, d in N('A4:2 C5:1 B4:2 A4:1 C5:1 D5:1 E5:1 D5:3 E5:2 G5:1 F#5:1 E5:1 D5:1 C5:1 B4:1 C5:1 A4:3')], k, a=.26, gate=1.12)
@@ -210,11 +232,12 @@ if __name__ == '__main__':
     S = sounds()
     for k, xs in S.items():
         for i, x in enumerate(xs): save(f's-{k}-{i}', fades(x))
-    p = int(PAD * SR); lens = []
+    p = int(PAD * SR); lens = {}
     for a, (c, w) in music().items():
-        assert c.n == w.n; lens.append(c.n / SR)
-        for ad, l, lv in [('sakin', c, .13 if a else .115), ('savas', w, .15 if a else .14)]: y = l.out(lv); save(f'm-{a}-{ad}', np.concatenate([y[-p:], y, y[:p], np.zeros(SR // 10)]), '56k')
-    (OUT.parent / 'src' / 'sounds.js').write_text('// scripts/sfx.py üretir, elle değiştirmeyin. SFX: ses adı -> kayıt sayısı; LOOP: ordu müziklerinin döngü süresi (sn), PAD: dosya başındaki pay\n'
+        assert w is None or c.n == w.n; lens[a] = c.n / SR
+        for ad, l, lv in [('sakin', c, .13 if a not in (0, 'menu') else .115), ('savas', w, .15 if a else .14)]:
+            if l: y = l.out(lv); save(f'm-{a}-{ad}', np.concatenate([y[-p:], y, y[:p], np.zeros(SR // 10)]), '56k')
+    (OUT.parent / 'src' / 'sounds.js').write_text('// scripts/sfx.py üretir, elle değiştirmeyin. SFX: ses adı -> kayıt sayısı; LOOP: müziklerin döngü süresi (sn; ordu numarası ya da ana ekran), PAD: dosya başındaki pay\n'
         f'export const SFX = {json.dumps({k: len(v) for k, v in S.items()})};\nexport const LOOP = {json.dumps(lens)}, PAD = {PAD};\n')
     (OUT / 'liste.json').write_text(json.dumps(sorted(f'ses/{f.name}' for f in OUT.glob('*.mp3')), indent=0) + '\n')
     print({k: len(v) for k, v in S.items()}, lens)
