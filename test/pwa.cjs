@@ -29,8 +29,8 @@ const inter = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y 
   for (const i of man.icons) ok(fs.existsSync(path.join(root, i.src)), `ikon dosyası var: ${i.src}`);
 
   // hizmet çalışanı + kurulabilirlik
-  await p.waitForFunction(() => navigator.serviceWorker.getRegistration().then(r => r && r.active), null, { timeout: 8000 });
-  await p.reload(); await p.waitForTimeout(500);
+  await p.waitForFunction(() => navigator.serviceWorker.getRegistration().then(r => r && r.active && r.active.state === 'activated'), null, { timeout: 15000 });
+  await p.reload(); await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 }).catch(() => {});
   ok(await p.evaluate(() => !!navigator.serviceWorker.controller), 'hizmet çalışanı sayfayı denetliyor');
   const cdp = await ctx.newCDPSession(p);
   const inst = await cdp.send('Page.getInstallabilityErrors');

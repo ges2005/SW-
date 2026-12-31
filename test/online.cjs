@@ -51,6 +51,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await host.waitForTimeout(800);
   const maps = await Promise.all(all.map(p => p.evaluate(() => { const { game: g, online } = window.__game(); return { seed: g.seed, base: g.points.find(q => q.base && q.team === 0).id, own: g.units.filter(u => u.team === 0).length, foes: g.units.filter(u => u.team !== 0).length, army: g.teams[0].army, name: online.names[0] }; })));
   ok(new Set(maps.map(m => m.seed)).size === 1 && new Set(maps.map(m => m.base)).size === 4, 'aynı harita, dört ayrı köşe');
+  { const land = await Promise.all(all.map(p => p.evaluate(() => window.__game().game.points.filter(q => q.base).map(q => q.id).sort().join()))); ok(new Set(land).size === 1, 'karışık köşelerde herkes aynı haritayı görüyor'); }
   ok(maps.slice(1).every(m => m.own === 2 && m.foes === 0), 'misafire sisteki düşmanlar gönderilmiyor');
   { const look = await Promise.all(all.map(p => p.evaluate(async () => { const { lookOf } = await import('./src/iso.js'), { online } = window.__game(); return Object.fromEntries([0, 1, 2, 3].map(t => [online.names[t], lookOf(t).biyik])); }))); ok(look.every(l => l.Ali === 3 && l['Ayşe'] === 0 && l.Can === 1 && l.Ece === 2), 'herkes ötekilerin seçtiği bıyığı görüyor'); }
   ok(maps.map(m => m.name).join() === ['Ali', ...names].join(), 'herkes kendi adıyla');

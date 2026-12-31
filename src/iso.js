@@ -1,7 +1,7 @@
 import { CFG } from './config.js';
 import { isVisible, isSeen } from './vision.js';
 import { drawSoldier } from './soldiers.js';
-import { ground, GROUND } from './ground.js';
+import { ground } from './ground.js';
 import { drawBuilding, kindOf, wide, poleOf, smokeOf, HEIGHT } from './buildings.js';
 import { drawFlag, markOf } from './banner.js';
 import { drawIcon } from './icons.js';
@@ -9,7 +9,6 @@ import { drawTree } from './trees.js';
 import { updateLight, lightAt, drawFog } from './fogview.js';
 import { drawSky, drawWater, drawShadows, drawAir } from './ambient.js';
 
-const N = CFG.mapSize;
 export const TW = 64, TH = 32;
 
 // Harita (i,j) <-> dünya (izometrik) <-> ekran dönüşümleri. Tıklama ve çizim aynı fonksiyonları kullanır.
@@ -27,16 +26,19 @@ export function toTile(cam, sx, sy) {
 }
 
 export function clampCam(cam) {
-  const c = toWorld(N / 2, N / 2);
-  const hx = N * TW / 2, hy = N * TH / 2;
-  cam.x = Math.max(c.x - hx, Math.min(c.x + hx, cam.x));
-  cam.y = Math.max(c.y - hy, Math.min(c.y + hy, cam.y));
+  const L = cam.field && cam.field.land; // oyunun alanı (main.js oyuna girerken verir)
+  if (L) { cam.x = Math.max(L.x, Math.min(L.x + L.w, cam.x)); cam.y = Math.max(L.y, Math.min(L.y + L.h, cam.y)); }
   cam.zoom = Math.max(0.5, Math.min(2.5, cam.zoom));
 }
 
 export function minimapRect(cam) {
   const w = Math.min(190, cam.w * 0.32), h = w / 2;
   return { x: cam.w - w - 10, y: cam.h - h - 10, w, h };
+}
+// Mini harita: alan çerçeveye oranı bozulmadan sığdırılır. to: (i, j) -> ekran, from: ekran -> dünya
+export function minimap(cam, F) {
+  const m = minimapRect(cam), L = F.land, k = Math.min(m.w * 0.92 / L.w, m.h * 0.92 / L.h), x0 = m.x + m.w / 2 - (L.x + L.w / 2) * k, y0 = m.y + m.h / 2 - (L.y + L.h / 2) * k;
+  return { ...m, k, to: (i, j) => { const w = toWorld(i, j); return { x: x0 + w.x * k, y: y0 + w.y * k }; }, from: (x, y) => ({ x: (x - x0) / k, y: (y - y0) / k }) };
 }
 
 const poly = (ctx, pts, fill, stroke) => {
@@ -81,7 +83,7 @@ const views = new WeakMap(), points = new WeakMap(); // birim ve nokta -> yalnı
 const CAN = { dost: ['#8df04a', '#3fae17'], az: ['#ff8a5c', '#d9241a'], dusman: ['#ff7d6e', '#c81e2b'] };
 
 export function render(ctx, cam, g, ui) {
-  const z = cam.zoom, V = ui.vision, T = ui.time, A = ui.alpha ?? 1, fx = ui.fx;
+  const F = g.field, z = cam.zoom, V = ui.vision, T = ui.time, A = ui.alpha ?? 1, fx = ui.fx;
   const ownerOf = p => (isVisible(V, p.x, p.y) ? p.owner : (V.known[p.id] ?? -1));
   const bg = ctx.createLinearGradient(0, 0, 0, cam.h);
   bg.addColorStop(0, '#3d9bf0'); bg.addColorStop(0.55, '#1b5fb8'); bg.addColorStop(1, '#0a2c5c');
@@ -91,8 +93,8 @@ export function render(ctx, cam, g, ui) {
 
   // zemin, su, bulut gölgeleri
   const land = ground(g, armyOf), light = updateLight(V, T);
-  ctx.drawImage(land.canvas, (GROUND.x - cam.x) * z + cam.w / 2, (GROUND.y - cam.y) * z + cam.h / 2, GROUND.w * z, GROUND.h * z);
-  drawWater(ctx, cam, land.ponds, T); if (rich) drawShadows(ctx, cam, T);
+  { const R = land.rect; ctx.drawImage(land.canvas, (R.x - cam.x) * z + cam.w / 2, (R.y - cam.y) * z + cam.h / 2, R.w * z, R.h * z); }
+  drawWater(ctx, cam, land.ponds, T); if (rich) drawShadows(ctx, cam, T, F);
 
   // iki sim adımı arasındaki ara konum: hareket ekran hızında akar
   const us = []; for (const u of g.units) {
@@ -116,7 +118,7 @@ export function render(ctx, cam, g, ui) {
       ctx.globalAlpha = 1;
     }
   }
-  drawFog(ctx, cam, V, T);
+  drawFog(ctx, cam, V, T, F);
 
   // hedef işaretleri: akan kesikli çizgi
   ctx.setLineDash([7, 7]); ctx.lineDashOffset = -T * 26;
@@ -154,7 +156,7 @@ export function render(ctx, cam, g, ui) {
   }
   ctx.lineJoin = 'miter';
   if (fx) fx.draw(ctx, cam, 'ust');
-  if (rich) drawAir(ctx, cam, T, land.biome, (i, j) => light[i * N + j] > 0.8);
+  if (rich) drawAir(ctx, cam, T, land.biome, (i, j) => light[i * F.n + j] > 0.8, F);
   ctx.restore();
 
   function pointHouse(p) {
@@ -227,12 +229,13 @@ export function render(ctx, cam, g, ui) {
   }
 
   // mini harita
-  const m = minimapRect(cam);
+  const m = minimap(cam, F), mp = m.to, N = F.n;
   ctx.fillStyle = 'rgba(10,26,51,.82)'; ctx.beginPath(); ctx.roundRect(m.x, m.y, m.w, m.h, 12); ctx.fill(); ctx.strokeStyle = 'rgba(255,210,74,.75)'; ctx.lineWidth = 1.5; ctx.stroke();
-  const mp = (i, j) => ({ x: m.x + m.w / 2 + (i - j) / N * m.w / 2 * 0.92, y: m.y + m.h / 2 + (i + j - N) / N * m.h / 2 * 0.92 });
-  poly(ctx, [mp(0, 0), mp(N, 0), mp(N, N), mp(0, N)], CFG.fog.enabled ? '#181818' : '#444', null);
+  const shape = F.poly.map(p => mp(...p)); poly(ctx, shape, CFG.fog.enabled ? '#181818' : '#444', null);
   if (CFG.fog.enabled) {
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (V.seen[i * N + j]) { const q = mp(i + 0.5, j + 0.5); ctx.fillStyle = land.tiles[i * N + j]; ctx.fillRect(q.x - m.w / N / 2 * 0.92 - 0.3, q.y - m.h / N / 2 * 0.92 - 0.3, m.w / N * 0.92 + 0.6, m.h / N * 0.92 + 0.6); }
+    const w = TW * m.k + 0.6, h = TH * m.k + 0.6; ctx.save(); ctx.beginPath(); shape.forEach(p => ctx.lineTo(p.x, p.y)); ctx.clip();
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (V.seen[i * N + j] && land.tiles[i * N + j]) { const q = mp(i + 0.5, j + 0.5); ctx.fillStyle = land.tiles[i * N + j]; ctx.fillRect(q.x - w / 2, q.y - h / 2, w, h); }
+    ctx.restore();
   }
   for (const p of g.points) { if (!isSeen(V, p.x, p.y)) continue; const q = mp(p.x, p.y); const r = p.kind === 'saray' ? 4 : p.base || p.kind === 'kisla' ? 2.8 : 2; if (r > 2) { ctx.fillStyle = p.kind === 'saray' ? '#ffd24a' : '#0a1730'; ctx.fillRect(q.x - r - 1, q.y - r - 1, r * 2 + 2, r * 2 + 2); } ctx.fillStyle = teamColor(ownerOf(p)); ctx.fillRect(q.x - r, q.y - r, r * 2, r * 2); }
   if (ui.alarm) { const b = g.points.find(p => p.base && p.team === 0), q = mp(b.x, b.y), k = (performance.now() / 700) % 1; ctx.strokeStyle = `rgba(255,60,50,${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q.x, q.y, 4 + 14 * k, 0, 7); ctx.stroke(); } // üs saldırı altında

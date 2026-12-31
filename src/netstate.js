@@ -27,7 +27,7 @@ export function encode(g, seat, vision, events) {
 }
 
 export function createRemote(start, me) {
-  const seats = start.seats.map(s => toLocal(s, me)), g = createGame({ seed: start.seed, seats: start.seats, armies: start.armies });
+  const seats = start.seats.map(s => toLocal(s, me)), g = createGame({ seed: start.seed, seats: start.seats, armies: start.armies, yer: start.yer });
   g.multi = true; g.units = []; g.seats = seats; g.events = [];
   g.teams = [0, 1, 2, 3].map(i => ({ ...g.teams[(i + me) % 4], id: i }));
   for (const p of g.points) { p.owner = toLocal(p.owner, me); if (p.base) p.team = toLocal(p.team, me); }

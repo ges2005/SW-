@@ -41,7 +41,9 @@ export async function playSound(kind, vol = 0.5, { pan = 0, gap = 70, vary = 0.0
   s.start(ac.currentTime + delay);
 }
 
-// ---- müzik: her ordunun sakin ve savaş katmanı aynı anda döner; savaş kızışınca ikinci katman açılır ve tempo hafifçe hızlanır ----
+// ---- müzik: her ordunun sakin ve savaş katmanı aynı anda döner; savaş kızışınca ikinci katman açılır ve tempo hafifçe hızlanır.
+// Ana ekranın (MENU) kendi hafif mehteri vardır, tek katmandır ----
+export const MENU = 'menu';
 let song = null, want = null, heat = 0, level = 1, duckUntil = 0;
 const VOL = 0.3;
 export function playMusic(army, vol = 1) { level = vol; want = army; mix(); }
@@ -50,14 +52,14 @@ export const duck = secs => { duckUntil = performance.now() + secs * 1000; mix()
 function mix() {
   if (!bus) return; const on = want !== null && levels.muzik > 0; ramp(bus.music.gain, on ? VOL * level * loud('muzik') * (performance.now() < duckUntil ? 0.45 : 1) : 0, 0.18);
   if (on && (!song || song.army !== want)) startSong(want);
-  if (song && song.calm) { ramp(song.calm.gain.gain, 1 - 0.35 * heat, 0.7); ramp(song.war.gain.gain, heat, 0.7); for (const k of ['calm', 'war']) ramp(song[k].src.playbackRate, 1 + 0.05 * heat, 1.2); }
+  if (song && song.calm) { ramp(song.calm.gain.gain, 1 - 0.35 * heat, 0.7); if (song.war) ramp(song.war.gain.gain, heat, 0.7); for (const k of ['calm', 'war']) if (song[k]) ramp(song[k].src.playbackRate, 1 + 0.05 * heat, 1.2); }
 }
 async function startSong(army) {
-  const old = song, me = song = { army }; const [a, b] = await Promise.all(['sakin', 'savas'].map(k => soundBuffer(`m-${army}-${k}`)));
-  if (old && old.calm) for (const k of ['calm', 'war']) { ramp(old[k].gain.gain, 0, 0.3); old[k].src.stop(ac.currentTime + 1.6); }
-  if (song !== me || !a || !b) return; const t = ac.currentTime + 0.1;
+  const old = song, me = song = { army }; const [a, b] = await Promise.all((army === MENU ? ['sakin'] : ['sakin', 'savas']).map(k => soundBuffer(`m-${army}-${k}`)));
+  if (old && old.calm) for (const k of ['calm', 'war']) if (old[k]) { ramp(old[k].gain.gain, 0, 0.3); old[k].src.stop(ac.currentTime + 1.6); }
+  if (song !== me || !a || (!b && army !== MENU)) return; const t = ac.currentTime + 0.1;
   const part = d => { const src = ac.createBufferSource(), gain = ac.createGain(); src.buffer = d; src.loop = true; src.loopStart = PAD; src.loopEnd = PAD + LOOP[army]; gain.gain.value = 0; src.connect(gain).connect(bus.music); src.start(t, PAD); return { src, gain }; };
-  me.calm = part(a); me.war = part(b); mix();
+  me.calm = part(a); if (b) me.war = part(b); mix();
 }
 export const musicState = () => ({ gain: bus ? { ses: bus.sfx.gain.value, muzik: bus.music.gain.value } : null, army: song && song.army, playing: !!(song && song.calm), heat, want });
 

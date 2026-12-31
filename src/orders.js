@@ -39,8 +39,8 @@ export function applyOrder(g, seat, o, sees = () => true) {
     for (const r of a.slice(0, 40)) {
       if (!Array.isArray(r)) continue;
       const u = g.units.find(v => v.id === r[0] && v.team === seat); if (!u) continue;
-      const go = num(r[1]) && num(r[2]), at = v => Math.max(0, Math.min(CFG.mapSize, v));
-      u.tx = go ? at(r[1]) : null; u.ty = go ? at(r[2]) : null; u.mode = r[3] === 'move' ? 'move' : 'attack'; u.hold = !!r[4]; u.retreat = false; u.focus = 0; u.post = null; u.away = false; u.flee = null;
+      const go = num(r[1]) && num(r[2]), at = go && g.field.clamp(r[1], r[2]);
+      u.tx = go ? at.x : null; u.ty = go ? at.y : null; u.mode = r[3] === 'move' ? 'move' : 'attack'; u.hold = !!r[4]; u.retreat = false; u.focus = 0; u.post = null; u.away = false; u.flee = null;
     }
     return true;
   }
