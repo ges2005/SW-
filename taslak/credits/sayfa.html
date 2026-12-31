@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:'Baloo 2';font-weight:400 900;src:url(/yazi/baloo-800-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F}@font-face{font-family:'Baloo 2';font-weight:400 900;src:url(/yazi/baloo-800.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+2000-206F}body{margin:0}</style><canvas id="c"></canvas>
+<script type="module">
+import * as O from './ortak.js'; const A = await O.yukle('./'), k = document.getElementById('c'), mods = {};
+window.kare = async (s, t, z, q) => { const M = mods[s] ??= await import(`./${s}.js`); const n = 1 + Math.min(585, Math.floor((t % O.L) * 30)); if (A.n !== n) { const im = new Image(); im.src = 'v/' + String(n).padStart(4, '0') + '.jpg'; await im.decode(); A.video = im; A.n = n; } const w = Math.round(O.W * z / 2) * 2, h = Math.round(O.H * z / 2) * 2; if (k.width !== w) { k.width = w; k.height = h; } const c = k.getContext('2d'); c.setTransform(w / O.W, 0, 0, h / O.H, 0, 0); c.globalAlpha = 1; M.ciz(c, t); return k.toDataURL('image/jpeg', q); };
+window.sesler = async s => (mods[s] ??= await import(`./${s}.js`)).ses; window.hazir = 1;
+</script>

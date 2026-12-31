@@ -1,0 +1,4 @@
+cd /tmp/claude-0/s/160042103390/scratchpad/kr
+ffmpeg -y -loglevel error -i sesd.wav -t 19.55 -af "afade=t=in:d=0.05,afade=t=out:st=19.3:d=0.25" m1.wav
+i=1; for s in b:2-Biyik-Berberi c:3-Biyik-Gecesi; do k=${s%%:*}; n=${s#*:}; nice ffmpeg -y -loglevel error -i p-$k-0.mp4 -i m1.wav -i m1.wav -i efekt-$k.wav -filter_complex "[1:a]aformat=channel_layouts=stereo,aresample=44100[x];[2:a]aformat=channel_layouts=stereo,aresample=44100[y];[x][y]concat=n=2:v=0:a=1[m];[3:a]aformat=channel_layouts=stereo[e];[m][e]amix=inputs=2:normalize=0,alimiter=limit=0.9[o]" -map 0:v -map "[o]" -c:v libx264 -preset medium -crf 25 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart -t 39.1 $n.mp4; done; ls -la [123]-*.mp4
+for f in [123]-*.mp4; do ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of csv=p=0 $f | tr '\n' ' '; ffmpeg -hide_banner -i $f -af ebur128=peak=true -f null - 2>&1 | grep -E " I: |Peak:" | tail -2 | tr '\n' ' '; echo; done
