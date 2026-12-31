@@ -199,6 +199,10 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 - [x] **Yeniçeri:** Mehter gücü %30 yerine %40 hasar. Kazanma payı 4 ve 3 kişide %27 (25 = eşit; öncesi %19).
 - **Ölçüm (yapay zeka, zor):** teke tek ortalama 4 dk, 3 kişi 10-11 dk, 4 kişi 15-16 dk. Köşe payları: 2 kişi 50/50, 3 kişi (90 oyun) 38/34/28. Zorluk sırası 2 kişide 23/24 ve 24/24, 3 kişide nokta 7,6-4,9. Dayanma bölümünün akını 2 + 0,7 (30 oyunda %67), reis avı 10'da 7.
 
+## Ana ekran düğmeleri
+- [x] Ses düğmesi sol üstte, menü (☰) sağ üstte. Menüde "Nasıl oynanır?" (öğreticiyi başlatır) ve "Oyunu arkadaşına gönder" var.
+- [ ] Credits: üç örnek hazırlandı, seçim bekleniyor. Seçilen menüye eklenecek. Fotoğraflar ve video seçilene kadar depoya konmadı (depo ve site herkese açık).
+
 ## Doğrulanmadı / açık işler
 - Gerçek telefonda dokunma hissi, performans (çok birimli savaşlar), ses.
 - Android APK derlemesi ve cihaza kurulumu; Pages yayını.

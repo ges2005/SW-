@@ -119,9 +119,9 @@
   #menu>*{flex:none}
   .brand{position:relative;width:min(460px,100%);height:176px;text-align:center}
   .brand canvas{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);width:min(460px,100vw);height:150px}
-  .brand h1{position:relative;z-index:1;margin:0;font:800 46px/1 var(--f);letter-spacing:.02em;color:#fff;text-shadow:var(--kenar)}
+  .brand h1{position:relative;z-index:1;margin:0;font:800 min(46px,11vw)/1 var(--f);letter-spacing:.02em;color:#fff;text-shadow:var(--kenar)}
   .brand h1 span{color:var(--altin);margin-left:.22em}
-  .brand button{position:absolute;z-index:2;top:0;width:46px;min-width:0;height:44px;min-height:0;padding:0;display:grid;place-items:center}#m-sound{right:0}
+  .brand button{position:absolute;z-index:2;top:0;width:46px;min-width:0;height:44px;min-height:0;padding:0;display:grid;place-items:center}#m-sound{left:0}#m-menu{right:0}
   @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   @keyframes pulse{50%{box-shadow:inset 0 2px 1px #fffc,0 5px 0 #b5700e,0 8px 34px #ffb800cc}}
   .seg{display:flex;gap:6px;width:min(460px,100%)}
@@ -177,16 +177,16 @@
   #net-note{margin:0;min-height:2.6em;font:600 15px/1.3 var(--f)}
 
   /* ---------- Duraklatma ve bitiş ---------- */
-  #msg,#pause,#ayar{z-index:5;position:fixed;inset:0;box-sizing:border-box;padding:var(--T) 16px var(--B);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(90% 60% at 50% 40%,#0a2a5ac4,#02081aea);color:#fff;text-align:center;animation:rise .35s both}
-  #msg>span,#pause>span,#ayar>span{font:800 46px/1 var(--f);color:var(--altin);text-shadow:var(--kenar)}
-  #msg.lose>span{color:#ff9a8a}#pause>span,#ayar>span{font-size:36px}
+  #msg,#pause,#ayar,#anamenu{z-index:5;position:fixed;inset:0;box-sizing:border-box;padding:var(--T) 16px var(--B);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(90% 60% at 50% 40%,#0a2a5ac4,#02081aea);color:#fff;text-align:center;animation:rise .35s both}
+  #msg>span,#pause>span,#ayar>span,#anamenu>span{font:800 46px/1 var(--f);color:var(--altin);text-shadow:var(--kenar)}
+  #msg.lose>span{color:#ff9a8a}#pause>span,#ayar>span,#anamenu>span{font-size:36px}
   #msg-ic{order:-1}#msg-ic .ic{width:92px;height:92px;animation:kupa .6s cubic-bezier(.3,1.8,.5,1) both}@keyframes kupa{from{transform:scale(.2) rotate(-25deg);opacity:0}}
   #stats{width:min(380px,100%);display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   #stats div{padding:8px 2px 6px;border-radius:16px;background:#0d1f3dd9;box-shadow:inset 0 0 0 1.5px #ffd24a66;animation:rise .4s both;animation-delay:calc(var(--i) * 90ms + .2s)}#stats .ic{width:28px;height:28px;display:block;margin:auto}#stats b{display:block;font:800 21px/1.15 var(--f)}#stats small{font:600 12px/1 var(--f);opacity:.8}
   #stats .yildiz{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:4px 14px 4px 6px;text-align:left}#stats .yildiz canvas{width:78px;height:78px}#stats .yildiz b{color:var(--altin);font-size:19px}#stats .yildiz small{display:block;font-size:14px;line-height:1.25;opacity:.95}
   .col{display:flex;flex-direction:column;gap:12px;width:min(300px,80vw)}
   /* ses satırı: aç/kapat düğmesi, adı ve yüzdesi, altında sürüklenen çubuk */
-  #ayar{background:#071733f0}
+  #ayar,#anamenu{background:#071733f0}
   #p-vol,#a-vol{display:flex;flex-direction:column;gap:10px}
   .vol{display:grid;grid-template-columns:52px 1fr;column-gap:10px;align-items:center;padding:7px 10px 5px 7px;border-radius:18px;background:#0d1f3dd9;box-shadow:inset 0 0 0 1.5px #ffd24a66}
   #pause .vol button,#ayar .vol button{grid-row:1/3;width:52px;min-width:0;min-height:52px;padding:0}.vol button .ic{width:28px;height:28px}
@@ -194,7 +194,7 @@
   .ray{position:relative;height:32px;touch-action:none;cursor:pointer;outline-offset:2px;border-radius:12px}
   .ray::before{content:"";position:absolute;left:4px;right:4px;top:10px;height:12px;border-radius:6px;box-shadow:inset 0 1px 3px #000a,inset 0 0 0 1.5px #ffffff30;background:linear-gradient(90deg,#ffe08a,#ffb52e) 0 0/calc(10px + (100% - 20px)*var(--v)) 100% no-repeat #050f22}
   .ray i{position:absolute;top:3px;left:calc(1px + (100% - 28px)*var(--v));width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff,#ffe9b0 55%,#ffc23f);box-shadow:0 0 0 2px #14284a,0 3px 5px #0009}
-  #pause button,#msg button,#ayar button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;font-size:18px}
+  #pause button,#msg button,#ayar button,#anamenu button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;font-size:18px}
   .primary{color:#3a2600;background:var(--sari);box-shadow:inset 0 2px 1px #fffc,0 4px 0 #b5700e,0 8px 20px #0007}
 
   @media (max-width:430px){#prod{gap:5px}#prod button{width:55px;height:76px;border-radius:16px}#prod canvas{width:58px;height:55px;bottom:17px}#prod small{font-size:11px}#prod button.on small{font-size:13px}}
@@ -235,7 +235,7 @@
 </div>
 <div id="tut" hidden><canvas id="tut-yuz" width="168" height="168"></canvas><div class="balon"><h3 id="tut-ad"></h3><p id="tut-text"></p><div class="alt"><div id="tut-dots"></div><span id="tut-n"></span><button id="tut-skip">Atla</button></div></div></div>
 <div id="menu">
-  <header class="brand"><button id="m-sound" title="Ses ayarları"></button><h1>BIYIK<span>LORD</span></h1><canvas id="sahne" width="920" height="300"></canvas></header>
+  <header class="brand"><button id="m-sound" title="Ses ayarları"></button><h1>BIYIK<span>LORD</span></h1><button id="m-menu" title="Menü" data-ic="menu"></button><canvas id="sahne" width="920" height="300"></canvas></header>
   <nav class="seg"><button data-tab="camp" data-ic="sefer" class="on">Bölümler</button><button data-tab="quick" data-ic="hucum">Hızlı oyun</button><button data-tab="net" data-ic="dost">Arkadaşlarla</button><button data-tab="look" data-ic="gorunum">Görünüm</button></nav>
   <section id="tab-camp"><div id="levels"></div></section>
   <section id="tab-quick" hidden>
@@ -271,6 +271,7 @@
 <div id="secim" role="dialog" aria-modal="true" hidden><div></div></div>
 <div id="pause" hidden><span>Duraklatıldı</span><div class="col"><button id="p-resume" class="primary" data-ic="devam">Devam</button><div id="p-vol"></div><button id="p-restart" data-ic="yeniden">Yeniden başla</button><button id="p-menu" data-ic="ev">Ana menü</button></div></div>
 <div id="ayar" hidden><span>Ses ayarları</span><div class="col"><div id="a-vol"></div><button id="a-tamam" class="primary">Tamam</button></div></div>
+<div id="anamenu" role="dialog" aria-modal="true" aria-label="Menü" hidden><span>Menü</span><div class="col"><button id="am-ogren" data-ic="okul">Nasıl oynanır?</button><button id="am-paylas" data-ic="zarf">Oyunu arkadaşına gönder</button><button id="am-kapat" class="primary">Kapat</button></div></div>
 <div id="msg" hidden><span></span><i id="msg-ic"></i><div id="stats"></div><div class="row"><button id="next" class="primary" hidden>Sonraki bölüm</button><button id="retry">Yeniden dene</button><button id="restart">Menü</button></div></div>
 <script type="module" src="src/main.js"></script>
 </body>
