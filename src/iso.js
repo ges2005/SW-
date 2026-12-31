@@ -1,4 +1,5 @@
 import { CFG } from './config.js';
+import { friend } from './sim.js';
 import { isVisible, isSeen } from './vision.js';
 import { drawSoldier } from './soldiers.js';
 import { ground } from './ground.js';
@@ -80,7 +81,9 @@ export function star(ctx, x, y, r) {
   ctx.fillStyle = '#ffce3a'; ctx.strokeStyle = '#5a3600'; ctx.lineWidth = 1; ctx.fill(); ctx.stroke();
 }
 const views = new WeakMap(), points = new WeakMap(); // birim ve nokta -> yalnızca çizimde tutulan bilgiler (yön, can çubuğu gecikmesi, yapının yükselişi)
-const CAN = { dost: ['#8df04a', '#3fae17'], az: ['#ff8a5c', '#d9241a'], dusman: ['#ff7d6e', '#c81e2b'] };
+// Can çubuğu: bizimki yeşil, ortağınki mavi, ikisi de azalınca kırmızı. Düşmanınki hep gridir; yani kırmızı her zaman "yetiş" demektir.
+export const CAN = { ben: ['#8df04a', '#3fae17'], ortak: ['#7fd4ff', '#1f86dc'], az: ['#ff6a4a', '#d9140f'], dusman: ['#f1f3f6', '#a3abb5'] }, AZ = 0.4;
+export const canRengi = (g, team, f) => (!friend(g, team, 0) ? CAN.dusman : f <= AZ ? CAN.az : team === 0 ? CAN.ben : CAN.ortak);
 
 export function render(ctx, cam, g, ui) {
   const F = g.field, z = cam.zoom, V = ui.vision, T = ui.time, A = ui.alpha ?? 1, fx = ui.fx;
@@ -112,7 +115,7 @@ export function render(ctx, cam, g, ui) {
     poly(ctx, diamond(cam, p.x, p.y, r + 0.22).map(q => ({ x: q.x, y: q.y + 6 * z })), '#5d5648', '#1c152288'); poly(ctx, diamond(cam, p.x, p.y, r + 0.22), '#b9b09a', '#1c152288');
     poly(ctx, diamond(cam, p.x, p.y, r), tile, null); poly(ctx, diamond(cam, p.x, p.y, r - 0.12), null, 'rgba(255,255,255,.55)'); ctx.lineJoin = 'miter';
     if (capturing) { // ele geçirme halkası: dolan kısım ele geçirenin rengi; içeride iki taraf da varsa yanıp söner
-      const Q = CFG.capture.radius, inside = new Set(g.units.filter(u => Math.hypot(u.x - p.x, u.y - p.y) <= Q).map(u => u.team)).size > 1;
+      const Q = CFG.capture.radius, inside = new Set(g.units.filter(u => Math.hypot(u.x - p.x, u.y - p.y) <= Q).map(u => g.teams[u.team].taraf)).size > 1;
       ctx.lineCap = 'butt'; ctx.globalAlpha = inside ? 0.55 + 0.45 * Math.sin(T * 10) : 1;
       for (const [w, c, f] of [[8, 'rgba(20,14,8,.55)', 1], [5, '#fff', p.prog], [3.4, teamColor(p.capTeam), p.prog]]) { ctx.lineWidth = w * z; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(s.x, s.y, ringRx(Q, z), ringRy(Q, z), 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); ctx.stroke(); }
       ctx.globalAlpha = 1;
@@ -186,7 +189,7 @@ export function render(ctx, cam, g, ui) {
     ctx.lineWidth = 2.4 * z; ctx.strokeStyle = col; ctx.beginPath(); ctx.ellipse(s0.x, s0.y, 13 * z * q, 6 * z * q, 0, 0, 7); ctx.stroke(); // takım rengi halkası
     if (ui.selected.has(u.id)) { const w = 1 + 0.05 * Math.sin(T * 6); ctx.lineWidth = 2.2; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.ellipse(s0.x, s0.y, 17 * z * q * w, 8 * z * q * w, 0, 0, 7); ctx.stroke(); }
     aura(ctx, u, s0, z, T);
-    drawSoldier(ctx, { x: s.x, y: s.y, z, army: armyOf(u.team), type: u.type, lvl: u.lvl, id: u.id, dir, back: ldy < -0.3 && !(ui.cheer && u.team === 0), moving: u.moving, cd, t: T, flash: h && h.flash, hurt: h ? h.hurt : 0, look: lookOf(u.team), cheer: ui.cheer && u.team === 0 ? 1 + ((lookOf(0) || {}).sevinc || 0) : 0 });
+    drawSoldier(ctx, { x: s.x, y: s.y, z, army: armyOf(u.team), type: u.type, lvl: u.lvl, id: u.id, dir, back: ldy < -0.3 && !(ui.cheer && friend(g, u.team, 0)), moving: u.moving, cd, t: T, flash: h && h.flash, hurt: h ? h.hurt : 0, look: lookOf(u.team), cheer: ui.cheer && friend(g, u.team, 0) ? 1 + ((lookOf(u.team) || {}).sevinc || 0) : 0 });
     if (focus.has(u.id)) { ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = 2.5; for (const a of [0, 1, 2, 3]) { ctx.beginPath(); ctx.ellipse(s0.x, s0.y, 21 * z, 10.5 * z, 0, a * 1.571 + T * 2, a * 1.571 + T * 2 + 0.9); ctx.stroke(); } }
   }
 
@@ -196,8 +199,8 @@ export function render(ctx, cam, g, ui) {
     v.lag = v.lag === undefined || v.lag < u.hp ? u.hp : v.lag + (u.hp - v.lag) * 0.07; const lag = Math.min(1, v.lag / u.maxHp);
     if (f < 0.999 || ui.selected.has(u.id) || u.team !== 0) { // canı tam olan ve seçilmemiş askerin çubuğu gizlenir, ekran sadeleşir
       ctx.fillStyle = 'rgba(16,10,20,.85)'; ctx.beginPath(); ctx.roundRect(s.x - hw - 1.3 * z, top - 1.3 * z, hw * 2 + 2.6 * z, h + 2.6 * z, 3 * z); ctx.fill();
-      if (lag > f + 0.005) { ctx.fillStyle = '#fff'; ctx.fillRect(s.x - hw, top, hw * 2 * lag, h); } // yeni kaybedilen can beyaz kalıp erir
-      const c = u.team !== 0 ? CAN.dusman : f > 0.4 ? CAN.dost : CAN.az; ctx.fillStyle = c[1]; ctx.fillRect(s.x - hw, top, hw * 2 * f, h); ctx.fillStyle = c[0]; ctx.fillRect(s.x - hw, top, hw * 2 * f, h * 0.5);
+      if (lag > f + 0.005) { ctx.fillStyle = friend(g, u.team, 0) ? '#fff' : '#ff9d1f'; ctx.fillRect(s.x - hw, top, hw * 2 * lag, h); } // yeni kaybedilen can beyaz (düşmanda turuncu) kalıp erir
+      const c = canRengi(g, u.team, f); ctx.fillStyle = c[1]; ctx.fillRect(s.x - hw, top, hw * 2 * f, h); ctx.fillStyle = c[0]; ctx.fillRect(s.x - hw, top, hw * 2 * f, h * 0.5);
     }
     for (let k = 1; k < u.lvl; k++) star(ctx, s.x + (k - u.lvl / 2) * 10 * z, top - 6 * z, 5.2 * z); // seviye yıldızları
     if (u.reis) { drawIcon(ctx, 'tac', s.x, top - 22 * z, 26 * z); } // düşman komutanı
@@ -238,8 +241,8 @@ export function render(ctx, cam, g, ui) {
     ctx.restore();
   }
   for (const p of g.points) { if (!isSeen(V, p.x, p.y)) continue; const q = mp(p.x, p.y); const r = p.kind === 'saray' ? 4 : p.base || p.kind === 'kisla' ? 2.8 : 2; if (r > 2) { ctx.fillStyle = p.kind === 'saray' ? '#ffd24a' : '#0a1730'; ctx.fillRect(q.x - r - 1, q.y - r - 1, r * 2 + 2, r * 2 + 2); } ctx.fillStyle = teamColor(ownerOf(p)); ctx.fillRect(q.x - r, q.y - r, r * 2, r * 2); }
-  if (ui.alarm) { const b = g.points.find(p => p.base && p.team === 0), q = mp(b.x, b.y), k = (performance.now() / 700) % 1; ctx.strokeStyle = `rgba(255,60,50,${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q.x, q.y, 4 + 14 * k, 0, 7); ctx.stroke(); } // üs saldırı altında
-  for (const u of g.units) { if (u.team !== 0 && !isVisible(V, u.x, u.y)) continue; const q = mp(u.x, u.y); ctx.fillStyle = u.team === 0 ? '#ff8a8a' : teamColor(u.team); ctx.fillRect(q.x - 1, q.y - 1, 2.5, 2.5); }
+  if (ui.alarm) { const b = g.points.find(p => p.base && p.team === ui.alarm.team), q = mp(b.x, b.y), k = (performance.now() / 700) % 1; ctx.strokeStyle = `rgba(255,60,50,${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q.x, q.y, 4 + 14 * k, 0, 7); ctx.stroke(); } // üs saldırı altında
+  for (const u of g.units) { if (u.team !== 0 && !isVisible(V, u.x, u.y)) continue; const q = mp(u.x, u.y); ctx.fillStyle = u.team === 0 ? '#8df04a' : friend(g, u.team, 0) ? '#7fd4ff' : teamColor(u.team); ctx.fillRect(q.x - 1, q.y - 1, 2.5, 2.5); }
   const vc = fromWorld(cam.x, cam.y), q = mp(vc.i, vc.j);
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(q.x - 18, q.y - 10, 36, 20);
 }

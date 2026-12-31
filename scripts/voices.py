@@ -17,24 +17,25 @@ PITCH = {'olum': 1.06}  # ölen tiz
 # Dev sesi: yalnızca yavaş çalınarak kalınlaşır (yapay hız düzeltmesi yok, robotikleşmez); konuşma netliği tizlerle geri verilir
 DEV = [('tr_TR-fahrettin-medium', 0.85), ('en_US-joe-medium', 0.8), ('tr_TR-fahrettin-medium', 0.79), ('no_NO-talesyntese-medium', 0.82)]
 DEV_AF = 'highpass=f=55,equalizer=f=115:t=q:w=1:g=4,equalizer=f=320:t=q:w=1:g=-4,equalizer=f=2900:t=q:w=0.9:g=5,treble=g=4:f=5500,acompressor=threshold=-20dB:ratio=3:makeup=3,apad=pad_dur=0.25,aecho=0.9:0.95:55|90:0.13|0.08'
-SLOW = {'kidemli': 1.55, 'olum': 1.1}  # uyarı uzata uzata
+SLOW = {'kidemli': 1.55, 'olum': 1.1, 'laf': 1.22}  # uyarı uzata uzata
 
-lines = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import('./src/voices.js').then(m => console.log(JSON.stringify(m.VOICES)))"], cwd=ROOT))
+lines, laflar = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import('./src/voices.js').then(m => console.log(JSON.stringify([m.VOICES, m.LAFLAR.map(l => l.soz)])))"], cwd=ROOT))
 out = ROOT / 'ses'
 out.mkdir(exist_ok=True)
-wanted = {f'{a}-{k}-{i}.mp3' for a, v in enumerate(lines) for k, t in v.items() for i in range(len(t))}
+wanted = {f'{a}-{k}-{i}.mp3' for a, v in enumerate(lines) for k, t in v.items() for i in range(len(t))} | {f'l-{i}.mp3' for i in range(len(laflar))}
 for f in out.glob('*.mp3'):
     if f.name not in wanted and not f.name.startswith(('c-', 's-', 'm-')):  # c-: scripts/cries.py, s- ve m-: scripts/sfx.py
         f.unlink()
 
 
-def army(a):
+def army(a):  # 4: çevrimiçi laflar (Yeniçeri'nin sesi)
+    laf = a == 4; items = {'laf': laflar} if laf else lines[a]; a %= 4
     name, pitch, length = ARMY[a]
     load = lambda n: PiperVoice.load(next(MODELS.rglob(n + '.onnx')))
     voice, giant, ids = load(name), load(DEV[a][0]), []
-    for key, texts in lines[a].items():
+    for key, texts in items.items():
         for i, text in enumerate(texts):
-            ids.append(f'ses/{a}-{key}-{i}.mp3')
+            ids.append(f'ses/l-{i}.mp3' if laf else f'ses/{a}-{key}-{i}.mp3')
             if (ROOT / ids[-1]).exists():
                 continue  # var olan kayıt korunur; sözü değişen dosyayı önce sil
             dev = key.startswith('dev')
@@ -50,12 +51,12 @@ def army(a):
                 af = f'asetrate=22050*{p},aresample=22050,atempo={1 / p ** 0.6:.3f},{trim},areverse,{trim},areverse,highpass=f=90,acompressor=threshold=-20dB:ratio=4:makeup=4,loudnorm=I=-15:TP=-1.5,apad=pad_dur=0.05'
                 if dev:
                     af = f'asetrate=22050*{p},aresample=22050,{trim},areverse,{trim},areverse,{DEV_AF},loudnorm=I=-14:TP=-1.5'
-                subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t.name, '-af', af, '-ar', '22050', '-ac', '1', '-b:a', '64k' if dev else '40k', '-map_metadata', '-1', str(out / f'{a}-{key}-{i}.mp3')], check=True)
+                subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t.name, '-af', af, '-ar', '22050', '-ac', '1', '-b:a', '64k' if dev else '40k', '-map_metadata', '-1', str(ROOT / ids[-1])], check=True)
     return ids
 
 
 with ThreadPoolExecutor(4) as ex:
-    files = [f for ids in ex.map(army, range(4)) for f in ids]
+    files = [f for ids in ex.map(army, range(5)) for f in ids]
 files += sorted(f'ses/{f.name}' for q in ('c-*.mp3', 's-*.mp3', 'm-*.mp3') for f in out.glob(q))
 (out / 'liste.json').write_text(json.dumps(sorted(files), indent=0) + '\n')  # hizmet çalışanı internetsiz oyun için bunları saklar
 print(len(files), 'kayıt')

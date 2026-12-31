@@ -7,6 +7,7 @@
 npm start        # http://localhost:8080
 npm test         # oyun mantığı testleri
 npm run e2e      # telefon boyutunda uçtan uca tarayıcı testi (Playwright gerekir)
+npm run kredi    # can çubukları, tek kişilik 2'ye 2 ve credits ekranı
 npm run pwa      # PWA, çevrimdışı ve yerleşim testi
 npm run online   # 4 telefonla çevrimiçi oyun testi (sahte sunucu)
 npm run balance  # yapay zeka zorluk dengesi ölçümü

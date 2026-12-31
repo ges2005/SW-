@@ -41,6 +41,14 @@
   #goal{position:fixed;top:calc(var(--T) + 52px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 14px 3px 8px;border-radius:14px;color:#fff;font:700 15px/1.2 var(--f);white-space:nowrap;background:#0d1f3dd9;box-shadow:inset 0 0 0 1.5px #ffd24a88,0 3px 10px #0006;pointer-events:none}
   #goal i{display:block;width:90px;height:7px;border-radius:4px;background:#0008;overflow:hidden}#goal i::before{content:"";display:block;height:100%;width:calc(var(--g,0) * 100%);background:linear-gradient(180deg,#ff8a7a,#d42a36)}
 
+  /* laf atma (yalnızca çevrimiçi): düğme, laflar ve sol üstte beliren konuşma balonları */
+  #lafbtn{position:fixed;top:calc(var(--T) + 54px);right:max(8px,env(safe-area-inset-right));width:48px;min-width:48px;height:46px;min-height:46px;padding:0;display:grid;place-items:center;z-index:4}#lafbtn .ic{width:28px;height:28px}#lafbtn.bekle{opacity:.45}
+  #laflar{position:fixed;top:calc(var(--T) + 54px);right:calc(max(8px,env(safe-area-inset-right)) + 56px);z-index:4;display:grid;gap:6px;animation:rise .15s both}
+  #laflar button{min-height:44px;padding:3px 14px 0;color:#1b2433;background:linear-gradient(180deg,#fff,#ffeebf);box-shadow:inset 0 0 0 2px #e0a83a,0 3px 8px #0006;border-radius:16px 4px 16px 16px;font-size:15.5px;text-align:right}#laflar button.ortak{background:linear-gradient(180deg,#eaf7ff,#a9dcff);box-shadow:inset 0 0 0 2px #1f86dc,0 3px 8px #0006}
+  #sozler{position:fixed;top:calc(var(--T) + 54px);left:max(8px,env(safe-area-inset-left));z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:7px;max-width:min(300px,calc(100vw - 80px));pointer-events:none}
+  #sozler>div{display:flex;align-items:center;gap:6px;padding:4px 14px 4px 5px;border-radius:20px 20px 20px 5px;color:#1b2433;background:#fffdf4;box-shadow:inset 0 0 0 3px var(--c),0 5px 14px #0008;animation:laf 3.6s both;transform-origin:0 100%}#sozler canvas{width:44px;height:50px;flex:none}#sozler small{display:block;font:700 12.5px/1.1 var(--f);color:var(--c)}#sozler b{display:block;font:800 18px/1.1 var(--f)}
+  @keyframes laf{0%{transform:scale(.2);opacity:0}7%{transform:scale(1.08)}11%,90%{transform:none;opacity:1}100%{opacity:0}}
+
   /* üretim kartları: ordunun kendi askeri; seçili kart altın, sıradaki askere kalan süre alttan dolar */
   #prod{position:fixed;left:var(--L);bottom:var(--B);display:flex;gap:7px}
   #prod button{position:relative;overflow:hidden;width:72px;min-width:0;height:80px;padding:0;border-radius:18px;isolation:isolate}
@@ -174,6 +182,8 @@
   #net-players{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
   #net-players li{padding:9px 10px 7px;border-radius:14px;background:#0a1730a0;border-left:6px solid var(--c,#666);text-align:left;overflow:hidden}#net-players li.bos{opacity:.5}
   #net-players b,#net-players small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#net-players small{font:600 13px var(--f);opacity:.85}
+  #net-players.ikili{grid-auto-flow:column;grid-template-rows:auto auto auto}#net-players li.baslik{opacity:1;padding:0 2px;background:none;border:0;font:700 15px/1.2 var(--f);color:#9fe0ff}#net-players li.baslik.rakip{color:#ffb3a8}#net-players li[role=button]{box-shadow:inset 0 0 0 1.5px #ffd24a88}#net-players li[role=button]:active{transform:translateY(2px)}
+  #net-takim button{flex:1;min-width:0}
   #net-note{margin:0;min-height:2.6em;font:600 15px/1.3 var(--f)}
 
   /* ---------- Duraklatma ve bitiş ---------- */
@@ -184,6 +194,9 @@
   #stats{width:min(380px,100%);display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   #stats div{padding:8px 2px 6px;border-radius:16px;background:#0d1f3dd9;box-shadow:inset 0 0 0 1.5px #ffd24a66;animation:rise .4s both;animation-delay:calc(var(--i) * 90ms + .2s)}#stats .ic{width:28px;height:28px;display:block;margin:auto}#stats b{display:block;font:800 21px/1.15 var(--f)}#stats small{font:600 12px/1 var(--f);opacity:.8}
   #stats .yildiz{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:4px 14px 4px 6px;text-align:left}#stats .yildiz canvas{width:78px;height:78px}#stats .yildiz b{color:var(--altin);font-size:19px}#stats .yildiz small{display:block;font-size:14px;line-height:1.25;opacity:.95}
+  #kredi{position:fixed;inset:0;z-index:8;background:linear-gradient(180deg,#1a0b3a,#37136b 60%,#160726);color:#fff;text-align:center}#kredi .film{position:absolute;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}#kredi canvas{position:absolute;inset:0;width:100%;height:100%}
+  #kr-kapat{position:absolute;top:var(--T);right:var(--R);width:46px;min-width:0;height:46px;min-height:0;padding:0;border-radius:50%;font-size:20px}
+  #kredi p{position:absolute;left:0;right:0;top:46%;margin:0;font:700 20px var(--f)}#kr-oyna{position:absolute;left:50%;top:46%;transform:translateX(-50%)}#kr-son{position:absolute;left:0;right:0;bottom:calc(var(--B) + 6px)}#kredi [data-ic]{display:flex;align-items:center;gap:8px}
   .col{display:flex;flex-direction:column;gap:12px;width:min(300px,80vw)}
   /* ses satırı: aç/kapat düğmesi, adı ve yüzdesi, altında sürüklenen çubuk */
   #ayar,#anamenu{background:#071733f0}
@@ -206,17 +219,19 @@
     #skills #selclear{position:absolute;right:calc(100% + 10px);bottom:0;margin:0}
     #prod button{height:62px;width:58px}#prod canvas{width:52px;height:49px;bottom:13px}#prod small{font-size:10px}
     #sel{flex-direction:row;align-items:center;bottom:calc(var(--B) + 72px)}#acts button{width:48px;height:50px}#sel #groups button{width:50px;height:50px}
+    #laflar{grid-template-columns:1fr 1fr}
     #tut{right:auto;width:min(440px,60vw);top:calc(var(--T) + 52px)}#tut-yuz{width:62px;height:62px}#tut h3{font-size:16px}#tut p{font-size:14px;margin-bottom:3px}
     #msg,#pause{gap:8px}#msg-ic .ic{width:44px;height:44px}#msg>span{font-size:30px}#stats .yildiz canvas{width:48px;height:48px}#pause .col{display:grid;align-items:center;grid-template-columns:1fr 1fr;width:min(480px,90vw)}
     #banner{top:12%}
   }
-  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}#banner{animation:none!important}}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}#banner,#sozler>div{animation:none!important}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas><canvas id="spot" hidden></canvas>
 <div id="hud"></div><div id="seed" hidden></div><div id="goal" hidden></div>
 <button id="menubtn" title="Menü" data-ic="menu"></button>
+<button id="lafbtn" title="Laf at" data-ic="laf" hidden></button><div id="laflar" hidden></div><div id="sozler" role="status"></div>
 <div id="skills">
   <button id="selclear" title="Seçimi bırak" hidden><canvas width="152" height="152"></canvas><em>✕</em></button>
   <button data-skill="sifa" title="Şifa: alanda kalan dostlara 5 saniyede %30 can (Q)"><i></i><b data-ic="sifa"></b><small>Şifa</small></button>
@@ -252,6 +267,7 @@
     <div id="net-room" hidden>
       <div class="opt"><label>Oda kodu</label><div id="net-code-big"></div></div>
       <button id="net-share" data-ic="zarf">Davet linki gönder</button>
+      <div class="row" id="net-takim"><button data-takim="0">Herkes tek</button><button data-takim="1">2'ye 2</button></div>
       <ul id="net-players"></ul>
       <div class="opt"><label>Ordun</label><div class="chips" id="net-armies"></div></div>
       <div class="row"><button id="net-ai"></button><button id="net-diff"></button></div>
@@ -271,7 +287,8 @@
 <div id="secim" role="dialog" aria-modal="true" hidden><div></div></div>
 <div id="pause" hidden><span>Duraklatıldı</span><div class="col"><button id="p-resume" class="primary" data-ic="devam">Devam</button><div id="p-vol"></div><button id="p-restart" data-ic="yeniden">Yeniden başla</button><button id="p-menu" data-ic="ev">Ana menü</button></div></div>
 <div id="ayar" hidden><span>Ses ayarları</span><div class="col"><div id="a-vol"></div><button id="a-tamam" class="primary">Tamam</button></div></div>
-<div id="anamenu" role="dialog" aria-modal="true" aria-label="Menü" hidden><span>Menü</span><div class="col"><button id="am-ogren" data-ic="okul">Nasıl oynanır?</button><button id="am-paylas" data-ic="zarf">Oyunu arkadaşına gönder</button><button id="am-kapat" class="primary">Kapat</button></div></div>
+<div id="anamenu" role="dialog" aria-modal="true" aria-label="Menü" hidden><span>Menü</span><div class="col"><button id="am-ogren" data-ic="okul">Nasıl oynanır?</button><button id="am-paylas" data-ic="zarf">Oyunu arkadaşına gönder</button><button id="am-kredi" data-ic="film">Credits</button><button id="am-kapat" class="primary">Kapat</button></div></div>
+<div id="kredi" role="dialog" aria-modal="true" aria-label="Credits" hidden><canvas></canvas><button id="kr-kapat" title="Kapat">✕</button><p role="status"></p><button id="kr-oyna" data-ic="devam">Devam et</button><div class="row" id="kr-son" hidden><button id="kr-bir" data-ic="yeniden">Bir daha</button><button id="kr-tamam" class="primary">Kapat</button></div></div>
 <div id="msg" hidden><span></span><i id="msg-ic"></i><div id="stats"></div><div class="row"><button id="next" class="primary" hidden>Sonraki bölüm</button><button id="retry">Yeniden dene</button><button id="restart">Menü</button></div></div>
 <script type="module" src="src/main.js"></script>
 </body>

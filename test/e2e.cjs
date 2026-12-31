@@ -96,6 +96,8 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   await p.touchscreen.tap(190, 40); await wait(80); ok(!(await p.isVisible('#secim')), 'dışına dokununca kapanıyor');
   await sec('diff', 'zor'); await sec('en', 2); ok(!(await p.isVisible('#secim')) && /Zor/.test(await p.textContent('[data-ayar="diff"]')) && /2 rakip/.test(await p.textContent('[data-ayar="en"]')) && (await p.evaluate(() => localStorage.getItem('sw-diff'))) === 'zor', 'seçince pencere kapanıyor, düğme seçimi gösteriyor');
   { const m = await p.evaluate(() => window.__game().music); ok(m.want === 'menu' && m.army === 'menu' && m.playing, 'ana ekranda hafif mehter çalıyor'); }
+  // harita sabit olsun (rastgelesinde bazen dokunacak boş yer kalmıyor; harita çeşitliliğini sim testi sınar)
+  await p.evaluate(() => { const r = Math.random; Math.random = () => 0.1; document.getElementById('play').addEventListener('click', () => { Math.random = r; }, { once: true }); });
   await p.tap('#play'); await wait(2500); ok((await p.evaluate(() => window.__game().music.army)) === 0, 'oyun başlayınca Yeniçerinin kendi marşı çalıyor');
   const q = await p.evaluate(() => { const { game } = window.__game(); return { seats: game.seats.join(), t: game.t }; });
   ok(q.seats === '0,1,3' && q.t > 1, 'hızlı oyun 2 rakiple çalışıyor ve zaman ilerliyor');
@@ -135,7 +137,7 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
 
   // üsse dokun = hepsi
   const base = await p.evaluate(() => { const { game } = window.__game(); const b2 = game.points.find(x => x.base && x.team === 0); return { i: b2.x, j: b2.y }; });
-  // rastgele haritada binalardan uzak, ekranda düğmelerin altında kalmayan boş bir yer (dokunuş binaya denk gelmesin)
+  // binalardan uzak, ekranda düğmelerin altında kalmayan boş bir yer (dokunuş binaya denk gelmesin)
   const goal = await p.evaluate(b => { const { game, ui, cam } = window.__game(); let best = null; for (let i = b.i - 6; i <= b.i + 6; i += 0.5) for (let j = b.j - 6; j <= b.j + 6; j += 0.5) { const s = ui.project(i, j), d = Math.min(...game.points.map(q => Math.hypot(q.x - i, q.y - j) - (q.base ? 0.8 : 0))); if (game.field.depth(i, j) < 1.2 || s.x < 50 || s.x > cam.w - 120 || s.y < 240 || s.y > 460 || Math.hypot(i - b.i, j - b.j) < 2.6 || [-1, 0, 1].some(k => { const o = ui.project(b.i + k * 1.6, b.j + 1.5); return Math.hypot(o.x - s.x, o.y - 18 - s.y) < 70; }) || game.points.some(q => { const o = ui.project(q.x, q.y); return Math.abs(o.x - s.x) < 52 && s.y > o.y - 90 && s.y < o.y + 22; })) continue; if (!best || d > best.d) best = { i, j, d }; } return best; }, base);
   ok(goal && goal.d > 1.2, `kalenin yakınında boş yer var (${goal && goal.d.toFixed(1)})`);
   const bxy = await tileXY(base.i + 0.4, base.j - 0.9);

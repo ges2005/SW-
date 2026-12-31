@@ -1,5 +1,5 @@
 // Oyuncu emirleri tek kapıdan geçer: yerelde hemen uygulanır, çevrimiçi misafirde ayrıca kurucuya gönderilir (sink).
-import { commandMove, commandGo, commandAttack, commandRetreat, commandStop, commandStance, castSkill, prodBlock } from './sim.js';
+import { commandMove, commandGo, commandAttack, commandRetreat, commandStop, commandStance, castSkill, prodBlock, friend } from './sim.js';
 import { CFG } from './config.js';
 
 let sink = null;
@@ -46,7 +46,7 @@ export function applyOrder(g, seat, o, sees = () => true) {
   }
   const ids = own(a); if (!ids.length) return false;
   if (k === 'git' && num(b) && num(c)) { go(g, ids, b, c, d); return true; }
-  if (k === 'vur') { const e = g.units.find(u => u.id === b && u.team !== seat); return !!e && sees(e.x, e.y) && commandAttack(g, ids, e.id); }
+  if (k === 'vur') { const e = g.units.find(u => u.id === b && !friend(g, u.team, seat)); return !!e && sees(e.x, e.y) && commandAttack(g, ids, e.id); }
   if (k === 'cekil') return commandRetreat(g, ids, true);
   if (k === 'mod') return commandStance(g, ids, b);
   if (k === 'dur') { commandStop(g, ids); return true; }

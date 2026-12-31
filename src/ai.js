@@ -1,4 +1,4 @@
-import { commandMove, commandAttack, commandRetreat, castSkill, prodBlock } from './sim.js';
+import { commandMove, commandAttack, commandRetreat, castSkill, prodBlock, friend } from './sim.js';
 import { CFG } from './config.js';
 import { createVision, updateVision, isVisible, isSeen } from './vision.js';
 
@@ -36,8 +36,8 @@ function think(g, ai) {
   const mine = g.units.filter(u => u.team === T && !u.reis && !u.akin); // komutan ve akın birlikleri kendi emrinde
   const myBase = g.points.find(p => p.base && p.team === T);
   const believedOwner = p => (isVisible(V, p.x, p.y) ? p.owner : (V.known[p.id] ?? -1));
-  const owned = g.points.filter(p => believedOwner(p) === T);
-  const enemies = g.units.filter(u => u.team !== T && isVisible(V, u.x, u.y));
+  const owned = g.points.filter(p => friend(g, believedOwner(p), T)); // ortağınınkiler de savunulur
+  const enemies = g.units.filter(u => !friend(g, u.team, T) && isVisible(V, u.x, u.y));
 
   // 1) üretim: gördüğü düşmanı yenen türü seç (görmüyorsa dönüşümlü)
   if (g.t >= ai.prodT && g.teams[T].prod !== 'dev') {
@@ -72,7 +72,7 @@ function think(g, ai) {
 
   // 2) savunma: noktalarımıza yaklaşan düşmanı karşıla (yeterince güçlüysek)
   if (D.defend) {
-    for (const q of owned.sort((a, b) => (b.base ? 1 : 0) - (a.base ? 1 : 0))) {
+    for (const q of owned.sort((a, b) => (b.base ? 1 : 0) + (b.team === T ? 1 : 0) - (a.base ? 1 : 0) - (a.team === T ? 1 : 0))) {
       const threats = enemies.filter(e => dist(e, q) < 5.5);
       if (!threats.length) continue;
       const defenders = free.filter(u => dist(u, q) < 16);
@@ -84,7 +84,7 @@ function think(g, ai) {
   }
 
   // nokta ele geçirirken bekleyen birimleri başka işe çekme (ele geçirme birkaç saniye sürer)
-  const capturing = u => g.points.some(p => p.owner !== T && dist(p, u) <= CFG.capture.radius + 0.3);
+  const capturing = u => g.points.some(p => !friend(g, p.owner, T) && dist(p, u) <= CFG.capture.radius + 0.3);
   const idle = free.filter(u => u.tx === null && !u.hold && !capturing(u));
 
   // 3) genişleme: yakındaki tarafsız noktaya küçük bir ekip gönder
@@ -117,7 +117,7 @@ function think(g, ai) {
     let best = null, bs = Infinity;
     for (const p of g.points) {
       const o = believedOwner(p);
-      if (o === T) continue;
+      if (friend(g, o, T)) continue;
       if (p.base && idle.length < D.baseArmy) continue;
       const d = dist(p, c) - worth(p) + (p.base ? 6 : 0) + (o >= 0 ? 2 : 0) + Math.random() * (2 + (D.sloppy || 0) * 20);
       const guard = D.smart ? sum(enemies.filter(e => dist(e, p) < 5)) / sum(idle) : 0; // gördüğü savunma bizimkine göre ne kadar güçlü

@@ -54,5 +54,11 @@ export const VOICES = [
   },
 ];
 
+// Çevrimiçi oyunda tek dokunuşla atılan laflar: ses/l-<sıra>.mp3 (scripts/voices.py üretir). ortak: 2'ye 2'de yalnızca ortağa gider
+export const LAFLAR = [
+  { soz: 'Gelirim, bıyığını yolarım!' }, { soz: 'Kaleni boşalt, geliyorum!' }, { soz: 'Tıraş vaktin geldi!' }, { soz: 'Bu ne biçim bıyık?' },
+  { soz: 'Kaçma, çay demledim!' }, { soz: 'Helal olsun!' }, { soz: 'Yetiş ortak!', ortak: true },
+];
+
 // Düşmanın sözsüz sesleri (tür: kayıt sayısı): ses/c-<tür>-<sıra>.mp3, scripts/cries.py üretir
 export const CRIES = { olum: 4, bagir: 4, dev: 3 };

@@ -1,10 +1,12 @@
 // Çevrimiçi oyun testi: 4 ayrı telefon (tarayıcı bağlamı), sahte aktarma sunucusu (gerçek MQTT paketleriyle), kurucu + 3 misafir.
+// `node test/online.cjs tek` herkesin tek oynadığı, `takim` 2'ye 2 bölümünü koşar; parametresiz ikisi arka arkaya (rövanşla) koşar.
 // GERCEK=1 ile sahte sunucu yerine gerçek ortak sunucular kullanılır.
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const root = path.join(__dirname, '..');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); });
+const parca = process.argv[2]; // tek | takim | (ikisi)
 const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log('  ✓', m); };
 
 (async () => {
@@ -46,7 +48,9 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   if (process.env.SS) { await host.screenshot({ path: process.env.SS + '/oda.png' }); }
   const late = await phone(false, q); await late.fill('#net-name', 'Geç'); await late.tap('#net-go'); await until(late, () => /dolu/.test(document.getElementById('net-note').textContent), '5. kişi odaya giremiyor');
 
-  await host.tap('#net-start'); const all = [host, ...guests];
+  const all = [host, ...guests];
+  if (parca !== 'takim') {
+  await host.tap('#net-start');
   for (const [i, p] of all.entries()) await until(p, () => window.__game().online.playing && document.getElementById('menu').hidden && window.__game().game.units.some(u => u.team === 0), `${['Ali', ...names][i]} oyunda ve kendi askerini görüyor`);
   await host.waitForTimeout(800);
   const maps = await Promise.all(all.map(p => p.evaluate(() => { const { game: g, online } = window.__game(); return { seed: g.seed, base: g.points.find(q => q.base && q.team === 0).id, own: g.units.filter(u => u.team === 0).length, foes: g.units.filter(u => u.team !== 0).length, army: g.teams[0].army, name: online.names[0] }; })));
@@ -95,7 +99,36 @@ const ok = (c, m) => { if (!c) throw new Error('BAŞARISIZ: ' + m); console.log(
   for (const [i, p] of all.entries()) await until(p, () => !document.getElementById('msg').hidden && /[Kk]azand/.test(document.querySelector('#msg span').textContent), `${['Ali', ...names][i]}: bitiş ekranı geldi`);
   ok((await Promise.all(all.map(p => p.textContent('#msg span')))).filter(t => t === 'Kazandın!').length === 1, 'yalnızca bir kişi "Kazandın!" görüyor');
   await host.tap('#retry'); for (const g of guests) await until(g, () => !document.getElementById('menu').hidden && !document.getElementById('net-room').hidden, 'rövanş için odaya dönüldü');
-  await host.tap('#net-start'); await until(guests[2], () => window.__game().online.playing && window.__game().game.t < 20 && window.__game().game.winner === -1, 'ikinci oyun başladı');
+  }
+  if (parca !== 'tek') {
+  // 2'ye 2: kurucu takım oyununa çevirir, ortağını dokunarak seçer
+  const ekip = p => p.evaluate(() => { const o = []; let k = -1; for (const li of document.querySelectorAll('#net-players li')) { if (li.classList.contains('baslik')) { o[++k] = []; continue; } const b = li.querySelector('b'); o[k].push(b ? b.textContent.replace(/ \(sen\)$/, '') : li.textContent); } return o.map(t => t.sort().join()).join(' | '); });
+  await host.tap('[data-takim="1"]'); await until(guests[2], () => document.querySelectorAll('#net-players .baslik').length === 2, 'takım listesi misafirde de görünüyor'); console.log('  · ilk takımlar:', await ekip(host));
+  await host.locator('#net-players li', { hasText: 'Ece' }).tap(); await until(guests[2], () => { const l = [...document.querySelectorAll('#net-players li')], i = l.findIndex(e => e.classList.contains('rakip')); return l.slice(0, i).some(e => /Ali/.test(e.textContent)) && l.slice(0, i).some(e => /Ece/.test(e.textContent)); }, 'kurucu ortağını seçti: Ali ve Ece');
+  if (process.env.SS) { await host.screenshot({ path: process.env.SS + '/takim.png' }); await guests[0].screenshot({ path: process.env.SS + '/takim2.png' }); }
+  await guests[0].evaluate(() => window.scrollTo(0, 0)); await guests[0].tap('#m-menu'); await guests[0].tap('#am-kredi'); await until(guests[0], () => window.__game().kredi.acik(), 'Ayşe beklerken credits izliyor');
+  await host.tap('#net-start'); for (const [i, p] of all.entries()) await until(p, () => window.__game().online.playing && window.__game().game.t < 20 && window.__game().game.winner === -1, `${['Ali', ...names][i]}: takım oyunu başladı`);
+  ok(await guests[0].evaluate(() => !window.__game().kredi.acik() && document.getElementById('kredi').hidden && document.getElementById('anamenu').hidden && window.__game().music.want !== 'menu'), 'oyun başlayınca credits kapanıyor');
+  await host.waitForTimeout(700);
+  { const e = await Promise.all(all.map(p => p.evaluate(async () => { const { mateOf } = await import('./src/sim.js'), { game: g, online: o, ui } = window.__game(), { isVisible } = await import('./src/vision.js'), m = mateOf(g, 0), us = t => g.points.find(q => q.base && q.team === t), d = t => Math.hypot(us(0).x - us(t).x, us(0).y - us(t).y); return { ad: o.names[m.id], gorur: isVisible(ui.vision, us(m.id).x, us(m.id).y), askeri: g.units.some(u => u.team === m.id), yakin: g.teams.filter(t => t.id && t !== m).some(t => d(t.id) > d(m.id) + 1), dusman: g.units.some(u => u.team && u.team !== m.id) }; })));
+    ok(e.map(x => x.ad).join() === 'Ece,Can,Ayşe,Ali', 'ortaklar her telefonda doğru: ' + e.map(x => x.ad).join()); ok(e.every((x, i) => x.gorur && x.askeri && x.yakin && (!i || !x.dusman)), 'ortağın kalesi yanda, askeri ve gördükleri görünüyor, misafire sisteki düşman gönderilmiyor ' + JSON.stringify(e.map(x => [x.gorur, x.askeri, x.yakin, x.dusman].map(Number).join('')))); }
+  // sataşma: herkese giden laf, yalnızca ortağa giden laf, art arda basma sınırı, geçersiz laf
+  const laf = p => p.evaluate(() => [...document.querySelectorAll('#sozler>div')].map(d => d.querySelector('small').textContent + ': ' + d.querySelector('b').textContent));
+  await guests[0].tap('#lafbtn'); if (process.env.SS) await guests[0].screenshot({ path: process.env.SS + '/laf.png' }); await guests[0].tap('#laflar button >> nth=0');
+  for (const i of [0, 2, 3]) await until(all[i], () => /Ayşe.*Gelirim, bıyığını yolarım!/.test(document.getElementById('sozler').textContent), `${['Ali', ...names][i]}: Ayşe'nin lafını gördü`, null, 4000);
+  ok((await laf(guests[0])).join() === 'Sen: Gelirim, bıyığını yolarım!', 'söyleyen kendi lafını bir kez görüyor'); ok(await host.evaluate(() => { const e = document.querySelector('#sozler>div'); return +getComputedStyle(e).opacity === 1 && e.getBoundingClientRect().width > 120; }), 'balon gerçekten görünüyor');
+  if (process.env.SS) await host.screenshot({ path: process.env.SS + '/balon.png' });
+  await host.waitForTimeout(3700); await guests[2].tap('#lafbtn'); await guests[2].tap('#laflar .ortak'); await until(host, () => /Ece.*Yetiş ortak!/.test(document.getElementById('sozler').textContent), 'yardım çağrısı ortağa ulaştı', null, 4000); await host.waitForTimeout(500);
+  ok((await laf(guests[0])).length === 0 && (await laf(guests[1])).length === 0, 'yardım çağrısını rakipler görmüyor');
+  await host.waitForTimeout(3700); await guests[1].evaluate(() => { const o = window.__game().online; for (const i of [0, 1, 99, -1, 'x', 2]) o.laf(i); }); await host.waitForTimeout(900); ok((await laf(host)).join() === 'Can: Gelirim, bıyığını yolarım!', 'art arda ve geçersiz laflar kurucuda eleniyor');
+  // ortağı düşen taraf sürer; rakiplerin ikisi de düşünce iki ortak birden kazanır
+  const dusur = (t, kim) => host.evaluate(([t, kim]) => { const g = window.__game().game, b = g.points.find(p => p.base && p.team === t); let u = g.units.find(v => v.team === kim); g.units = [u]; g.points.forEach(p => { p.cd = 1e9; }); g.teams.forEach(x => { x.spawnT = -1e9; }); u.x = b.x; u.y = b.y; u.tx = u.ty = null; u.hold = true; b.capTeam = kim; b.prog = 0.99; }, [t, kim]);
+  await dusur(1, 2); await until(guests[2], () => !window.__game().game.teams[0].alive && document.getElementById('msg').hidden && !document.getElementById('toast').hidden && window.__game().ui.vision.vis.some(v => !v), 'elenen ortak oyunu ortağının gözünden izliyor');
+  await host.evaluate(async () => { const { spawnUnit } = await import('./src/sim.js'), g = window.__game().game; spawnUnit(g, 0, 'piyon', 12, 12); }); await dusur(2, 0); await host.waitForTimeout(400); await dusur(3, 0);
+  for (const [i, k] of [[0, 1], [3, 1], [1, 0], [2, 0]]) await until(all[i], k => !document.getElementById('msg').hidden && document.querySelector('#msg span').textContent === (k ? 'Kazandın!' : 'Kaybettiniz'), `${['Ali', ...names][i]}: ${k ? 'takımca kazandı' : 'takımca kaybetti'}`, k);
+  await host.tap('#retry'); for (const g of guests) await until(g, () => !document.getElementById('net-room').hidden && !document.getElementById('menu').hidden, 'takım oyunundan sonra odaya dönüldü');
+  }
+  await host.tap('#net-start'); await until(guests[2], () => window.__game().online.playing && window.__game().game.t < 20 && window.__game().game.winner === -1, 'yeni oyun başladı');
   await host.tap('#menubtn'); await host.tap('#p-menu'); for (const g of guests) await until(g, () => /odadan çıktı/.test(document.getElementById('net-note').textContent), 'kurucu çıkınca misafire haber veriliyor');
   if (!process.env.GERCEK) ok(!traffic.texts.some(t => /Ali|kurucu.*oda|candidate|"k":/.test(t)) && !traffic.texts.some(t => t.includes(code)), `sunucudan geçen her şey şifreli (${traffic.n} mesaj, ${(traffic.bytes / 1024).toFixed(0)} KB)`);
   ok(errs.length === 0, 'sayfa hatası yok' + (errs.length ? ': ' + errs.join(' | ') : ''));

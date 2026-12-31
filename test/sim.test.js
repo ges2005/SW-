@@ -309,8 +309,8 @@ console.log('asker değeri, dev, tecrübe ve ordu gücü testleri tamam');
 
 // Sesler: her ordunun her durum için sözü ve kaydı var, internetsiz listesi güncel
 {
-  const { VOICES, CRIES } = await import('../src/voices.js'), { existsSync, readFileSync } = await import('node:fs'), root = new URL('../', import.meta.url);
-  const files = VOICES.flatMap((v, a) => Object.entries(v).flatMap(([k, l]) => l.map((_, i) => `ses/${a}-${k}-${i}.mp3`))).concat(Object.entries(CRIES).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => `ses/c-${k}-${i}.mp3`)));
+  const { VOICES, CRIES, LAFLAR } = await import('../src/voices.js'), { existsSync, readFileSync } = await import('node:fs'), root = new URL('../', import.meta.url);
+  const files = VOICES.flatMap((v, a) => Object.entries(v).flatMap(([k, l]) => l.map((_, i) => `ses/${a}-${k}-${i}.mp3`))).concat(Object.entries(CRIES).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => `ses/c-${k}-${i}.mp3`)), LAFLAR.map((_, i) => `ses/l-${i}.mp3`));
   for (const v of VOICES) assert.deepEqual(Object.keys(v), ['sec', 'git', 'saldir', 'cekil', 'olum', 'seviye', 'kidemli', 'guc', 'dev', 'zafer', 'devsec', 'devgit', 'devsaldir', 'devcekil', 'devolum', 'us']);
   const { SFX, LOOP } = await import('../src/sounds.js'); // savaş sesleri ve müzikler (scripts/sfx.py)
   files.push(...Object.entries(SFX).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => `ses/s-${k}-${i}.mp3`)), ...Object.keys(LOOP).flatMap(a => (a === 'menu' ? ['sakin'] : ['sakin', 'savas']).map(k => `ses/m-${a}-${k}.mp3`)));
@@ -410,3 +410,32 @@ console.log('Emir ve ele geçirme testleri geçti');
   orderMove(f, us.map(u => u.id), 23.9, 23.9, 'attack'); assert.ok(us.every(u => u.tx <= 23.5 && u.ty <= 23.5)); assert.ok(new Set(us.map(u => u.tx.toFixed(1) + u.ty.toFixed(1))).size === 8, 'kenarda üst üste binmezler');
 }
 console.log('Sıra düzeni testleri geçti');
+
+// 2'ye 2: ortaklar vuruşmaz, görüş ve yetenekler ortaktır, bina almada birbirine takılmazlar; taraf son kalesine kadar oyundadır
+{
+  const { friend, mateOf, won, IKIYE_IKI } = await import('../src/sim.js'), { applyOrder } = await import('../src/orders.js'), { encode, createRemote, apply } = await import('../src/netstate.js');
+  const kur = o => { const h = createGame({ humans: [0, 1], taraf: IKIYE_IKI, ...o }); h.multi = true; h.units = []; h.teams.forEach(t => { t.spawnT = -1e9; }); return h; }, yap = (h, s) => { for (let i = 0; i < s * 20; i++) step(h, 0.05); };
+  let h = kur(); assert.ok(friend(h, 0, 1) && friend(h, 2, 3) && !friend(h, 1, 2) && !friend(h, 0, -1)); assert.equal(mateOf(h, 3).id, 2); assert.equal(mateOf(createGame({}), 0), null);
+  { const [a, b, c] = [0, 1, 2].map(t => h.points.find(p => p.base && p.team === t)), d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y); assert.ok(d(a, b) < d(a, c) - 1, 'ortağın kalesi yan köşede, karşıda rakip var'); }
+  const a = spawnUnit(h, 0, 'piyon', 12, 8), b = spawnUnit(h, 1, 'piyon', 12.7, 8); yap(h, 3); assert.ok(a.hp === a.maxHp && b.hp === b.maxHp, 'ortaklar vuruşmaz');
+  assert.equal(commandAttack(h, [a.id], b.id) && a.focus, 0, 'ortak hedef seçilemez'); assert.equal(applyOrder(h, 0, ['vur', [a.id], b.id]), false);
+  a.hp = b.hp = 50; for (const t of h.teams) for (const k in t.skills) t.skills[k] = 0;
+  castSkill(h, 0, 'sifa', b.x, b.y); yap(h, 1); assert.ok(b.hp > 60, 'şifa ortağa da işler'); const can = b.hp; h.zones = []; castSkill(h, 0, 'yagmur', b.x, b.y); yap(h, 1); assert.ok(b.hp >= can, 'yağmur ortağa değmez'); h.zones = [];
+  castSkill(h, 2, 'yagmur', b.x, b.y); yap(h, 0.2); assert.ok(b.hp < can, 'rakibin yağmuru değer');
+  // görüş
+  h = kur(); const uzak = spawnUnit(h, 1, 'okcu', 12, 5), v = createVision(); updateVision(v, h, 0); assert.ok(isVisible(v, uzak.x, uzak.y), 'ortağın gördüğü görünür'); const v2 = createVision(); updateVision(v2, h, 2); assert.ok(!isVisible(v2, uzak.x, uzak.y));
+  // ele geçirme
+  const tut = (h, t, p, dx = 0) => { const u = spawnUnit(h, t, 'piyon', p.x + dx, p.y); u.hold = true; return u; }; h = kur(); const p = h.points.find(q => q.kind === 'eko' && !q.base);
+  const ilk = tut(h, 1, p); yap(h, 3); tut(h, 0, p, 0.7); tut(h, 0, p, -0.7); yap(h, 1); assert.equal(p.capTeam, 1, 'işe başlayan sürdürür'); h.units = h.units.filter(u => u !== ilk); const once = p.prog; yap(h, 0.5); assert.ok(p.capTeam === 0 && p.prog > once, 'ortağı kaldığı yerden sürdürür'); yap(h, 4); assert.equal(p.owner, 0);
+  h.units = []; tut(h, 1, p); yap(h, 14); assert.equal(p.owner, 0, 'ortağın binası alınamaz'); h.units = []; tut(h, 1, p); tut(h, 2, p, 0.8).hp = 1e6; yap(h, 1); assert.equal(p.owner, 0);
+  // eleme ve zafer: ortağı ayakta olan taraf sürer, iki rakip de düşünce iki ortak birden kazanır
+  h = kur(); const dus = (t, kim) => { const q = h.points.find(x => x.base && x.team === t); h.units = []; h.points.forEach(x => { x.cd = 1e9; }); tut(h, kim, q); q.capTeam = kim; q.prog = 0.99; yap(h, 1); assert.ok(!h.teams[t].alive); };
+  dus(0, 2); assert.equal(h.winner, -1, 'ortağı ayakta, oyun sürer'); dus(2, 1); assert.equal(h.winner, -1); dus(3, 1); assert.ok(h.winner === 1 && won(h, 0) && won(h, 1) && !won(h, 2), 'elenen ortak da kazanır');
+  // misafirin ekranı: taraflar köşeyle birlikte döner
+  { const st = { seed: 0, seats: [0, 1, 2, 3], armies: [0, 1, 2, 3], yer: [1, 2, 3, 0], taraf: IKIYE_IKI }; for (const [me, ort] of [[0, 1], [1, 3], [2, 1], [3, 3]]) { const r = createRemote(st, me); assert.equal(mateOf(r, 0).id, ort); } h.winner = 1; const vz = createVision(); updateVision(vz, h, 2); const r = createRemote({ ...st, yer: null }, 2); apply(r, JSON.parse(JSON.stringify(encode(h, 2, vz, []))), 2); assert.ok(!won(r), 'kaybeden kazandım sanmaz'); }
+  // yapay zeka: ortaklar bütün oyun boyunca birbirine vurmaz ve oyun bir tarafın zaferiyle biter
+  h = createGame({ seed: 5, taraf: IKIYE_IKI }); h.multi = true; const ais = [0, 1, 2, 3].map(t => createAI(t, 'zor')); let vurus = 0;
+  while (h.winner === -1 && h.t < 2400) { for (const x of ais) stepAI(h, x, 0.1); step(h, 0.1); for (const e of h.events) if (e.type === 'hit') { vurus++; assert.ok(!friend(h, e.team, e.ft), 'dost ateşi yok'); } h.events.length = 0; }
+  assert.ok(vurus > 100, 'taraflar çarpışır');
+}
+console.log("2'ye 2 testleri geçti");
