@@ -3,12 +3,13 @@ import { CFG } from './config.js';
 import { buildPoints } from './mapgen.js';
 import { fieldOf } from './alan.js';
 
-// opts: { seed: 0 = klasik harita, seats: oyundaki takımlar (sayısı alanın biçimini belirler), yer: takımların köşeleri (yoksa ilk takım solda), armies: köşe -> ordu no, startUnits: başlangıç birimi, goal: bölüm hedefi (levels.js), humans: insan oyuncuların köşeleri }
+// opts: { seed: 0 = klasik harita, seats: oyundaki takımlar (sayısı alanın biçimini belirler), yer: takımların köşeleri (yoksa ilk takım solda), armies: köşe -> ordu no, startUnits: başlangıç birimi, goal: bölüm hedefi (levels.js), humans: insan oyuncuların köşeleri, taraf: 2'ye 2'de köşelerin tarafı, ör. IKIYE_IKI }
+export const IKIYE_IKI = [0, 0, 1, 1]; // yan yana köşeler ortaktır
 export function createGame(opts = {}) {
-  const { seed = 0, seats = [0, 1, 2, 3], armies = [0, 1, 2, 3], startUnits = CFG.economy.start, humans = [], goal = null, yer = null } = opts;
+  const { seed = 0, seats = [0, 1, 2, 3], armies = [0, 1, 2, 3], startUnits = CFG.economy.start, humans = [], goal = null, yer = null, taraf = null } = opts;
   const g = {
     t: 0, nextId: 1, units: [], points: buildPoints(seed, seats, yer), field: fieldOf(Math.max(2, Math.min(4, seats.length))), seed, seats,
-    teams: armies.map((army, i) => ({ id: i, army, human: humans.includes(i), alive: seats.includes(i), spawnT: 0, prod: 'piyon', lastProd: 'piyon', onDev: false, devT: 0, skills: Object.fromEntries(['sifa', 'yagmur', CFG.armies[army].guc].map(k => [k, CFG.skillStartCd])) })),
+    teams: armies.map((army, i) => ({ id: i, army, taraf: taraf ? taraf[i] : i, human: humans.includes(i), alive: seats.includes(i), spawnT: 0, prod: 'piyon', lastProd: 'piyon', onDev: false, devT: 0, skills: Object.fromEntries(['sifa', 'yagmur', CFG.armies[army].guc].map(k => [k, CFG.skillStartCd])) })),
     goal: goal && { ...goal }, winner: -1, zones: [], events: [], // çizim/ses katmanının tükettiği olaylar
   };
   for (const t of seats) for (let k = 0; k < startUnits; k++) spawn(g, t, k, 'piyon');
@@ -18,6 +19,11 @@ export function createGame(opts = {}) {
   }
   return g;
 }
+
+// Aynı taraftalar mı (kendisi ya da ortağı)? Ortaklar birbirine vurmaz, görüşleri ve yetenekleri ortaktır; bina, üretim ve emirler ayrıdır.
+export const friend = (g, a, b) => a === b || (a >= 0 && b >= 0 && g.teams[a].taraf === g.teams[b].taraf);
+export const mateOf = (g, t) => g.teams.find(x => x.id !== t && g.seats.includes(x.id) && friend(g, x.id, t)) || null;
+export const won = (g, t = 0) => g.winner >= 0 && friend(g, g.winner, t);
 
 export const ownedCount = (g, t) => g.points.filter(p => p.owner === t).length;
 // Kapasitede kaplanan yer (dev 2 sayılır)
@@ -111,14 +117,14 @@ export function commandGo(g, ids, x, y) {
   for (const u of g.units) {
     if (!set.has(u.id)) continue;
     let foe = null, fd = CFG.sight + 0.5;
-    for (const v of g.units) if (v.team !== u.team) { const d = Math.hypot(v.x - u.x, v.y - u.y); if (d < fd) { fd = d; foe = v; } }
+    for (const v of g.units) if (!friend(g, v.team, u.team)) { const d = Math.hypot(v.x - u.x, v.y - u.y); if (d < fd) { fd = d; foe = v; } }
     if (!foe) continue;
     const L = Math.hypot(x - u.x, y - u.y) || 1, toward = ((x - u.x) * (foe.x - u.x) + (y - u.y) * (foe.y - u.y)) / (L * (fd || 1));
     if (fd <= CFG.types[u.type].range + 0.6 || toward < 0.3) direct.add(u.id);
   }
   commandMove(g, ids, x, y, 'attack');
   lineUp(g, g.units.filter(u => set.has(u.id)), x, y);
-  for (const u of g.units) if (direct.has(u.id)) { u.mode = 'move'; u.flee = g.units.filter(v => v.team !== u.team && Math.hypot(v.x - u.x, v.y - u.y) < CFG.sight + 1.5).map(v => v.id); }
+  for (const u of g.units) if (direct.has(u.id)) { u.mode = 'move'; u.flee = g.units.filter(v => !friend(g, v.team, u.team) && Math.hypot(v.x - u.x, v.y - u.y) < CFG.sight + 1.5).map(v => v.id); }
 }
 
 // Sıra düzeni: gidiş yönüne göre önde kalkanlılar, sonra devler, kılıçlılar, en arkada okçular. Düzenin ortası hedefe oturur.
@@ -147,7 +153,7 @@ export function commandAttack(g, ids, targetId) {
   const posts = new Map(g.units.filter(u => u.stance === 'sav' && u.post && u.tx === null && ids.includes(u.id) && Math.hypot(u.x - foe.x, u.y - foe.y) < 9).map(u => [u, u.post]));
   commandMove(g, ids, foe.x, foe.y, 'attack');
   for (const [u, post] of posts) { u.tx = u.ty = null; u.post = post; u.away = true; } // nöbetçi hedefini vurup yerine döner
-  for (const u of g.units) if (ids.includes(u.id) && u.team !== foe.team) u.focus = targetId;
+  for (const u of g.units) if (ids.includes(u.id) && !friend(g, u.team, foe.team)) u.focus = targetId;
   return true;
 }
 
@@ -165,7 +171,7 @@ export function castSkill(g, team, id, x, y) {
   ({ x, y } = g.field.clamp(x, y));
   const inArea = u => Math.hypot(u.x - x, u.y - y) <= K.radius;
   for (const u of g.units) {
-    if (!inArea(u) || (u.team === team) === !!(K.foe || K.dmg)) continue; // dost gücü dostlara, düşman gücü düşmanlara
+    if (!inArea(u) || friend(g, u.team, team) === !!(K.foe || K.dmg)) continue; // dost gücü dostlara, düşman gücü düşmanlara
     if (K.over) zoneHit(g, u, K, K.burst || 0); else u[id] = K.dur; // ordu gücü: birimin üstünde süreli etki
   }
   if (K.over) g.zones.push({ id, x, y, team, left: K.over });
@@ -247,7 +253,7 @@ export function step(g, dt) {
   // yerde süren şifa ve ok yağmuru
   for (const z of g.zones) {
     const K = S[z.id], s = Math.min(dt, z.left) / K.over * (1 - (K.burst || 0)); z.left -= dt;
-    for (const u of g.units) if ((u.team === z.team) === !!K.heal && Math.hypot(u.x - z.x, u.y - z.y) <= K.radius) zoneHit(g, u, K, s);
+    for (const u of g.units) if (friend(g, u.team, z.team) === !!K.heal && Math.hypot(u.x - z.x, u.y - z.y) <= K.radius) zoneHit(g, u, K, s);
   }
   g.zones = g.zones.filter(z => z.left > 1e-6);
 
@@ -267,7 +273,7 @@ export function step(g, dt) {
     const guard = idle && u.stance === 'sav'; if (guard && !u.post) u.post = { x: u.x, y: u.y };
     let foe = null, fd = Infinity;
     for (const v of g.units) {
-      if (v.team === u.team || v.hp <= 0) continue;
+      if (v.hp <= 0 || friend(g, v.team, u.team)) continue;
       const d = Math.hypot(v.x - u.x, v.y - u.y);
       if (v.id === u.focus && d < 9) { fd = d; foe = v; break; } // seçilmiş hedef
       if (guard && d > CFG.types[u.type].range && Math.hypot(v.x - u.post.x, v.y - u.post.y) > reach) continue; // nöbet yerinden uzaktakini kovalamaz
@@ -282,7 +288,7 @@ export function step(g, dt) {
       u.fx = (foe.x - u.x) / (fd || 1); u.fy = (foe.y - u.y) / (fd || 1);
       if (u.cd === 0) {
         const dmg = U.dmg * buff(g, u.team) * LV.mult[u.lvl - 1] * (u.mehter > 0 ? S.mehter.dmgMult : 1);
-        if (U.splash) for (const v of g.units) if (v !== foe && v.team !== u.team && v.hp > 0 && Math.hypot(v.x - foe.x, v.y - foe.y) <= U.splash) hurt(g, v, dmg * U.splashMult, u);
+        if (U.splash) for (const v of g.units) if (v !== foe && v.hp > 0 && !friend(g, v.team, u.team) && Math.hypot(v.x - foe.x, v.y - foe.y) <= U.splash) hurt(g, v, dmg * U.splashMult, u);
         const k = mult(u.type, foe.type), d = hurt(g, foe, dmg * k, u); u.cd = U.cooldown; u.atk = 0.25;
         g.events.push({ type: 'hit', x: foe.x, y: foe.y, team: u.team, unit: u.type, id: foe.id, ft: foe.team, d: Math.round(d), k: k > 1 ? 1 : 0, from: U.range > 2 ? { x: u.x, y: u.y, unit: true } : null });
       }
@@ -319,26 +325,26 @@ export function step(g, dt) {
     p.cd = Math.max(0, p.cd - dt);
     if (p.cd > 0) continue;
     let foe = null, fd = CFG.tower.range;
-    for (const v of g.units) { if (v.team === p.owner || v.hp <= 0) continue; const d = Math.hypot(v.x - p.x, v.y - p.y); if (d < fd) { fd = d; foe = v; } }
+    for (const v of g.units) { if (v.hp <= 0 || friend(g, v.team, p.owner)) continue; const d = Math.hypot(v.x - p.x, v.y - p.y); if (d < fd) { fd = d; foe = v; } }
     if (foe) { const d = hurt(g, foe, CFG.tower.dmg * buff(g, p.owner), null); p.cd = CFG.tower.cooldown; g.events.push({ type: 'hit', x: foe.x, y: foe.y, team: p.owner, id: foe.id, ft: foe.team, d: Math.round(d), from: { x: p.x, y: p.y } }); }
   }
   for (const u of g.units) if (u.hp <= 0) g.events.push({ type: 'death', x: u.x, y: u.y, team: u.team, unit: u.type, lvl: u.lvl, dir: u.fx < u.fy ? -1 : 1, by: u.by ?? -1 });
   g.units = g.units.filter(u => u.hp > 0);
   // dinlenme: çatışmadan uzak kalan yaralılar kendi noktalarında iyileşir
   for (const u of g.units) {
-    u.resting = u.hp < u.maxHp && u.calm > CFG.rest.calm && !u.moving && g.points.some(p => p.owner === u.team && Math.hypot(p.x - u.x, p.y - u.y) <= CFG.rest.radius);
+    u.resting = u.hp < u.maxHp && u.calm > CFG.rest.calm && !u.moving && g.points.some(p => friend(g, p.owner, u.team) && Math.hypot(p.x - u.x, p.y - u.y) <= CFG.rest.radius);
     if (u.resting) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * CFG.rest.rate * dt);
     if (u.warned && u.hp > 0.6 * u.maxHp) u.warned = false;
   }
 
-  // nokta ele geçirme: tek takım bekliyorsa ilerler, çekişme varsa durur; sahibi ya da kimse yoksa geri söner
+  // nokta ele geçirme: tek taraf bekliyorsa ilerler, çekişme varsa durur; sahibi ya da kimse yoksa geri söner
   for (const p of g.points) {
-    const present = new Set();
-    for (const u of g.units) if (Math.hypot(u.x - p.x, u.y - p.y) <= CFG.capture.radius) present.add(u.team);
-    if (present.size > 1) continue;
-    const t = present.size ? [...present][0] : -1;
-    if (t < 0 || t === p.owner) { p.prog = Math.max(0, p.prog - dt / (t < 0 ? CFG.capture.decay : CFG.capture.rescue)); if (!p.prog) p.capTeam = -1; continue; }
-    if (p.capTeam !== t) { p.capTeam = t; p.prog = 0; }
+    const n = new Map(); // başında kimden kaç asker var
+    for (const u of g.units) if (Math.hypot(u.x - p.x, u.y - p.y) <= CFG.capture.radius) n.set(u.team, (n.get(u.team) || 0) + 1);
+    const ts = [...n.keys()]; if (ts.some(t => !friend(g, t, ts[0]))) continue;
+    const t = !ts.length ? -1 : n.has(p.capTeam) ? p.capTeam : ts.sort((a, b) => n.get(b) - n.get(a))[0]; // ortaklar birlikte bekliyorsa bina, almaya başlayanın olur
+    if (t < 0 || friend(g, t, p.owner)) { p.prog = Math.max(0, p.prog - dt / (t < 0 ? CFG.capture.decay : CFG.capture.rescue)); if (!p.prog) p.capTeam = -1; continue; }
+    if (p.capTeam !== t) { if (!friend(g, p.capTeam, t)) p.prog = 0; p.capTeam = t; } // ortağının başladığı işi sürdürür
     p.prog += dt / captureTime(p);
     if (p.prog >= 1) {
       const prev = p.owner;
@@ -349,12 +355,12 @@ export function step(g, dt) {
   }
 }
 
-// Geçici kural: ana noktası düşen takım elenir. Kalan tek takım kazanır.
+// Geçici kural: ana noktası düşen takım elenir. Ayakta kalanların hepsi aynı taraftaysa o taraf kazanır.
 function eliminate(g, t) {
   g.teams[t].alive = false;
   g.units = g.units.filter(u => u.team !== t);
   for (const p of g.points) if (p.owner === t) p.owner = -1;
   const alive = g.teams.filter(x => x.alive);
-  if (alive.length === 1) g.winner = alive[0].id;
+  if (alive.length && alive.every(x => friend(g, x.id, alive[0].id))) g.winner = alive[0].id;
   if (t === 0 && !g.multi) g.winner = -2; // oyuncu elendi (kayıp); çevrimiçi oyunda kalanlar sürdürür
 }

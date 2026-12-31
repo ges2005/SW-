@@ -1,6 +1,6 @@
 // Bir binaya dokununca çıkan küçük kart: ne olduğu, kimin olduğu, sahibine ne kattığı. Sayılar CFG.buildings'ten gelir.
 import { CFG } from './config.js';
-import { capacity, captureTime } from './sim.js';
+import { capacity, captureTime, friend } from './sim.js';
 import { drawBuilding, kindOf, wide } from './buildings.js';
 import { armyOf, teamColor } from './iso.js';
 import { svg } from './icons.js';
@@ -20,12 +20,12 @@ export const kazanc = (kind, yalnizYer) => { // [simge, yazı] listesi
 };
 // owner: oyuncunun bildiği sahip (sis altında son gördüğü)
 export function binaBilgi(g, p, owner) {
-  const benim = owner === 0, ad = CFG.buildings[p.kind].ad, ordu = owner > 0 ? CFG.armies[g.teams[owner].army].ad : '', sn = captureTime({ ...p, owner });
+  const benim = owner === 0, ortak = !benim && friend(g, owner, 0), ad = CFG.buildings[p.kind].ad, ordu = owner > 0 ? CFG.armies[g.teams[owner].army].ad : '', sn = captureTime({ ...p, owner });
   return {
-    ad, sahip: owner < 0 ? 'Boş' : benim ? 'Senin' : ordu, benim,
-    ne: p.kind === 'ana' && !benim ? `Yaklaşanı vurur. Alırsan ${ordu} ordusu elenir!` : NE[p.kind],
+    ad, sahip: owner < 0 ? 'Boş' : benim ? 'Senin' : ortak ? 'Ortağının' : ordu, benim,
+    ne: p.kind === 'ana' && ortak ? 'Ortağının evi. Düşerse yalnız kalırsın, gözün üstünde olsun!' : p.kind === 'ana' && !benim ? `Yaklaşanı vurur. Alırsan ${ordu} ordusu elenir!` : NE[p.kind],
     kazanc: kazanc(p.kind),
-    not: benim ? (p.kind === 'ana' ? `Bütün binalarınla ${capacity(g, 0)} asker yerin var.` : '') : `Asker gönder, ${sn} saniyede senin.`,
+    not: benim ? (p.kind === 'ana' ? `Bütün binalarınla ${capacity(g, 0)} asker yerin var.` : '') : ortak ? 'Askerlerin burada da iyileşir.' : `Asker gönder, ${sn} saniyede senin.`,
   };
 }
 

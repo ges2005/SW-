@@ -1,5 +1,6 @@
 import { toTile, clampCam, minimapRect, minimap } from './iso.js';
 import { orderMove, orderAttack, orderRetreat, orderRestore } from './orders.js';
+import { friend } from './sim.js';
 import { isVisible, isSeen } from './vision.js';
 import { kindOf, wide, HEIGHT } from './buildings.js';
 
@@ -45,7 +46,7 @@ export function bindInput(canvas, cam, getGame, ui) {
   function hitUnit(p, foe = false) {
     let best = null, bd = 1;
     for (const u of getGame().units) {
-      if (foe ? u.team === 0 || !isVisible(ui.vision, u.x, u.y) : u.team !== 0) continue;
+      if (foe ? friend(getGame(), u.team, 0) || !isVisible(ui.vision, u.x, u.y) : u.team !== 0) continue;
       const s = ui.project(u.x, u.y), big = u.type === 'dev';
       const d = Math.hypot(s.x - p.x, (s.y - (big ? 45 : 18) * cam.zoom) - p.y) / Math.max(foe ? 22 : 28, (big ? 60 : foe ? 30 : 40) * cam.zoom);
       if (d < bd) { bd = d; best = u; }

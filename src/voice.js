@@ -1,11 +1,13 @@
 import { audioContext, channel, duck, loadSound as load, soundBuffer } from './audio.js';
-import { VOICES, CRIES } from './voices.js';
+import { VOICES, CRIES, LAFLAR } from './voices.js';
 
 // Ordu sesleri: her ordu kendi dilinde konuşur. Kayıtlar ses/<ordu>-<anahtar>-<sıra>.mp3 dosyalarındadır (scripts/voices.py üretir).
 export function loadVoices(armies) {
   for (const a of armies) for (const [key, lines] of Object.entries(VOICES[a])) lines.forEach((_, i) => load(`${a}-${key}-${i}`));
 }
 export function loadCries() { for (const [kind, n] of Object.entries(CRIES)) for (let i = 0; i < n; i++) load(`c-${kind}-${i}`); }
+
+export const loadLaflar = () => LAFLAR.forEach((_, i) => load(`l-${i}`));
 
 let busyUntil = 0, prevLine = '';
 // Aynı anda tek ses: oyuncunun emir/uyarı sesleri (urgent) öncekini beklemez
@@ -21,6 +23,13 @@ export async function say(army, key, urgent = false, vol = 0.9, giant = false, p
   const d = await soundBuffer(prevLine); if (!d) return;
   busyUntil = performance.now() + d.duration * 1000 + (urgent ? 0 : 500);
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; g.gain.value = vol; s.connect(g).connect(channel('voice')); s.start(); duck(d.duration);
+}
+
+// Sataşma: kayıt tektir, her ordu kendi perdesinden söyler
+const PERDE = [1, 1.07, 1.15, 0.86];
+export async function sayLaf(i, army) {
+  const ac = audioContext(); if (!ac) return; const d = await soundBuffer(`l-${i}`); if (!d) return;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; s.playbackRate.value = PERDE[army]; g.gain.value = 0.9; s.connect(g).connect(channel('voice')); s.start(); duck(d.duration); busyUntil = performance.now() + d.duration * 1000;
 }
 
 // Sözsüz düşman sesi: kendi sırası vardır, oyuncunun askerlerinin konuşmasını kesmez ve bekletmez

@@ -45,6 +45,8 @@ export const ICON = {
   tac: g('<path d="M8 52L4 18l15 12L32 8l13 22 15-12-4 34z" fill="#ffd24a"/><circle cx="32" cy="38" r="5" fill="#d42a36"/><circle cx="17" cy="41" r="3.4" fill="#5fa8ff"/><circle cx="47" cy="41" r="3.4" fill="#5fa8ff"/>'),
   zarf: g('<path d="M5 14h54v38H5z" fill="#fff"/><path d="M5 14l27 22 27-22" fill="none" stroke="#d42a36" stroke-width="3.4"/>'),
   robot: g('<path d="M32 12V4" stroke-width="4"/><circle cx="32" cy="5" r="4" fill="#ff5a52"/><path d="M10 14h44v34H10z" fill="#cfdae8"/><circle cx="23" cy="28" r="5.6" fill="#5fa8ff"/><circle cx="41" cy="28" r="5.6" fill="#5fa8ff"/><path d="M32 40c-5-3-10-1-13 2 5 3 10 2 13 0 3 2 8 3 13 0-3-3-8-5-13-2z" fill="#2a1b14"/><path d="M20 48h24v10H20z" fill="#8fa3bd"/>'),
+  laf: g('<path d="M8 8h48v34H34L20 57V42H8z" fill="#fff"/><path d="M32 25c-5-4-12-3-16 3 6 4 12 3 16 0 4 3 10 4 16 0-4-6-11-7-16-3z" fill="#2a1b14" stroke-width="1"/>'),
+  film: g('<path d="M6 22h52v36H6z" fill="#5fa8ff"/><path d="M5 11l52-6 2 11-52 6z" fill="#fff"/><path d="M15 10l7 10M28 8.500l7 10M41 7l7 10" stroke-width="5"/><path d="M26 32v17l15-8.500z" fill="#ffd24a"/>'),
   hedef: g('<circle cx="32" cy="32" r="26" fill="#fff"/><circle cx="32" cy="32" r="18" fill="#ff5a52"/><circle cx="32" cy="32" r="9" fill="#fff"/><circle cx="32" cy="32" r="3.4" fill="#ff5a52"/>'),
   el: g('<path d="M24 60c-6-8-12-14-15-20-2-5 4-8 8-4l6 6V12a5 5 0 0 1 10 0v16l2-1a4.500 4.500 0 0 1 8 1l1 0a4.500 4.500 0 0 1 8 2l1 0a4 4 0 0 1 6 3c1 12-2 19-7 27z" fill="#fff"/><path d="M33 28v8M43 30v7M52 33v6" fill="none"/>'),
 };

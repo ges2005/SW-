@@ -201,7 +201,18 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 
 ## Ana ekran düğmeleri
 - [x] Ses düğmesi sol üstte, menü (☰) sağ üstte. Menüde "Nasıl oynanır?" (öğreticiyi başlatır) ve "Oyunu arkadaşına gönder" var.
-- [ ] Credits: üç örnek hazırlandı, seçim bekleniyor. Seçilen menüye eklenecek. Fotoğraflar ve video seçilene kadar depoya konmadı (depo ve site herkese açık).
+- [x] **Credits:** kullanıcı üçüncü örneği (BIYIK GECESİ) seçti. ☰ menüsünde "Credits". `src/kredi-sahne.js` t. saniyenin karesini çizer, `src/kredi.js` pencereyi ve saati yönetir, `kredi/film.mp4` (3,4 MB) dans videosunu, kendi müziğini ve efektleri taşır (`scripts/kredi.py` üretir). Film inmezse sahne sessiz oynar; film önceden indirilmez. Oyun müziği açılınca susar, kapanınca döner. Kel fotoğraf yerine güneş gözlüklüsü (GÜNEŞ PAŞASI), cübbeli fotoğrafta bıyık devir teslimi var. Fotoğraflar konum bilgisi olmadan kırpıldı, arkadaki klasörlerdeki adlar bulanık. Depo ve site herkese açık.
+
+## Can çubukları
+- [x] Kırmızı yalnızca bizim taraftadır ve "yetiş" demektir: bizimki yeşil, ortağınki mavi, ikisi de %40'ın altında kırmızı. Düşmanınki her zaman gri, yeni kaybettiği can turuncu (`canRengi`, `src/iso.js`). Mini haritada bizimkiler yeşil, ortağınkiler açık mavi nokta.
+
+## 2'ye 2
+- [x] **Kural** (`friend`, `src/sim.js`): takımların `taraf`ı vardır. Ortaklar birbirine vurmaz, görüşleri birdir, yetenekler ortağa da işler, ortağın binasında dinlenilir. Bina, üretim ve emirler ayrıdır. İki ortak aynı noktada beklerse ele geçirme durmaz; nokta başlayanın olur. Kalesi düşen, ortağı ayaktaysa oyunu onun gözünden izler; iki rakip de düşünce iki ortak birden kazanır.
+- [x] **Yerleşim:** ortaklar hep yan yana köşededir. Tek kişilikte Hızlı oyun → Rakip → "2'ye 2" (ortak ve rakipler yapay zeka). Çevrimiçinde kurucu "2'ye 2"yi seçer, bir oyuncuya dokunarak ortağını değiştirir; eksik yerleri yapay zeka doldurur. `PROTO` 6: herkesin oyunu güncel olmalı.
+- **Ölçüm (yapay zeka, zor, 72 oyun):** taraflar 41/31, ortalama 6 dk; ordular Yeniçeri 27, Haçlı 41, Sahrani 39, Viking 37 galibiyet.
+
+## Sataşma balonları
+- [x] Yalnızca çevrimiçi oyunda ☰ altındaki balon düğmesi: altı hazır laf ve 2'ye 2'de yalnızca ortağa giden "Yetiş ortak!" (`LAFLAR`, `src/voices.js`). Söyleyenin askeri, adı ve lafı sol üstte çıkar, sesli okunur (`ses/l-*.mp3`). Kurucu her misafirden 1,5 saniyede bir laf kabul eder, geçersizini atar.
 
 ## Doğrulanmadı / açık işler
 - Gerçek telefonda dokunma hissi, performans (çok birimli savaşlar), ses.
