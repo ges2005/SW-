@@ -208,6 +208,7 @@ const looks = createLookTab($, () => ({ army }), () => {});
 const showTab = t => { Object.entries(tabs).forEach(([k, el]) => { el.hidden = k !== t; }); document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); };
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
+const playLevel = i => { unlockAudio(); startGame({ ...LEVELS[i], levelId: LEVELS[i].id, idx: i, army }); };
 function buildLevels() { // bütün bölümler baştan açık; bitirilenler tik alır
   levelsEl.textContent = '';
   LEVELS.forEach((lv, i) => {
@@ -216,7 +217,7 @@ function buildLevels() { // bütün bölümler baştan açık; bitirilenler tik 
     b.innerHTML = `<span class="num">${done ? svg('tamam') : lv.tutorial ? svg('okul') : lv.goal ? svg(lv.goal.tip === 'reis' ? 'tac' : 'kalkan') : i}</span>
       <span class="txt"><b>${lv.ad}</b><small>${lv.ipucu}</small></span>
       <span class="meta"><em class="pill d-${lv.diff}">${DIFFICULTY[lv.diff].label}</em><em class="pill">${rakip} rakip</em></span>`;
-    b.onclick = () => { unlockAudio(); startGame({ ...lv, levelId: lv.id, idx: i, army }); };
+    b.onclick = () => playLevel(i);
     levelsEl.appendChild(b);
   });
 }
@@ -404,11 +405,17 @@ $('net-leave').onclick = () => { leaveOnline(); };
 $('net-start').onclick = () => { if (!online.start()) toast('En az 2 oyuncu gerekli (ya da yapay zekayı aç)'); };
 $('net-ai').onclick = () => { netAi = !online.ai; online.set({ ai: netAi }); };
 $('net-diff').onclick = () => { const k = Object.keys(DIFFICULTY); diff = k[(k.indexOf(online.diff) + 1) % k.length]; online.set({ diff }); showQuick(); };
-$('net-share').onclick = async () => {
-  const web = /^https?:$/.test(location.protocol) && !window.Capacitor, url = (web ? location.origin + location.pathname : SITE) + '?oda=' + online.code;
-  const text = `BıyıkLord odama gel! Oda kodu: ${online.code}`;
-  try { if (navigator.share) await navigator.share({ title: 'BıyıkLord', text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Davet linki kopyalandı'); } } catch { /* vazgeçildi */ }
-};
+async function sendLink(text, ek, done) { // telefonun paylaşma penceresi; yoksa panoya kopyalar
+  const web = /^https?:$/.test(location.protocol) && !window.Capacitor, url = (web ? location.origin + location.pathname : SITE) + ek;
+  try { if (navigator.share) await navigator.share({ title: 'BıyıkLord', text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); done(); } } catch { /* vazgeçildi */ }
+}
+$('net-share').onclick = () => sendLink(`BıyıkLord odama gel! Oda kodu: ${online.code}`, '?oda=' + online.code, () => toast('Davet linki kopyalandı'));
+// Ana ekranın sağ üstündeki menü
+const anaMenu = $('anamenu');
+$('m-menu').onclick = () => { $('am-paylas').lastChild.textContent = 'Oyunu arkadaşına gönder'; anaMenu.hidden = false; };
+anaMenu.onclick = e => { if (e.target === anaMenu || e.target.closest('#am-kapat')) anaMenu.hidden = true; };
+$('am-ogren').onclick = () => { anaMenu.hidden = true; playLevel(LEVELS.findIndex(l => l.tutorial)); };
+$('am-paylas').onclick = () => sendLink('BıyıkLord oynuyorum, sen de gel!', '', () => { $('am-paylas').lastChild.textContent = 'Link kopyalandı'; });
 CFG.armies.forEach((a, i) => { const b = document.createElement('button'); b.className = 'chip'; b.dataset.netarmy = i; b.append(armyFace(i), a.ad); b.onclick = () => { pickArmy(i); if (online) online.set({ army: i }); }; $('net-armies').append(b); });
 function drawRoom() {
   const l = lobbyState; if (!online || !l) { showRoom(false); return; }
