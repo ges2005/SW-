@@ -54,3 +54,28 @@ export const SAKALAR = {
     kamil: { r: 'cali', o: { tirtil: 1, sus: 1 }, k: 0, soz: 'Kâmil bugün konuşmak istemiyor.', d: [['Saygı duyarım', null]] } },
 };
 export const adimlar = s => Object.entries(s).filter(([, v]) => v && v.soz);
+
+// Dokununca söylenenler: [ses, söz]. ses: 0-3 ordular, 4 koyun, 5 balık, 6 kuş. Kayıt ses/k-<ad>.mp3
+//   gid: ana ekranda gıdıklanan asker (gid-<ordu>-<sıra>), kus: küsünce, kusken: küskünken dokununca, baris: barışınca
+export const TEPKI = {
+  'gid-0-0': [0, 'Hihihi! Dur ağam, gıdıklanıyorum!'], 'gid-0-1': [0, 'Bıyığa dokunma, daha yeni taradım!'], 'gid-0-2': [0, 'Yapma ulan, çayı dökeceğim!'],
+  'kus-0': [0, 'Küstüm. Arkamı dönüyorum.'], 'kusken-0': [0, 'Konuşmuyorum seninle.'], 'baris-0': [0, 'Barıştık. Ama bıyığa dokunmak yok!'],
+  'gid-1-0': [1, 'Hohoho! Zırhın içinden nasıl gıdıkladın?'], 'gid-1-1': [1, 'Miğferime vurma, içerisi çınlıyor!'], 'gid-1-2': [1, 'Bak kılıcımı çekerim! Sıkışmasa çekerdim.'],
+  'kus-1': [1, 'Şövalye adam küsmez. Ben küstüm.'], 'kusken-1': [1, 'Meşgulüm, küsüyorum.'], 'baris-1': [1, 'Affettim. Çay varsa gelirim.'],
+  'gid-2-0': [2, 'Yapma kardeşim, içime kum kaçtı!'], 'gid-2-1': [2, 'Peçeme dokunma, altında yemek var!'], 'gid-2-2': [2, 'Bir dokunuş iki çay. Yazdım hesabına.'],
+  'kus-2': [2, 'Pazarlık bitti, dükkânı kapattım!'], 'kusken-2': [2, 'Kapalıyız dedik ya!'], 'baris-2': [2, 'Tamam, barıştık. Hesabı ödedin say.'],
+  'gid-3-0': [3, 'Hah hah! Sakalımda kuş uyuyordu, uyandırdın!'], 'gid-3-1': [3, 'Dur, baltam gıdıklanıyor!'], 'gid-3-2': [3, 'Bir daha dokun, seni gemiye alırım. Kürek çekersin.'],
+  'kus-3': [3, 'Viking küsmez. Sadece arkasını döner.'], 'kusken-3': [3, 'Sırtımı da elleme!'], 'baris-3': [3, 'Acıktım. O yüzden barıştık.'],
+  // haritada boş yere dokununca: ağaçta uyuyan asker, kaktüse oturan asker, ağaçtaki kuş, göldeki ve buzun altındaki balık, koyun
+  'uyku-0': [0, 'Beş dakika daha, anne...'], 'uyku-1': [0, 'Savaş mı varmış? Beni kimse uyandırmadı!'], 'uyku-2': [0, 'Uyumuyordum, gözümü dinlendiriyordum!'], 'uyku-3': [0, 'Rüyamda kazanmıştık, niye uyandırdın?'],
+  'kaktus-0': [0, 'Buraya oturulmuyormuş!'], 'kaktus-1': [0, 'Diken! Diken varmış burada!'],
+  'yuva-0': [6, 'Kirayı ödedim ben, sallama ağacı!'], 'yuva-1': [6, 'Kapıyı çalsana be adam!'],
+  'balik-0': [5, 'Bu bıyık doğuştan, ben yayın balığıyım!'], 'balik-1': [5, 'Olta mı o? Yemezler!'], 'balik-2': [5, 'Su çok güzel, sen de gelsene!'],
+  'buz-0': [5, 'Kapat şu kapağı, üşüdüm!'], 'buz-1': [5, 'Bıyığım dondu, kırma sakın!'],
+  'koyun-0': [4, 'Meee! Ne bakıyorsun birader?'], 'koyun-1': [4, 'Meee! Bıyığın yoksa konuşma!'], 'koyun-2': [4, 'Meee! Siz savaşın, ben ot yiyorum.'], 'koyun-3': [4, 'Meee! Komutan ben olsam çoktan bitmişti.'],
+  'koyun-son': [4, 'Meee! Yeter be, ben gidiyorum!'],
+  // Ayarlar'daki Bıyık gürlüğü
+  'gur-0': [0, 'Köse oldum! Kimse beni ciddiye almıyor!'], 'gur-1': [0, 'Dur ağam, bıyık ekrana sığmıyor!'],
+};
+// seslendirilecek bütün satırlar: [dosya adı, ses, söz]
+export const KAYITLAR = [...Object.entries(SAKALAR).flatMap(([k, s]) => adimlar(s).map(([a, v]) => [`k-${k}-${a}`, v.k, v.soz])), ...Object.entries(TEPKI).map(([k, [ses, soz]]) => [`k-${k}`, ses, soz])];

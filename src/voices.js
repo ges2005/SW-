@@ -1,17 +1,17 @@
 // Askerlerin sözleri: [ordu no][durum] = seçenekler. seviye üç sözlüyse yıldız sırasıyla, ötekiler rastgele çalınır. dev… anahtarları devin ağır ve kalın sesidir. Değiştirince scripts/voices.py ile kayıtlar yeniden üretilir.
 export const VOICES = [
   { // Yeniçeri: Türkçe
-    sec: ['Emret reis!', 'Buyur ağam!', 'Bıyığım emrinde!', 'Pala hazır!'],
+    sec: ['Emret reis!', 'Buyur ağam!', 'Bıyığım emrinde!'],
     git: ['Haydi bre!', 'Yürüyün yiğitler!', 'Baş üstüne!'],
     saldir: ['Hücum!', 'Vurun aslanlarım!', 'Şunun bıyığını yolun!'],
-    cekil: ['Geri çekilin!', 'Çaya gidiyoruz!'],
+    cekil: ['Geri çekilin!'],
     olum: ['Bıyıklarım koptu!', 'Bıyıklarım uçtu!', 'Bıyıklarımı kestiler!'],
     seviye: ['Bıyıklarım uzadı!', 'Bıyıkların fenasal!', 'Bıyık çıldırdııı!'], // sırayla 1., 2. ve 3. yıldız
-    kidemli: ['Reisi kaybediyoruuuz!', 'Reis gidiyor, yetişin!'],
-    guc: ['Vur davula!'], dev: ['Pehlivan geldi, hoş geldi!'], zafer: ['Zafer bizim! Bıyıklar şahit!'],
-    devsec: ['Söyle, yiğidim.', 'Dağ gibi buradayım.'], devgit: ['Yol açın, geliyorum.', 'Ağır ağır gidiyorum.'],
-    devsaldir: ['Hepsini ezerim!', 'Bu meydan benimdir!'], devcekil: ['Peki, geri dönüyorum.'], devolum: ['Bu pehlivan yoruldu.'],
-    us: ['Kaleye girdiler, yetişin!', 'Üs elden gidiyor reis!'],
+    kidemli: [], // boş liste = söylenmez
+    guc: ['Ver mehteri!'], dev: ['Pehlivan geldi meydaneee!'], zafer: ['As bayrakları, as as as!'],
+    devsec: ['Usta!', 'Kalksın!'], devgit: ['Açılın yoldan!', 'Ezer geçerim!'],
+    devsaldir: ['Osmanlı tokadı geliyor!', 'Savulun ulan!'], devcekil: ['Miyav, miyav.'], devolum: ['Pehlivanın bıyıklarını kestiler!'],
+    us: ['Ağam, kale gidiyor!', 'Üs elden gidiyor reis!'],
   },
   { // Haçlı: İngilizce, arada Latince
     sec: ['Yes, my lord?', 'At your service!', 'My sword is yours.'],
@@ -56,8 +56,8 @@ export const VOICES = [
 
 // Çevrimiçi oyunda tek dokunuşla atılan laflar: ses/l-<sıra>.mp3 (scripts/voices.py üretir). ortak: 2'ye 2'de yalnızca ortağa gider
 export const LAFLAR = [
-  { soz: 'Gelirim, bıyığını yolarım!' }, { soz: 'Kaleni boşalt, geliyorum!' }, { soz: 'Tıraş vaktin geldi!' }, { soz: 'Bu ne biçim bıyık?' },
-  { soz: 'Kaçma, çay demledim!' }, { soz: 'Helal olsun!' }, { soz: 'Yetiş ortak!', ortak: true },
+  { soz: 'Bıyıklarını uçurtmaya geliyorum!' }, { soz: 'Bıyıklarını kesim!' }, { soz: 'Helal lan sana!' }, { soz: 'Vaaay, hani kardeştik!' },
+  { soz: 'Gel lan buraya!' }, { soz: 'Açılın, babanız geldi!' }, { soz: 'Kanki, koş!', ortak: true },
 ];
 
 // Düşmanın sözsüz sesleri (tür: kayıt sayısı): ses/c-<tür>-<sıra>.mp3, scripts/cries.py üretir

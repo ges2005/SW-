@@ -135,15 +135,17 @@ export function render(ctx, cam, g, ui) {
   if (fx) fx.draw(ctx, cam, 'alt');
 
   // arkadan öne: ağaçlar, yapılar, askerler. Arkasında asker kalan ağaç ve yapı saydamlaşır.
-  const hides = (d, x, y, w, h) => us.some(v => v.x + v.y < d && Math.abs(v.s.x - x) < w * z && y - v.s.y < h * z && y - v.s.y > -2);
-  const things = [];
+  const sur = ui.surpriz; if (sur) sur.adim(g, land, T); const arkada = sur && sur.olay.length ? [...us, ...sur.yerler()] : us;
+  const hides = (d, x, y, w, h) => arkada.some(v => v.x + v.y < d && Math.abs(v.s.x - x) < w * z && y - v.s.y < h * z && y - v.s.y > -2);
+  const things = []; if (sur) for (const o of sur.seyler()) things.push({ d: o.d, k: 3, o });
   for (const t of land.trees) { const s = toScreen(cam, t.i, t.j); if (s.x < -50 * z || s.x > cam.w + 50 * z || s.y < -10 || s.y > cam.h + 90 * z) continue; const L = lightAt(V, t.i, t.j); if (L > 0.03) things.push({ d: t.i + t.j, k: 0, t, s, L }); }
   for (const p of seen) things.push({ d: p.x + p.y - 0.68, k: 1, p });
   for (const v of us) things.push({ d: v.x + v.y, k: 2, v });
   things.sort((a, b) => a.d - b.d);
   const focus = new Set(g.units.filter(u => u.team === 0 && u.focus).map(u => u.focus)); // oyuncunun seçtiği hedefler
   for (const o of things) {
-    if (o.k === 0) { const f = o.t.f = (o.t.f ?? 1) + ((hides(o.d, o.s.x, o.s.y, 17, 46) ? 0.42 : 1) - (o.t.f ?? 1)) * 0.15; drawTree(ctx, o.t, o.s.x, o.s.y, z, T, o.L, f); }
+    if (o.k === 0) { const f = o.t.f = (o.t.f ?? 1) + ((hides(o.d, o.s.x, o.s.y, 17, 46) ? 0.42 : 1) - (o.t.f ?? 1)) * 0.15; drawTree(ctx, o.t, o.s.x, o.s.y, z, T, o.L, f, sur ? sur.salla(o.t) : 0); }
+    else if (o.k === 3) o.o.ciz(ctx, z);
     else if (o.k === 1) pointHouse(o.p);
     else soldier(o.v);
   }
@@ -160,6 +162,7 @@ export function render(ctx, cam, g, ui) {
   ctx.lineJoin = 'miter';
   if (fx) fx.draw(ctx, cam, 'ust');
   if (rich) drawAir(ctx, cam, T, land.biome, (i, j) => light[i * F.n + j] > 0.8, F);
+  if (sur) sur.balonlar(ctx, cam);
   ctx.restore();
 
   function pointHouse(p) {

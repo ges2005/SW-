@@ -145,6 +145,7 @@ export function bindInput(canvas, cam, getGame, ui) {
     const b = hitBuilding(p), us = hitBase(p) && (!b || b.base && b.team === 0); // üsse dokun = hepsini seç
     if (us) getGame().units.forEach(u => { if (u.team === 0) ui.selected.add(u.id); });
     const q = us ? getGame().points.find(o => o.base && o.team === 0) : b;
+    if (!q && !ui.info && ui.surpriz && ui.surpriz.dokun(p, cam)) return; // boş şeyler: ağaç, göl, koyun
     ui.info = q && !(ui.info && ui.info.id === q.id && !us) ? { id: q.id, t: now, hepsi: us } : null; // aynı binaya ikinci dokunuş kartı kapatır
   }
 

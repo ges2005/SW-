@@ -9,6 +9,7 @@ npm test         # oyun mantığı testleri
 npm run e2e      # telefon boyutunda uçtan uca tarayıcı testi (Playwright gerekir)
 npm run kredi    # can çubukları, tek kişilik 2'ye 2 ve Emeği Geçenler ekranı
 npm run saka     # ☰ menüsündeki şaka tuşlarının bütün yolları
+npm run dokun    # dokununca çıkan şakalar: ana ekrandaki askerler, Bıyık gürlüğü, haritadaki ağaç, göl, koyun
 npm run pwa      # PWA, çevrimdışı ve yerleşim testi
 npm run online   # 4 telefonla çevrimiçi oyun testi (sahte sunucu)
 npm run balance  # yapay zeka zorluk dengesi ölçümü

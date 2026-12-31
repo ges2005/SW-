@@ -3,8 +3,8 @@ import { createGame, step, spawnProgress, prodBlock, ownedCount, unitCount, capa
 import { createAI, stepAI, DIFFICULTY } from './ai.js';
 import { render, toScreen, toWorld, clampCam, setArmies, setLooks, lookOf, teamColor } from './iso.js';
 import { drawSoldier } from './soldiers.js';
-import { say, sayLaf, sayLine, loadVoices, loadCries, loadLaflar, playVoiceEvent } from './voice.js';
-import { LAFLAR } from './voices.js';
+import { say, sayLaf, sayLine, PERDE, loadVoices, loadCries, loadLaflar, playVoiceEvent } from './voice.js';
+import { LAFLAR, VOICES } from './voices.js';
 import { bindInput, lockPage } from './input.js';
 import { createFx, calm } from './fx.js';
 import { createRig } from './camera.js';
@@ -15,9 +15,12 @@ import { hostRoom, joinRoom } from './online.js';
 import { cleanCode } from './room.js';
 import { LEVELS, ENEMY_SEATS, loadProgress, saveProgress } from './levels.js';
 import { fillIcons, svg } from './icons.js';
-import { createLookTab, drawParade } from './look.js';
+import { createLookTab } from './look.js';
+import { createGecit, gurAdi, NORMAL } from './gecit.js';
+import { createSurpriz } from './surpriz.js';
+import { lightAt } from './fogview.js';
 import { createStats, clock } from './stats.js';
-import { createVolume } from './volume.js';
+import { createVolume, createGurluk } from './volume.js';
 import { createTutorial } from './tutorial.js';
 import { createPicker } from './secim.js';
 import { createCard } from './binakart.js';
@@ -64,6 +67,7 @@ for (const t of ['pointerdown', 'pointerup', 'click']) window.addEventListener(t
 // Her düğme aynı tık sesini çıkarır; ses ve müzik seviyesi duraklatma ekranından ya da menüdeki hoparlörden ayarlanır
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) clickSound(); }, true); loadSound('s-tik-0');
 const ses = createVolume([$('p-vol'), $('a-vol')], v => { $('m-sound').innerHTML = svg(v.ses.on || v.muzik.on ? 'ses' : 'sessiz'); });
+const gurluk = createGurluk($('a-vol'), { ilk: NORMAL, ad: gurAdi, degisti(v, bitti) { if (bitti && (v === 0 || v === 100)) gecit.de(v ? 'gur-1' : 'gur-0', army); } }); // işe yaramaz ayar: ana ekrandaki bıyıklar
 $('m-sound').onclick = () => { $('ayar').hidden = false; }; $('ayar').onclick = e => { if (e.target === $('ayar') || e.target.closest('#a-tamam')) $('ayar').hidden = true; };
 // Duraklatma menüsü (☰): oyun açıkken simülasyon durur
 let heat = 0, endAt = 0; // heat: savaşın kızışması (müzik), endAt: bitiş ekranının açılacağı an
@@ -253,7 +257,7 @@ function startGame(cfg) {
   const vs = cfg.enemies.map(t => CFG.armies[armies[t]].ad).join(', '), lv = LEVELS.find(l => l.id === cfg.levelId);
   if (!cfg.tutorial) banner(lv ? lv.ad : `${CFG.armies[mine].ad} ordusu`, cfg.goal ? (cfg.goal.tip === 'reis' ? 'Taçlı dev reisi yen' : `${cfg.goal.sure / 60} dakika kaleni koru`) : `Rakip: ${vs}`, lv ? lv.hikaye : cfg.ortak && `Ortağın: ${CFG.armies[armies[1]].ad}`);
   ais = robotlar.map(t => createAI(t, cfg.diff, cfg.aiDelay || 0));
-  tut = cfg.tutorial ? createTutorial(game, cam, ui, $) : null;
+  tut = cfg.tutorial ? createTutorial(game, cam, ui, $) : null; if (tut) ui.surpriz = null; // öğreticide şaka yok: dikkat dağılmasın
 }
 // Hazır bir oyuna girer (tek kişilik ya da çevrimiçi)
 function banner(b, em, small) { const e = $('banner'); e.textContent = ''; for (const [t, x] of [['b', b], ['em', em], ['small', small]]) if (x) { const n = document.createElement(t); n.textContent = x; e.append(n); } e.hidden = true; void e.offsetWidth; e.hidden = false; clearTimeout(banner.t); banner.t = setTimeout(() => { e.hidden = true; }, calm() ? 1200 : 3400); }
@@ -264,7 +268,7 @@ function enter(g, seatLooks) {
   for (const b of prodBtns) { const c = b.querySelector('canvas').getContext('2d'), dev = b.dataset.prod === 'dev'; c.clearRect(0, 0, 198, 186); drawSoldier(c, { x: 88, y: dev ? 206 : 200, z: dev ? 1.62 : 2.95, army: mine, type: b.dataset.prod, lvl: 1, id: 0, dir: 1, back: false, moving: false, cd: 0, t: 0.5, look: seatLooks && seatLooks[0] }); }
   alarm.on = false; alarm.seen = -1e9; alarm.said = -1e9; $('alarm').hidden = true;
   ui.vision = createVision(); ui.info = null; elde = new Set(); saray = -1; ui.selected.clear(); ui.groups = [[], [], []]; ui.camMoved = false; ui.usedRun = false; ui.usedSkill = false; ui.usedRetreat = false; ui.aimSkill = null; ui.aim = null; ui.pings.length = 0;
-  ais = []; tut = null; watching = false;
+  ais = []; tut = null; watching = false; ui.surpriz = surpriz;
   fit(); defaultZoom(); fx.clear(); heat = 0; endAt = 0; ui.cheer = false; loadEffects(); playMusic(mine);
   { const b = game.points.find(p => p.base && p.team === 0), w = toWorld(b.x, b.y), L = game.field.land, z = cam.zoom, cx = L.x + L.w / 2 - w.x, cy = L.y + L.h / 2 - w.y, k = Math.min(1, cam.w / z * 0.16 / Math.hypot(cx, cy)); // bakış kaleden biraz haritanın ortasına kayık: kale kenarda, önü açık görünür
     if (calm()) { rig.glide(w.x + cx * k, w.y + cy * k, z, 0); } else { cam.x = L.x + L.w / 2; cam.y = L.y + L.h / 2; cam.zoom = Math.max(0.28, Math.min(0.5, cam.w / L.w * 1.1)); rig.glide(w.x + cx * k, w.y + cy * k, z, 2.4); } } // açılış turu
@@ -292,6 +296,10 @@ $('restart').onclick = () => { leaveOnline(); started = false; msg.hidden = true
 buildLevels(); showQuick(); showTab('camp');
 
 // Kıdemli asker ölmek üzereyken
+const surpriz = createSurpriz({ // haritadaki boş şeylere dokununca çıkan şakalar
+  ekran: (i, j) => toScreen(cam, i, j), isik: (i, j) => lightAt(ui.vision, i, j), ordu: () => ({ army: game.teams[0].army, look: lookOf(0) }),
+  soyle: (id, ordu) => sayLine(id, ordu === null ? 1 : PERDE[ordu]), ses: (ad, v) => playSound(ad, v), toz: (x, y) => fx.add({ type: 'dust', x, y }) });
+const gecit = createGecit(document.querySelector('.brand'), { get: () => ({ army, look: looks.look, gur: gurluk.v }), soyle: sayLine, ses: (ad, v) => playSound(ad, v) });
 const VET = ['Reisi kaybediyoruuuz!', 'Usta gidiyor, yetişiiin!', 'Bıyıklar elden gidiyooor!'];
 // Seçilen asker ve verilen emir seslendirilir
 let lastSel = 0, selDev = false; // selDev: yalnızca dev seçili, kalın sesle konuşur
@@ -351,7 +359,7 @@ function frame(now) {
   for (const e of game.events) if (e.team === 0 || isVisible(ui.vision, e.x, e.y)) {
     fx.add(e); playEvent(e, 0, hear(e)); playVoiceEvent(e, game); if (e.type === 'hit') heat = Math.min(1.6, heat + (e.team === 0 || e.ft === 0 ? 0.16 : 0.05));
     if (e.type === 'akin') { banner(`${e.n}. akın geliyor!`, 'Kaleni koru'); playSound('ofke', 0.4, { vary: 0 }); }
-    if (e.type === 'vet' && e.team === 0) toast(VET[Math.floor(Math.random() * VET.length)]);
+    if (e.type === 'vet' && e.team === 0 && VOICES[game.teams[0].army].kidemli.length) toast(VET[Math.floor(Math.random() * VET.length)]);
   }
   voiceSelection();
   game.events.length = 0;
@@ -375,7 +383,7 @@ function frame(now) {
   } else $('netwait').hidden = true;
   { const on = !!online && started && !ended; if (lafBtn.hidden === on) { lafBtn.hidden = !on; laflar.hidden = true; } lafBtn.classList.toggle('bekle', now - lafAt < 2000); }
   showTutorial(now);
-  if (!menu.hidden) { if (now - paradeAt > 32) { paradeAt = now; drawParade($('sahne'), now / 1000, army, looks.look); if (!tabs.look.hidden) looks.draw(now); } }
+  if (!menu.hidden) { if (now - paradeAt > 32) { paradeAt = now; gecit.ciz(now); if (!tabs.look.hidden) looks.draw(now); } }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -449,7 +457,7 @@ function drawRoom() {
 }
 // ---- Laf atma ----
 const lafBtn = $('lafbtn'), laflar = $('laflar'); let lafAt = -1e9;
-function buildLaflar() { // "Yetiş ortak!" yalnızca 2'ye 2'de çıkar
+function buildLaflar() { // ortağa giden laf yalnızca 2'ye 2'de çıkar
   laflar.textContent = ''; $('sozler').textContent = ''; loadLaflar();
   LAFLAR.forEach((l, i) => { if (l.ortak && !mateOf(game, 0)) return; const b = document.createElement('button'); b.textContent = l.soz; if (l.ortak) b.className = 'ortak'; b.onclick = () => { laflar.hidden = true; if (!online) return; lafAt = performance.now(); online.laf(i); soyle(0, i); }; laflar.append(b); });
 }
@@ -470,7 +478,7 @@ function drawNames() {
 { const c = cleanCode(new URLSearchParams(location.search).get('oda')); if (c.length === 6) { $('net-code').value = c; showTab('net'); netNote('Adını yaz ve Katıl\'a dokun.'); } }
 
 $('tut-skip').onclick = () => { if (tut) tut.skip(); };
-window.__game = () => ({ game, cam, ui, online, rig, tut, music: musicState(), kredi, saka }); // test/hata ayıklama için
+window.__game = () => ({ game, cam, ui, online, rig, tut, music: musicState(), kredi, saka, gecit, gurluk }); // test/hata ayıklama için
 
 // PWA: internetsiz çalışma için hizmet çalışanı (yalnızca https ya da localhost'ta kayıt olur)
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
