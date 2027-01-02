@@ -60,7 +60,7 @@ def army(a):  # 5: menü şakaları, 4: çevrimiçi laflar (Yeniçeri'nin sesi)
             text = OKU.get(text, text)
             if (a, key) in KORO and not laf:
                 koro(voice, text, ROOT / ids[-1]); continue
-            dev, bagir = key.startswith('dev') and key != 'dev' or a != 0 and key == 'dev', (a, key) in HAYKIR and not laf
+            dev, bagir = key.startswith('dev') and key != 'dev' or a != 0 and key == 'dev', (a, key) in HAYKIR and not laf or saka and sakalar[i][0][:-1] == 'k-sinir-' and sakalar[i][0][-1] != '4'
             p = DEV[a][1] * (1.06 if bagir else 1) if dev else SAKA[sakalar[i][1]] if saka else pitch * PITCH.get(key, 1)
             with tempfile.NamedTemporaryFile(suffix='.wav') as t:
                 with wave.open(t.name, 'wb') as w:

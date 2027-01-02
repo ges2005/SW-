@@ -59,13 +59,12 @@ export const adimlar = s => Object.entries(s).filter(([, v]) => v && v.soz);
 //   gid: ana ekranda gıdıklanan asker (gid-<ordu>-<sıra>), kus: küsünce, kusken: küskünken dokununca, baris: barışınca
 export const TEPKI = {
   'gid-0-0': [0, 'Hihihi! Dur ağam, gıdıklanıyorum!'], 'gid-0-1': [0, 'Bıyığa dokunma, daha yeni taradım!'], 'gid-0-2': [0, 'Yapma ulan, çayı dökeceğim!'],
-  'kus-0': [0, 'Küstüm. Arkamı dönüyorum.'], 'kusken-0': [0, 'Konuşmuyorum seninle.'], 'baris-0': [0, 'Barıştık. Ama bıyığa dokunmak yok!'],
   'gid-1-0': [1, 'Hohoho! Zırhın içinden nasıl gıdıkladın?'], 'gid-1-1': [1, 'Miğferime vurma, içerisi çınlıyor!'], 'gid-1-2': [1, 'Bak kılıcımı çekerim! Sıkışmasa çekerdim.'],
-  'kus-1': [1, 'Şövalye adam küsmez. Ben küstüm.'], 'kusken-1': [1, 'Meşgulüm, küsüyorum.'], 'baris-1': [1, 'Affettim. Çay varsa gelirim.'],
   'gid-2-0': [2, 'Yapma kardeşim, içime kum kaçtı!'], 'gid-2-1': [2, 'Peçeme dokunma, altında yemek var!'], 'gid-2-2': [2, 'Bir dokunuş iki çay. Yazdım hesabına.'],
-  'kus-2': [2, 'Pazarlık bitti, dükkânı kapattım!'], 'kusken-2': [2, 'Kapalıyız dedik ya!'], 'baris-2': [2, 'Tamam, barıştık. Hesabı ödedin say.'],
   'gid-3-0': [3, 'Hah hah! Sakalımda kuş uyuyordu, uyandırdın!'], 'gid-3-1': [3, 'Dur, baltam gıdıklanıyor!'], 'gid-3-2': [3, 'Bir daha dokun, seni gemiye alırım. Kürek çekersin.'],
-  'kus-3': [3, 'Viking küsmez. Sadece arkasını döner.'], 'kusken-3': [3, 'Sırtımı da elleme!'], 'baris-3': [3, 'Acıktım. O yüzden barıştık.'],
+  // fazla gıdıklayınca ekranın dibine gelip sırayla bunları söyler (kizgin.js); sonuncuda bıyığını çıkarıp cama yapıştırır
+  'sinir-0': [0, 'Bir daha yaparsan senin bıyıklarını uçururum!'], 'sinir-1': [0, 'Olum akıllı ol lan! Elin kolun rahat dursun!'],
+  'sinir-2': [0, 'Hâlâ dokunuyor ya! Camı kırar, gelirim oraya!'], 'sinir-3': [0, 'Parmağını ısırırım ha! Zaten acıktım!'], 'sinir-4': [0, 'Tamam ulan, pes! Al bıyığımı, sen tak!'],
   // haritada boş yere dokununca: ağaçta uyuyan asker, kaktüse oturan asker, ağaçtaki kuş, göldeki ve buzun altındaki balık, koyun
   'uyku-0': [0, 'Beş dakika daha, anne...'], 'uyku-1': [0, 'Savaş mı varmış? Beni kimse uyandırmadı!'], 'uyku-2': [0, 'Uyumuyordum, gözümü dinlendiriyordum!'], 'uyku-3': [0, 'Rüyamda kazanmıştık, niye uyandırdın?'],
   'kaktus-0': [0, 'Buraya oturulmuyormuş!'], 'kaktus-1': [0, 'Diken! Diken varmış burada!'],

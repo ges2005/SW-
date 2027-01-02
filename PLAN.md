@@ -219,7 +219,7 @@ Mantık ayrı olduğu için çizim/girdi değişse (başka kamera, yeni ekran) m
 - [x] Metinler `src/sakalar.js` (41 söz), çizim ve pencere `src/saka.js`, kayıtlar `ses/k-<tuş>-<adım>.mp3` (`scripts/voices.py`). "Bıyık kılların" sayacı telefonda durur, hiçbir şey açmaz. `npm run saka` bütün yolları dört ekran boyunda dolaşır.
 
 ## Dokununca çıkan şakalar
-- [x] **Ana ekrandaki askerler** (`src/gecit.js`): dokununca gıdıklanırlar, bıyıkları yüzlerinden fırlayıp geri konar. Kısa sürede altı kez dokununca küsüp arkalarını dönerler, yedi saniye sonra barışırlar.
+- [x] **Ana ekrandaki askerler** (`src/gecit.js`): dokununca gıdıklanırlar, bıyıkları yüzlerinden fırlayıp geri konar. Altı kez üst üste dokununca sinirlenir, ekranın dibine kadar yürür, karşıdan bize bakıp parmağını sallayarak söylenir (`src/kizgin.js`, çizim `onden`, `src/soldiers.js`). Üstüne gidildikçe beş sözü sırayla söyler; sonuncuda pes edip bıyığını cama yapıştırır. 25 saniye rahat bırakılırsa baştan başlar.
 - [x] **Haritadaki boş şeyler** (`src/surpriz.js`, çizimler `src/hayvanlar.js`): ağaçtan uyuyan asker düşer (her üçüncüde kuş çıkar), kaktüse oturan asker zıplar, gölden bıyıklı balık, buzun altından üşümüş balık çıkar, koyun laf atar, beşincide çekip gider. Yalnızca hiçbir asker seçili değilken ve sisin dışında çalışır; tamamen görüntüdür, simülasyona ve arkadaşın ekranına dokunmaz. Öğreticide kapalıdır.
 - [x] **Bıyık gürlüğü** (Ayarlar): hiçbir işe yaramayan kaydırıcı. Ana ekrandaki bıyıkları köseden ekrana sığmayana kadar büyütür, telefonda hatırlanır.
 - [x] Sözler `TEPKI` (`src/sakalar.js`), kayıtlar `ses/k-*.mp3`; `npm run dokun` hepsini dener. "Ver mehteri!" ile "As bayrakları" üç sesli koro, dev tellalı bağırarak okunur (`KORO`, `HAYKIR`, `scripts/voices.py`).
