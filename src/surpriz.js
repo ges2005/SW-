@@ -49,13 +49,13 @@ export function createSurpriz({ ekran, isik, ordu, soyle, ses, toz }) {
     if (T - k.zip < 0.5) return; k.zip = T; if (++k.vur >= 5) { k.kac = T; k.ki = q.i; k.kj = q.j; k.yon = derin(q.i + 2.5, q.j - 2.5) >= derin(q.i - 2.5, q.j + 2.5) ? 1 : -1; de(k, 'koyun-son'); return; }
     de(k, sirada('koyun', 4));
   }
-  const de = (x, ad) => { for (let n = olay.length; n--;) if (olay[n].tur === 'soz' && olay[n].x === x) olay.splice(n, 1); olay.push({ tur: 'soz', x, t0: T, ad, dedi: true }); soyle(`k-${ad}`, null); };
+  const de = (x, ad) => { for (let n = olay.length; n--;) if (olay[n].tur === 'soz' && olay[n].x === x) olay.splice(n, 1); olay.push({ tur: 'soz', x, t0: T, ad, dedi: true }); soyle(`k-${ad}`); };
 
   // her karede: harita değiştiyse yeniden kur, süresi dolanı sil, sözleri zamanında söylet
   function adim(g, l, t) {
     if (land !== l || t < T - 1) { land = l; derin = g.field.depth; olay.length = 0; sayac = {}; koyunlar = koyunYerleri(g.field, g.points, l); } T = t;
     for (let n = olay.length; n--;) { const o = olay[n], q = T - o.t0; if (q > (o.tur === 'soz' ? 1.3 + TEPKI[o.ad][1].length * 0.045 : SURE[o.tur])) { olay.splice(n, 1); continue; }
-      if (!o.dedi && q > SOZ[o.tur]) { o.dedi = true; soyle(`k-${o.ad}`, o.tur === 'asker' || o.tur === 'kaktus' ? ordu().army : null); }
+      if (!o.dedi && q > SOZ[o.tur]) { o.dedi = true; soyle(`k-${o.ad}`, o.tur === 'asker' || o.tur === 'kaktus' ? ordu().army : 0); }
       if (o.tur === 'asker' && !o.ani && q > 0.62) { o.ani = 1; ses('dus', 0.35); for (let k = 0; k < 4; k++) toz(o.x.i + 0.2 + o.yon * 0.25, o.x.j + 0.2 - o.yon * 0.25); }
       if (o.tur === 'balik' && !o.ani && q > SURE.balik - 0.4) { o.ani = 1; ses('su', 0.35); } }
   }

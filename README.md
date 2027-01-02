@@ -20,3 +20,6 @@ npm run armies   # dört ordunun kazanma oranları
 - [PLAN.md](PLAN.md): mimari, aşamalar, ölçüm sonuçları
 - [MEKANIKLER.md](MEKANIKLER.md): oyunun çekirdek mekanikleri
 - [docs/YAYIN-VE-MOBIL.md](docs/YAYIN-VE-MOBIL.md): yayınlama (Pages), Android APK ve iOS için yapılacaklar
+
+## Sesler
+Askerlerin konuşmaları gerçek kişilere ait değildir; yapay zekâyla üretildi ([Supertonic 3](https://github.com/supertone-inc/supertonic), © Supertone Inc., OpenRAIL-M). Müzik ve savaş sesleri `scripts/sfx.py` ile sentezlenir.

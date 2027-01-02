@@ -76,5 +76,7 @@ export const TEPKI = {
   // Ayarlar'daki Bıyık gürlüğü
   'gur-0': [0, 'Köse oldum! Kimse beni ciddiye almıyor!'], 'gur-1': [0, 'Dur ağam, bıyık ekrana sığmıyor!'],
 };
+// oyuncunun kendi askerinin söyledikleri: her ordunun sesiyle ayrı kaydı vardır (k-<ad>, k-<ad>-1, -2, -3)
+export const ORDULU = /^(sinir|uyku|kaktus)-/;
 // seslendirilecek bütün satırlar: [dosya adı, ses, söz]
-export const KAYITLAR = [...Object.entries(SAKALAR).flatMap(([k, s]) => adimlar(s).map(([a, v]) => [`k-${k}-${a}`, v.k, v.soz])), ...Object.entries(TEPKI).map(([k, [ses, soz]]) => [`k-${k}`, ses, soz])];
+export const KAYITLAR = [...Object.entries(SAKALAR).flatMap(([k, s]) => adimlar(s).map(([a, v]) => [`k-${k}-${a}`, v.k, v.soz])), ...Object.entries(TEPKI).flatMap(([k, [ses, soz]]) => (ORDULU.test(k) ? [0, 1, 2, 3].map(a => [`k-${k}${a ? '-' + a : ''}`, a, soz]) : [[`k-${k}`, ses, soz]]))];
