@@ -3,7 +3,7 @@ import { createGame, step, spawnProgress, prodBlock, ownedCount, unitCount, capa
 import { createAI, stepAI, DIFFICULTY } from './ai.js';
 import { render, toScreen, toWorld, clampCam, setArmies, setLooks, lookOf, teamColor } from './iso.js';
 import { drawSoldier } from './soldiers.js';
-import { say, sayLaf, sayLine, PERDE, loadVoices, loadCries, loadLaflar, playVoiceEvent } from './voice.js';
+import { say, sayLaf, sayLine, loadVoices, loadCries, loadLaflar, playVoiceEvent } from './voice.js';
 import { LAFLAR, VOICES } from './voices.js';
 import { bindInput, lockPage } from './input.js';
 import { createFx, calm } from './fx.js';
@@ -298,8 +298,8 @@ buildLevels(); showQuick(); showTab('camp');
 // Kıdemli asker ölmek üzereyken
 const surpriz = createSurpriz({ // haritadaki boş şeylere dokununca çıkan şakalar
   ekran: (i, j) => toScreen(cam, i, j), isik: (i, j) => lightAt(ui.vision, i, j), ordu: () => ({ army: game.teams[0].army, look: lookOf(0) }),
-  soyle: (id, ordu) => sayLine(id, ordu === null ? 1 : PERDE[ordu]), ses: (ad, v) => playSound(ad, v), toz: (x, y) => fx.add({ type: 'dust', x, y }) });
-const gecit = createGecit(document.querySelector('.brand'), { get: () => ({ army, look: looks.look, gur: gurluk.v }), soyle: (id, ordu) => sayLine(id, ordu === undefined ? 1 : PERDE[ordu]), ses: (ad, v) => playSound(ad, v) });
+  soyle: sayLine, ses: (ad, v) => playSound(ad, v), toz: (x, y) => fx.add({ type: 'dust', x, y }) });
+const gecit = createGecit(document.querySelector('.brand'), { get: () => ({ army, look: looks.look, gur: gurluk.v }), soyle: sayLine, ses: (ad, v) => playSound(ad, v) });
 const VET = ['Reisi kaybediyoruuuz!', 'Usta gidiyor, yetişiiin!', 'Bıyıklar elden gidiyooor!'];
 // Seçilen asker ve verilen emir seslendirilir
 let lastSel = 0, selDev = false; // selDev: yalnızca dev seçili, kalın sesle konuşur
@@ -430,7 +430,7 @@ async function sendLink(text, ek, done) { // telefonun paylaşma penceresi; yoks
 $('net-share').onclick = () => sendLink(`BıyıkLord odama gel! Oda kodu: ${online.code}`, '?oda=' + online.code, () => toast('Davet linki kopyalandı'));
 // Ana ekranın sağ üstündeki menü
 $('am-kredi').onclick = () => { anaMenu.hidden = true; kredi.ac(); };
-const anaMenu = $('anamenu'), saka = createSaka($('saka'), anaMenu, { soyle: sayLine, ses: (ad, v) => playSound(ad, v) }); // menünün işe yaramayan tuşları
+const anaMenu = $('anamenu'), saka = createSaka($('saka'), anaMenu, { soyle: id => sayLine(id), ses: (ad, v) => playSound(ad, v) }); // menünün işe yaramayan tuşları
 $('m-menu').onclick = () => { $('am-paylas').lastChild.textContent = 'Oyunu arkadaşına gönder'; anaMenu.hidden = false; kredi.hazirla(); saka.kayitlar.forEach(loadSound); };
 anaMenu.onclick = e => { if (e.target === anaMenu || e.target.closest('#am-kapat')) anaMenu.hidden = true; };
 $('am-ogren').onclick = () => { anaMenu.hidden = true; playLevel(LEVELS.findIndex(l => l.tutorial)); };
@@ -458,7 +458,7 @@ function drawRoom() {
 // ---- Laf atma ----
 const lafBtn = $('lafbtn'), laflar = $('laflar'); let lafAt = -1e9;
 function buildLaflar() { // ortağa giden laf yalnızca 2'ye 2'de çıkar
-  laflar.textContent = ''; $('sozler').textContent = ''; loadLaflar();
+  laflar.textContent = ''; $('sozler').textContent = ''; loadLaflar(game.teams.map(t => t.army));
   LAFLAR.forEach((l, i) => { if (l.ortak && !mateOf(game, 0)) return; const b = document.createElement('button'); b.textContent = l.soz; if (l.ortak) b.className = 'ortak'; b.onclick = () => { laflar.hidden = true; if (!online) return; lafAt = performance.now(); online.laf(i); soyle(0, i); }; laflar.append(b); });
 }
 lafBtn.onclick = () => { if (performance.now() - lafAt > 2000) laflar.hidden = !laflar.hidden; };

@@ -7,8 +7,11 @@ export function loadVoices(armies) {
 }
 export function loadCries() { for (const [kind, n] of Object.entries(CRIES)) for (let i = 0; i < n; i++) load(`c-${kind}-${i}`); }
 
-export const loadLaflar = () => LAFLAR.forEach((_, i) => load(`l-${i}`));
+// Her ordunun askeri kendi sesiyle söyler: 0 <ad>, ötekiler <ad>-<ordu>
+const kayit = (ad, ordu) => (ordu ? `${ad}-${ordu}` : ad);
+export const loadLaflar = ordular => ordular.forEach(a => LAFLAR.forEach((_, i) => load(kayit(`l-${i}`, a))));
 
+const KAT = 1.35; // konuşmalar doğal kalsın diye az sıkıştırılmıştır: müziğin altında kalmasın diye burada yükseltilir (en yüksek tepe 0,78)
 let busyUntil = 0, prevLine = '';
 // Aynı anda tek ses: oyuncunun emir/uyarı sesleri (urgent) öncekini beklemez
 // giant: aynı durumun dev sözü (dev… anahtarları) çalınır
@@ -22,21 +25,20 @@ export async function say(army, key, urgent = false, vol = 0.9, giant = false, p
   loadVoices([army]);
   const d = await soundBuffer(prevLine); if (!d) return;
   busyUntil = performance.now() + d.duration * 1000 + (urgent ? 0 : 500);
-  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; g.gain.value = vol; s.connect(g).connect(channel('voice')); s.start(); duck(d.duration);
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; s.playbackRate.value = 0.98 + Math.random() * 0.04; /* insan aynı sözü iki kez tıpatıp aynı söylemez */ g.gain.value = vol * KAT; s.connect(g).connect(channel('voice')); s.start(); duck(d.duration);
 }
 
-// Sataşma: kayıt tektir, her ordu kendi perdesinden söyler
-export const PERDE = [1, 1.07, 1.15, 0.86];
+// Sataşma: söyleyenin ordusunun sesiyle
 export async function sayLaf(i, army) {
-  const ac = audioContext(); if (!ac) return; const d = await soundBuffer(`l-${i}`); if (!d) return;
-  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; s.playbackRate.value = PERDE[army]; g.gain.value = 0.9; s.connect(g).connect(channel('voice')); s.start(); duck(d.duration); busyUntil = performance.now() + d.duration * 1000;
+  const ac = audioContext(); if (!ac) return; const d = await soundBuffer(kayit(`l-${i}`, army)); if (!d) return;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = d; g.gain.value = 0.9 * KAT; s.connect(g).connect(channel('voice')); s.start(); duck(d.duration); busyUntil = performance.now() + d.duration * 1000;
 }
 
-// Menüdeki şakaların sözleri: yenisi başlayınca eskisi susar; id yoksa yalnızca susar
+// Menüdeki şakaların sözleri: yenisi başlayınca eskisi susar; id yoksa yalnızca susar. ordu: söz her ordunun sesiyle kayıtlıysa (ORDULU) kimin söylediği
 let soz = null, sozNo = 0;
-export async function sayLine(id, hiz = 1) {
+export async function sayLine(id, ordu = 0) {
   const n = ++sozNo; if (soz) { try { soz.stop(); } catch { /* bitmiş */ } soz = null; } const ac = audioContext(); if (!id || !ac) return;
-  const d = await soundBuffer(id); if (!d || n !== sozNo) return; soz = ac.createBufferSource(); const g = ac.createGain(); soz.buffer = d; soz.playbackRate.value = hiz; g.gain.value = 0.95; soz.connect(g).connect(channel('voice')); soz.start(); duck(d.duration);
+  const d = await soundBuffer(kayit(id, ordu)); if (!d || n !== sozNo) return; soz = ac.createBufferSource(); const g = ac.createGain(); soz.buffer = d; g.gain.value = 0.9 * KAT; soz.connect(g).connect(channel('voice')); soz.start(); duck(d.duration);
 }
 
 // Sözsüz düşman sesi: kendi sırası vardır, oyuncunun askerlerinin konuşmasını kesmez ve bekletmez
