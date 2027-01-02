@@ -127,7 +127,9 @@
   #menu>*{flex:none}
   .brand{position:relative;width:min(460px,100%);height:176px;text-align:center}
   .brand canvas{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);width:min(460px,100vw);height:150px}.brand #biyiklar{width:100vw;height:calc(100% + 134px);bottom:-120px;pointer-events:none}.brand~*{position:relative;z-index:1}
-  #balon{position:absolute;z-index:3;top:-2px;max-width:min(240px,64vw);box-sizing:border-box;padding:7px 13px 5px;border-radius:17px;color:#1c1522;background:#fff;font:700 15px/1.18 var(--f);text-align:center;text-wrap:balance;box-shadow:0 0 0 2.5px #1c1522,0 5px 10px #0005;pointer-events:none}#balon::after{content:"";position:absolute;top:100%;left:var(--uc,50%);margin:-1px 0 0 -8px;border:8px solid transparent;border-top:11px solid #fff;filter:drop-shadow(0 2.500px 0 #1c1522)}#balon.gel{animation:balon .3s cubic-bezier(.3,1.8,.5,1) both}@keyframes balon{from{transform:scale(.4)}}
+  #balon{position:absolute;z-index:3;top:-2px;max-width:min(240px,64vw);font:700 15px/1.18 var(--f);padding:7px 13px 5px;border-radius:17px}
+  #kizgin{position:fixed;inset:0;z-index:4;overflow:hidden}#kizgin canvas{position:absolute;inset:0;width:100%;height:100%}#kbalon{position:absolute;left:50%;translate:-50%;margin:0;width:max-content;max-width:min(350px,88vw);font:800 clamp(19px,5.6vw,25px)/1.14 var(--f);padding:12px 20px 9px;border-radius:24px;transform-origin:50% 100%;white-space:pre-line}
+  #balon,#kbalon{box-sizing:border-box;color:#1c1522;background:#fff;text-align:center;text-wrap:balance;box-shadow:0 0 0 2.5px #1c1522,0 5px 10px #0005;pointer-events:none}#balon::after,#kbalon::after{content:"";position:absolute;top:100%;left:var(--uc,50%);margin:-1px 0 0 -8px;border:8px solid transparent;border-top:11px solid #fff;filter:drop-shadow(0 2.500px 0 #1c1522)}#balon.gel,#kbalon.gel{animation:balon .3s cubic-bezier(.3,1.8,.5,1) both}@keyframes balon{from{transform:scale(.4)}}
   .brand h1{position:relative;z-index:1;margin:0;font:800 min(46px,11vw)/1 var(--f);letter-spacing:.02em;color:#fff;text-shadow:var(--kenar)}
   .brand h1 span{color:var(--altin);margin-left:.22em}
   .brand button{position:absolute;z-index:2;top:0;width:46px;min-width:0;height:44px;min-height:0;padding:0;display:grid;place-items:center}#m-sound{left:0}#m-menu{right:0}
@@ -302,6 +304,7 @@
     <div class="opt"><label>Sancak</label><div class="kay" id="lk-sancak"></div></div>
     <div class="opt"><label>Zafer sevinci</label><div class="kay" id="lk-sevinc"></div></div>
   </section>
+  <div id="kizgin" hidden><canvas></canvas><p id="kbalon" role="status" hidden></p></div>
 </div>
 <div id="secim" role="dialog" aria-modal="true" hidden><div></div></div>
 <div id="pause" hidden><span>Duraklatıldı</span><div class="col"><button id="p-resume" class="primary" data-ic="devam">Devam</button><div id="p-vol"></div><button id="p-restart" data-ic="yeniden">Yeniden başla</button><button id="p-menu" data-ic="ev">Ana menü</button></div></div>

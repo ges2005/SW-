@@ -299,7 +299,7 @@ buildLevels(); showQuick(); showTab('camp');
 const surpriz = createSurpriz({ // haritadaki boş şeylere dokununca çıkan şakalar
   ekran: (i, j) => toScreen(cam, i, j), isik: (i, j) => lightAt(ui.vision, i, j), ordu: () => ({ army: game.teams[0].army, look: lookOf(0) }),
   soyle: (id, ordu) => sayLine(id, ordu === null ? 1 : PERDE[ordu]), ses: (ad, v) => playSound(ad, v), toz: (x, y) => fx.add({ type: 'dust', x, y }) });
-const gecit = createGecit(document.querySelector('.brand'), { get: () => ({ army, look: looks.look, gur: gurluk.v }), soyle: sayLine, ses: (ad, v) => playSound(ad, v) });
+const gecit = createGecit(document.querySelector('.brand'), { get: () => ({ army, look: looks.look, gur: gurluk.v }), soyle: (id, ordu) => sayLine(id, ordu === undefined ? 1 : PERDE[ordu]), ses: (ad, v) => playSound(ad, v) });
 const VET = ['Reisi kaybediyoruuuz!', 'Usta gidiyor, yetişiiin!', 'Bıyıklar elden gidiyooor!'];
 // Seçilen asker ve verilen emir seslendirilir
 let lastSel = 0, selDev = false; // selDev: yalnızca dev seçili, kalın sesle konuşur
@@ -383,7 +383,7 @@ function frame(now) {
   } else $('netwait').hidden = true;
   { const on = !!online && started && !ended; if (lafBtn.hidden === on) { lafBtn.hidden = !on; laflar.hidden = true; } lafBtn.classList.toggle('bekle', now - lafAt < 2000); }
   showTutorial(now);
-  if (!menu.hidden) { if (now - paradeAt > 32) { paradeAt = now; gecit.ciz(now); if (!tabs.look.hidden) looks.draw(now); } }
+  if (!menu.hidden) { if (now - paradeAt > (gecit.mesgul ? 12 : 32)) { paradeAt = now; gecit.ciz(now); if (!tabs.look.hidden) looks.draw(now); } }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

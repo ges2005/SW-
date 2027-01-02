@@ -51,13 +51,16 @@ const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
 // Silah eli duruşları: [x, y, açı]. dinlenme / geriye alma / vuruş
 const POSE = { savur: [[8, -20, -62], [-1, -34, -128], [14, -20, 28]], durt: [[7, -21, -78], [-2, -22, -8], [13, -23, -3]] };
 
+// Karşıdan çizilen askerin ayaktan tepeye boyu (konuşma balonu başının hemen üstünde dursun)
+export const boyu = (army, type) => ({ bork: 66, kavuk: 61, cicak: 68, zincir: 52, genis: 55, kova: 56, sarik: 57, kefiye: 53, sivri: 69, gozluklu: 54, orgu: 50, boynuz: 61 }[ARMY[army][type].head]);
+
 export function drawSoldier(ctx, o) {
-  const A = ARMY[o.army], K = A[o.type], cool = CFG.types[o.type].cooldown;
+  const A = ARMY[o.army], K = A[o.type], cool = CFG.types[o.type].cooldown, ince = o.ince || 1; // ince: dev gibi büyütülünce dış çizgiler kalınlaşmasın
   const F = o.flash ? () => '#fff' : c => c; // vurulunca kısa beyaz parlama
-  const shape = (d, fill, w = 1.1) => { const p = typeof d === 'string' ? path(d) : d; ctx.fillStyle = F(fill); ctx.fill(p); if (w) { ctx.strokeStyle = INK; ctx.lineWidth = w; ctx.stroke(p); } };
-  const limb = (x0, y0, x1, y1, w, c) => { for (const [lw, s] of [[w + 1.9, INK], [w, F(c)]]) { ctx.strokeStyle = s; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); } };
+  const shape = (d, fill, w = 1.1) => { const p = typeof d === 'string' ? path(d) : d; ctx.fillStyle = F(fill); ctx.fill(p); if (w) { ctx.strokeStyle = INK; ctx.lineWidth = w * ince; ctx.stroke(p); } };
+  const limb = (x0, y0, x1, y1, w, c) => { for (const [lw, s] of [[w + 1.9 * ince, INK], [w, F(c)]]) { ctx.strokeStyle = s; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); } };
   const line = (d, c, w) => { ctx.strokeStyle = c === INK ? c : F(c); ctx.lineWidth = w; ctx.stroke(path(d)); };
-  const disc = (x, y, r, c, w = 1.1) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = F(c); ctx.fill(); if (w) { ctx.strokeStyle = INK; ctx.lineWidth = w; ctx.stroke(); } };
+  const disc = (x, y, r, c, w = 1.1) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = F(c); ctx.fill(); if (w) { ctx.strokeStyle = INK; ctx.lineWidth = w * ince; ctx.stroke(); } };
 
   const el = o.cd > 0 ? Math.max(0, cool - o.cd) : 9;    // son vuruştan beri geçen süre
   // boştayken arada bir: bıyık burma, silah çevirme, gerinme (her askerin sırası farklı)
@@ -107,6 +110,7 @@ export function drawSoldier(ctx, o) {
   if (o.army === 2) { line(`M-5 -28 L4 -17 L5 ${hem + 1}`, A.trim, 1.4); line('M-6.3 -17 H6.3', '#b3372b', 3); if (o.type !== 'zirh') line(`M-5 -16 L${-8 - wave} -8`, '#b3372b', 2); }
   if (o.army === 3) { line('M-6.3 -16.5 H6.3', '#4b3524', 2.6); disc(0, -16.5, 1.7, GOLD, 0.8); shape('M-7.5 -27 Q-6 -32 0 -31 Q6 -32 7.5 -27 Q5 -24.5 3 -26 Q0 -23.5 -3 -26 Q-5 -24.5 -7.5 -27 Z', A.fur); }
 
+  if (o.on) { onden(); ctx.restore(); return; }
   // baş
   if (K.head === 'kefiye') shape(`M-6 -40 Q-9 -32 ${-10 - wave} -23 L-1 -26 L2 -33 Z`, A.trim);
   if (K.head === 'orgu') limb(-5, -36, -9 - wave * 0.6, -25, 2.8, '#d9822b');
@@ -126,6 +130,29 @@ export function drawSoldier(ctx, o) {
   function eyes2() { // göz kırpma; darbe alınca gözler kısılır; gülerken ^ ^
     ctx.fillStyle = INK; if (o.gul) { line('M.6 -35.6 L2.4 -37.8 L4 -35.6 M4.6 -35.6 L6 -37.6 L7 -35.8', INK, 1.1); return; } const shut = o.hurt > 0.3 || o.fall || (o.t * 0.9 + o.id * 1.3) % 3.4 < 0.12;
     if (shut) { ctx.fillRect(1.2, -36.8, 2.2, 0.9); ctx.fillRect(4.3, -36.8, 2.1, 0.9); } else { ctx.fillRect(1.6, -37.6, 1.5, 2.1); ctx.fillRect(4.6, -37.6, 1.4, 2.1); }
+  }
+  // Karşıdan, kızgın (kizgin.js): bir eli belinde, öteki parmağını sallar. konus: ağız 0..1, parmak: açı, buhar: kulaklarından tüter
+  function onden() {
+    const kol = K.plate || o.army === 1 ? STEEL2 : A.coat, M = 0.6, kil = [INK, '#5a3216', '#20160f', '#b5651d'][o.army], kova = K.head === 'kova', ag = o.konus || 0;
+    limb(-6, -26, -13, -20.5, 3.8, kol); limb(-13, -20.5, -7.4, -15.6, 3.6, kol); disc(-7, -15.4, 2.3, A.skin, 0.9);
+    ctx.save(); ctx.translate(0, -28); ctx.scale(1.28, 1.28); ctx.translate(0, 28);
+    if (o.buhar) for (const s of [-1, 1]) for (let n = 0; n < 3; n++) { const a = (o.t * 1.1 + n / 3) % 1; ctx.globalAlpha = (1 - a) * 0.85; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(M + s * (7.5 + a * 9), -36.5 - a * 5, 0.9 + a * 2.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    if (K.head === 'kefiye') shape(`M-6 -40 Q-10 -32 ${-9 - wave} -24 L${10 + wave} -24 Q11 -32 7.2 -40 Z`, A.trim); if (K.head === 'orgu') for (const s of [-1, 1]) limb(M + s * 5.8, -35, M + s * (7.4 + wave * 0.4), -25, 2.6, '#d9822b');
+    if (K.head === 'zincir') shape('M-7.4 -29 Q-8 -45 .6 -45 Q9.2 -45 8.6 -29 Q.6 -25.6 -7.4 -29 Z', STEEL2); else if (!kova) for (const s of [-1, 1]) disc(M + s * 6.3, -35.4, 1.5, A.skin, 0.9);
+    disc(M, -36, K.head === 'zincir' ? 5.6 : 6.4, A.skin); if (kova) headgear();
+    if (!kova) { ctx.fillStyle = 'rgba(224,52,36,.34)'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(M + s * 3.9, -33.9, 1.7, 1.2, 0, 0, 7); ctx.fill(); } }
+    if (o.army === 3) shape('M-5.9 -35.4 Q-5.4 -24.6 .6 -22.6 Q6.6 -24.6 7.1 -35.4 Q4.4 -32.2 .6 -32.8 Q-3.2 -32.2 -5.9 -35.4 Z', '#d9822b'); else if (o.army === 2 && o.type !== 'piyon') shape('M-5.4 -34.6 Q-4.4 -28.4 .6 -27.6 Q5.6 -28.4 6.6 -34.6 Q.6 -31.6 -5.4 -34.6 Z', '#20160f', 0.7);
+    const pece = o.army === 2 && o.type === 'piyon'; if (!kova && !pece) { ctx.fillStyle = '#5a1420'; ctx.strokeStyle = INK; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.ellipse(M, -30.7 + ag * 0.5, 2.3, 0.45 + ag * 1.35, 0, 0, 7); ctx.fill(); ctx.stroke(); if (ag > 0.3) { ctx.fillStyle = '#fff'; ctx.fillRect(M - 1.5, -31.5, 3, 0.7); } }
+    for (const s of [-1, 1]) { // kaşın altından dik dik bakar
+      const x = M + s * 2.6, y = kova ? -38.9 : -36.5, r = kova ? 1.05 : 1.95, i = y - r * 0.28, d = y - r * 1.15; ctx.save(); ctx.beginPath(); ctx.moveTo(M, i); ctx.lineTo(M + s * 6, d); ctx.lineTo(M + s * 6, y + 3); ctx.lineTo(M, y + 3); ctx.closePath(); ctx.clip();
+      ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.95, 0, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.5; ctx.stroke(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x - s * 0.35, y + r * 0.14, r * 0.46, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x - s * 0.35 + 0.3, y - r * 0.05, r * 0.14, 0, 7); ctx.fill(); ctx.restore();
+      if (!kova) line(`M${M + s * 0.5} ${i - 0.1} L${M + s * 5} ${d - 0.3}`, kil, 1.35);
+    }
+    if (!kova) { shape('M-.5 -35.4 Q-1.5 -32.9 .6 -32.8 Q2.7 -32.9 1.7 -35.4', A.skin, 0); line('M-.9 -34.2 Q-1 -32.9 .6 -32.8 Q2.2 -32.9 2.1 -34.2', '#8a4f33', 0.55); }
+    if (pece) shape(`M-6 -34.2 Q.6 -35.6 7.2 -34.2 Q7.2 -28 ${M} ${-26.2 + ag} Q-6 -28 -6 -34.2 Z`, A.trim);
+    if (!kova) headgear(); if (!o.kel) { ctx.save(); ctx.translate(M, -32.6 - ag * 0.5); ctx.scale(0.86, 0.86); drawBiyik(ctx, o.army, o.look); ctx.restore(); }
+    ctx.restore(); // sallanan parmak en önde
+    limb(6, -26, 13.6, -20.5, 3.8, kol); ctx.save(); ctx.translate(13.6, -20.5); ctx.rotate((o.parmak || 0) * 0.6); limb(0, 0, 1, -9, 3.6, kol); ctx.translate(1.2, -10.6); ctx.rotate(o.parmak || 0); limb(0.2, -1, 0.2, -6.6, 1.7, A.skin); disc(0, 0, 2.6, A.skin, 0.9); line('M-1.9 -.5 H1.3 M-1.8 .9 H1.2', '#8a4f33', 0.5); limb(-1.8, 0.6, 0.9, 1.4, 1.1, A.skin); ctx.restore();
   }
   function whisker(x, y, k) { // oyuncunun seçtiği bıyık
     const L = o.look; if (o.kel || !L || !L.biyik || !BIYIK[L.biyik]) return;
@@ -203,32 +230,33 @@ export function drawSoldier(ctx, o) {
     }
   }
   function headgear() {
-    const h = K.head;
+    const h = K.head, B = o.on ? 0.6 : 3.8; // B: burunluk, karşıdan bakınca ortada
     if (h === 'bork') { // arkaya devrilen uzun keçe börk, önünde altın kaşıklık
       shape('M-3 -57 Q-14 -58 -12.5 -33 L-6.5 -34 Q-7 -46 -1 -50 Z', '#e6e0d0');
       shape('M-6.6 -39 L-5.4 -52 Q-3 -58.5 3 -56.5 Q6.4 -50 7.4 -39 Z', '#fbf7ec');
-      line('M-6.3 -40.2 L7 -40.2', A.coat, 3.2); line('M4 -42 L3 -51', GOLD, 2.2); disc(2.8, -52, 1.6, '#e02a3c', 0.8);
+      line('M-6.3 -40.2 L7 -40.2', A.coat, 3.2); if (o.on) { line('M.6 -42 V-51', GOLD, 2.2); disc(0.6, -52, 1.6, '#e02a3c', 0.8); } else { line('M4 -42 L3 -51', GOLD, 2.2); disc(2.8, -52, 1.6, '#e02a3c', 0.8); }
     } else if (h === 'kavuk') { // sarılı kavuk
       shape('M-4 -44 Q0 -53 5 -44 Z', A.coat); shape('M-7.6 -39 Q-9 -46 0 -46.5 Q9.6 -46 8.4 -39 Q0 -42 -7.6 -39 Z', '#fbf7ec');
       line('M-6 -41 Q0 -46 6 -44.6 M-2 -40.6 Q3 -43.6 7.8 -41.6', '#c9c1ad', 1); disc(5, -44, 1.5, '#e02a3c', 0.8);
     } else if (h === 'cicak') { // çiçak miğfer: sivri tepe, sorguç, ense
-      shape('M-6 -38 L-8 -29 L-3 -30 Z', STEEL2); shape('M-6.6 -38.6 Q-6 -47 1 -54 Q8 -47 8 -38.6 Z', STEEL); line('M-6.4 -39.6 H7.8', GOLD, 2.6); line('M4 -40 L5.4 -34', GOLD, 1.8);
+      shape('M-6 -38 L-8 -29 L-3 -30 Z', STEEL2); shape('M-6.6 -38.6 Q-6 -47 1 -54 Q8 -47 8 -38.6 Z', STEEL); line('M-6.4 -39.6 H7.8', GOLD, 2.6); line(o.on ? 'M.6 -40 V-34.4' : 'M4 -40 L5.4 -34', GOLD, 1.8);
       shape(`M1 -54 Q-3 -61 ${-9 - wave} -58 Q-6 -52 1 -53 Z`, '#fff'); line('M1 -46 L1 -53', '#fff', 1.2);
     } else if (h === 'zincir') { shape('M-6.4 -40.5 Q0 -49 7.6 -40.5 Q0 -43 -6.4 -40.5 Z', STEEL); line('M-6 -33 Q0 -29.5 6.6 -33', '#6f7b89', 1); }
     else if (h === 'genis') { shape('M-5.6 -40 Q-5 -48 0.6 -48 Q6.4 -48 7 -40 Z', STEEL); shape('M-10 -39 Q0.6 -43 11.4 -39 Q0.6 -36.4 -10 -39 Z', STEEL2); }
     else if (h === 'kova') { // büyük kova miğfer: haç biçimli göz yarığı
       shape('M-6.6 -47 Q0.6 -49 7.8 -47 L8.4 -31 Q3 -27.6 -5.8 -30 Z', STEEL);
-      if (!o.back) { line('M-2 -39 H8', INK, 2); line('M4 -46 V-30', GOLD, 1.5); ctx.fillStyle = INK; for (const y of [-35, -33]) ctx.fillRect(0, y, 1.1, 1.1); }
+      if (o.on) { line('M.6 -47 V-30', GOLD, 1.5); line('M-4.8 -39 H6', INK, 2.9); ctx.fillStyle = INK; for (const y of [-34.5, -32.6]) for (const x of [-3.4, -1.4, 2, 4]) ctx.fillRect(x, y, 0.9, 0.9); }
+      else if (!o.back) { line('M-2 -39 H8', INK, 2); line('M4 -46 V-30', GOLD, 1.5); ctx.fillStyle = INK; for (const y of [-35, -33]) ctx.fillRect(0, y, 1.1, 1.1); }
     } else if (h === 'sarik') { // iri sarık, arkada sallanan uç
       shape(`M-6 -42 Q-12 -38 ${-12 - wave} -28 L${-8 - wave} -28 Q-7 -36 -3 -38 Z`, A.coat);
       shape('M-7.4 -39 Q-10.6 -48 0.6 -49.6 Q11 -48 8.4 -39 Q0 -41.6 -7.4 -39 Z', A.trim); line('M-7 -42 Q0 -49 8 -45.6 M-3 -40.4 Q4 -44 9 -42', A.dark, 1.2); disc(4.6, -45.6, 1.7, '#2aa7c9', 0.8);
     } else if (h === 'kefiye') { shape('M-6.6 -37 Q-8 -46.4 0.6 -46.4 Q9 -46 7.4 -38 Q0 -42 -6.6 -37 Z', A.trim); line('M-6.6 -41.4 Q0.6 -45 7.8 -41.4', INK, 2); }
     else if (h === 'sivri') { shape('M-6.4 -38 L-7.6 -28.4 L-1.6 -29.4 L-2.6 -38 Z', STEEL2); shape('M-6.6 -38.6 Q-6 -46 0.8 -56 Q8 -46 8 -38.6 Z', GOLD); line('M-6.4 -39.6 H7.8', '#fff3d6', 2.4); line('M0.8 -56 V-59', INK, 1.4); }
-    else if (h === 'gozluklu') { shape('M-6.4 -38 Q-6.4 -46.6 0.8 -46.8 Q8 -46.6 7.8 -38 Z', STEEL); line('M0.8 -46.6 V-39 M-6.2 -39 H7.6', STEEL2, 1.8); if (!o.back) line('M3.8 -39 V-34', STEEL2, 1.8); }
+    else if (h === 'gozluklu') { shape('M-6.4 -38 Q-6.4 -46.6 0.8 -46.8 Q8 -46.6 7.8 -38 Z', STEEL); line('M0.8 -46.6 V-39 M-6.2 -39 H7.6', STEEL2, 1.8); if (!o.back) line(`M${B} -39 V-34`, STEEL2, 1.8); }
     else if (h === 'orgu') { shape('M-6.4 -35 Q-8 -44.4 0.6 -44 Q8.6 -44 7.2 -38.6 Q1 -41.6 -3 -38 Z', '#d9822b'); line('M-6 -39.6 Q1 -43 7.4 -40', A.coat, 2.2); }
     else if (h === 'boynuz') {
       shape('M-5 -42 Q-14 -42 -13 -53 Q-9.6 -46.6 -4 -46.4 Z', '#f4ead2'); shape('M6 -42 Q15 -42 14 -53 Q10.6 -46.6 5 -46.4 Z', '#f4ead2');
-      shape('M-6.6 -38 Q-6.6 -47.6 0.8 -47.8 Q8.2 -47.6 8 -38 Z', STEEL2); line('M-6.4 -39 H7.8', GOLD, 2.2); if (!o.back) line('M3.8 -39 V-34', GOLD, 1.8);
+      shape('M-6.6 -38 Q-6.6 -47.6 0.8 -47.8 Q8.2 -47.6 8 -38 Z', STEEL2); line('M-6.4 -39 H7.8', GOLD, 2.2); if (!o.back) line(`M${B} -39 V-34`, GOLD, 1.8);
     }
   }
   function shield() {
